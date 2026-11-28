@@ -396,7 +396,7 @@ const POOLS = [
   {"address":"5zCsWjFoEQ7jGNaHNwBRvZq7RMqVh6vQhmiYv4NWkDZK","name":"ASTY/USDC","configuredFee":1,"dex":"Meteora"},
   {"address":"BqdoyTYoXpnAzRafoBQPrY4ubVSzYE42rxJzNJwoxmZP","name":"ASTY/USDC","configuredFee":0.25,"dex":"Meteora"},
   {"address":"BWFDr72tjXJsRdUyAfqghv6sGXgQr2zJ78KdeV3c74q1","name":"ASTY/USDC","configuredFee":2,"dex":"Meteora"},
-  {"address":"2Hjjn2aoVdUeGraV4vRak94GGAAW5w9syfVBeXU4Ad5J","name":"ASTY/WBTC","configuredFee":1,"dex":"Meteora"},
+  {"address":"ovoAqPXuN2bntfB3vTqsot62Gz7qx7FX3pPUr3sQazF","name":"ASTY/WBTC","configuredFee":0.25,"dex":"Meteora"},
   {"address":"7Fr58kHKW85XiFgZ8WibumE7P5CLZFo4A8qsQxKNEWaE","name":"ASTY/WhiteWhale","configuredFee":1,"dex":"Meteora"},
   {"address":"4TgvcTKzq9zZR5znyak2y3tvaXg4q6hvKWEZgxesQqkx","name":"ASTY/WLFI","configuredFee":1,"dex":"Meteora"},
   {"address":"5wpSZwUmdXy5kB96n7U24iFzvbSNEvFd4BvERhhqYjQY","name":"ASTY/WOJAK","configuredFee":1,"dex":"Meteora"},
@@ -1073,7 +1073,7 @@ function saveCache(){
 function loadCache(){
   try{
     const c=JSON.parse(localStorage.getItem(CACHE_KEY)||"null");
-    if(c?.rows?.length===TOTAL_POOL_COUNT){
+    if(c?.rows?.length===TOTAL_POOL_COUNT && POOLS.every((p,i)=>c.rows[i]?.address===p.address)){
       rows=c.rows; captureNativeBaselines(); deriveMetrics(); render();
       $("#updatedText").textContent=`Zwischenspeicher: ${new Date(c.ts).toLocaleString("de-DE")}`;
       $("#statusText").textContent="Letzten gespeicherten Datenstand geladen";
