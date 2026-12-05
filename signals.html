@@ -6,143 +6,45 @@
 <meta name="color-scheme" content="dark" />
 <title>ASTY X Signal Lab</title>
 <style>
-:root{
-  --line:rgba(196,181,253,.16);
-  --text:#f8f7ff;
-  --muted:#97a3c3;
-  --lilac:#c4b5fd;
-  --purple:#a78bfa;
-  --cyan:#67e8f9;
-  --green:#86efac;
-  --red:#fca5a5;
-  --shadow:0 28px 90px rgba(0,0,0,.42);
-}
+:root{--line:rgba(196,181,253,.16);--text:#f8f7ff;--muted:#97a3c3;--lilac:#c4b5fd;--purple:#a78bfa;--cyan:#67e8f9;--green:#86efac;--red:#fca5a5;--shadow:0 28px 90px rgba(0,0,0,.42)}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
-body{
-  margin:0;
-  min-height:100vh;
-  color:var(--text);
-  font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
-  background:
-    radial-gradient(circle at 14% 0%,rgba(139,92,246,.24),transparent 34%),
-    radial-gradient(circle at 88% 16%,rgba(103,232,249,.10),transparent 28%),
-    radial-gradient(circle at 50% 100%,rgba(99,102,241,.10),transparent 36%),
-    linear-gradient(180deg,#080b16 0%,#050711 62%,#03050c 100%);
-  padding:24px;
-}
-body::before{
-  content:"";
-  position:fixed;
-  inset:0;
-  pointer-events:none;
-  opacity:.16;
-  background-image:
-    linear-gradient(rgba(255,255,255,.022) 1px,transparent 1px),
-    linear-gradient(90deg,rgba(255,255,255,.022) 1px,transparent 1px);
-  background-size:42px 42px;
-  mask-image:linear-gradient(to bottom,rgba(0,0,0,.75),transparent 86%);
-}
-button,select,textarea{font:inherit}
-button{border:0}
-a{color:inherit}
+body{margin:0;min-height:100vh;color:var(--text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:radial-gradient(circle at 14% 0%,rgba(139,92,246,.24),transparent 34%),radial-gradient(circle at 88% 16%,rgba(103,232,249,.10),transparent 28%),linear-gradient(180deg,#080b16 0%,#050711 62%,#03050c 100%);padding:24px}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.14;background-image:linear-gradient(rgba(255,255,255,.022) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.022) 1px,transparent 1px);background-size:42px 42px;mask-image:linear-gradient(to bottom,rgba(0,0,0,.75),transparent 86%)}
+button,select,textarea{font:inherit}button{border:0}a{color:inherit}
 .wrap{width:min(1180px,100%);margin:0 auto;position:relative;z-index:1}
 .topbar{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-bottom:18px}
-.brand{display:flex;align-items:center;gap:14px;min-width:0}
-.brandLogo{width:58px;height:58px;object-fit:contain;flex:0 0 auto}
-.eyebrow{display:flex;align-items:center;gap:8px;color:var(--lilac);font-weight:800;font-size:12px;letter-spacing:.16em;text-transform:uppercase}
-.dot{width:8px;height:8px;border-radius:50%;background:var(--purple);box-shadow:0 0 18px rgba(167,139,250,.95)}
-h1{margin:4px 0 0;font-size:clamp(28px,4vw,44px);letter-spacing:-.045em;line-height:1}
-.gradientText{background:linear-gradient(90deg,#ffffff 0%,#d8ccff 42%,#8eeeff 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
-.topActions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:9px}
-.navBtn,.ghostBtn,.primaryBtn,.copyBtn{border-radius:999px;cursor:pointer;font-weight:800;transition:.18s ease;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px}
-.navBtn{padding:10px 14px;border:1px solid rgba(196,181,253,.16);background:rgba(255,255,255,.035);color:#d8d9e8;font-size:13px}
-.navBtn:hover,.ghostBtn:hover,.copyBtn:hover{border-color:rgba(196,181,253,.48);background:rgba(167,139,250,.08);transform:translateY(-1px)}
-.heroCard{border:1px solid var(--line);border-radius:30px;background:linear-gradient(180deg,rgba(15,20,39,.92),rgba(7,10,21,.9));box-shadow:var(--shadow);overflow:hidden;position:relative}
-.heroCard::before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 85% 12%,rgba(103,232,249,.08),transparent 28%),radial-gradient(circle at 15% 0%,rgba(167,139,250,.10),transparent 30%)}
-.heroHeader{padding:22px 22px 0;display:flex;align-items:flex-end;justify-content:space-between;gap:18px;position:relative;z-index:1}
-.heroCopy{max-width:760px}
-.heroCopy p{margin:9px 0 0;color:var(--muted);font-size:14px;line-height:1.6}
-.livePill{display:inline-flex;align-items:center;gap:8px;padding:9px 12px;border-radius:999px;border:1px solid rgba(134,239,172,.2);background:rgba(134,239,172,.055);color:#c6f6d5;font-size:12px;font-weight:850;white-space:nowrap}
-.livePulse{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 18px rgba(134,239,172,.8);animation:pulse 1.8s ease-in-out infinite}
-@keyframes pulse{0%,100%{opacity:.55;transform:scale(.85)}50%{opacity:1;transform:scale(1.12)}}
-.previewWrap{padding:18px 22px 0;position:relative;z-index:1}
-.canvasFrame{position:relative;border-radius:24px;padding:1px;background:linear-gradient(135deg,rgba(196,181,253,.28),rgba(103,232,249,.09),rgba(255,255,255,.05))}
-.canvasInner{border-radius:23px;overflow:hidden;background:#050711;position:relative}
-canvas{display:block;width:100%;height:auto;background:#050711}
-.controls{display:grid;grid-template-columns:minmax(180px,1fr) auto auto auto;gap:10px;padding:14px 22px 22px;position:relative;z-index:1}
-.selectWrap{position:relative}
-select{appearance:none;width:100%;height:46px;border-radius:15px;border:1px solid rgba(196,181,253,.16);background:#0a0f20;color:#e8e7f3;padding:0 42px 0 14px;outline:none;font-weight:750;cursor:pointer}
-.selectWrap::after{content:"⌄";position:absolute;right:15px;top:9px;color:var(--lilac);font-size:20px;pointer-events:none}
-.primaryBtn,.ghostBtn{height:46px;padding:0 17px}
-.primaryBtn{color:#0a0a12;background:linear-gradient(135deg,#d8ccff 0%,#a78bfa 52%,#67e8f9 135%);box-shadow:0 0 28px rgba(167,139,250,.2)}
-.primaryBtn:hover{transform:translateY(-1px);filter:brightness(1.05);box-shadow:0 0 36px rgba(167,139,250,.34)}
-.ghostBtn{color:#e6e7f1;background:rgba(255,255,255,.035);border:1px solid rgba(196,181,253,.16)}
-.spin{width:14px;height:14px;border:2px solid rgba(196,181,253,.23);border-top-color:var(--lilac);border-radius:50%;display:none;animation:spin .8s linear infinite}
-.loading .spin{display:inline-block}
-@keyframes spin{to{transform:rotate(360deg)}}
-.outputGrid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
-.outputCard{border:1px solid var(--line);border-radius:25px;background:linear-gradient(180deg,rgba(12,17,34,.86),rgba(7,10,20,.86));box-shadow:0 18px 55px rgba(0,0,0,.24);overflow:hidden}
-.outputHead{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:17px 18px 12px}
-.outputTitle{font-weight:900;font-size:16px;display:flex;align-items:center;gap:8px}
-.tag{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--lilac);border:1px solid rgba(196,181,253,.17);padding:5px 8px;border-radius:999px;background:rgba(167,139,250,.055)}
-.counter{font-size:12px;color:#93a0bd;font-weight:800;white-space:nowrap}.counter.good{color:#a7f3d0}.counter.bad{color:var(--red)}
-.textBox{width:calc(100% - 36px);margin:0 18px 14px;min-height:310px;resize:vertical;border-radius:18px;border:1px solid rgba(196,181,253,.13);background:#070b17;color:#f5f5fa;padding:15px 15px 18px;font:500 14px/1.58 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;outline:none}
-.textBox:focus{border-color:rgba(167,139,250,.42);box-shadow:0 0 0 3px rgba(139,92,246,.07)}
-.outputFoot{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 18px 18px}
-.hint{color:#7f8bab;font-size:11px;line-height:1.4}
-.copyBtn{padding:10px 13px;background:rgba(167,139,250,.08);border:1px solid rgba(196,181,253,.18);color:#eeeaff;font-size:12px}
-.statusRow{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px;padding:0 3px;color:#8c98b6;font-size:12px;min-height:18px}
-.statusLeft{display:flex;align-items:center;gap:8px}
-.statusDot{width:7px;height:7px;border-radius:50%;background:#64748b}.statusDot.ok{background:var(--green);box-shadow:0 0 14px rgba(134,239,172,.5)}.statusDot.error{background:var(--red)}
-@media(max-width:900px){body{padding:14px}.topbar{align-items:flex-start}.topActions{display:none}.heroHeader{align-items:flex-start;flex-direction:column}.controls{grid-template-columns:1fr 1fr}.controls .selectWrap{grid-column:1/-1}.outputGrid{grid-template-columns:1fr}.textBox{min-height:250px}}
+.brand{display:flex;align-items:center;gap:14px;min-width:0}.brandLogo{width:58px;height:58px;object-fit:contain;flex:0 0 auto}
+.eyebrow{display:flex;align-items:center;gap:8px;color:var(--lilac);font-weight:800;font-size:12px;letter-spacing:.16em;text-transform:uppercase}.dot{width:8px;height:8px;border-radius:50%;background:var(--purple);box-shadow:0 0 18px rgba(167,139,250,.95)}
+h1{margin:4px 0 0;font-size:clamp(28px,4vw,44px);letter-spacing:-.045em;line-height:1}.gradientText{background:linear-gradient(90deg,#fff 0%,#d8ccff 42%,#8eeeff 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.topActions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:9px}.navBtn,.ghostBtn,.primaryBtn,.copyBtn{border-radius:999px;cursor:pointer;font-weight:800;transition:.18s ease;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.navBtn{padding:10px 14px;border:1px solid rgba(196,181,253,.16);background:rgba(255,255,255,.035);color:#d8d9e8;font-size:13px}.navBtn:hover,.ghostBtn:hover,.copyBtn:hover{border-color:rgba(196,181,253,.48);background:rgba(167,139,250,.08);transform:translateY(-1px)}
+.heroCard{border:1px solid var(--line);border-radius:30px;background:linear-gradient(180deg,rgba(15,20,39,.92),rgba(7,10,21,.9));box-shadow:var(--shadow);overflow:hidden;position:relative}.heroCard::before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 85% 12%,rgba(103,232,249,.08),transparent 28%),radial-gradient(circle at 15% 0%,rgba(167,139,250,.10),transparent 30%)}
+.heroHeader{padding:22px 22px 0;display:flex;align-items:flex-end;justify-content:space-between;gap:18px;position:relative;z-index:1}.heroCopy{max-width:760px}.heroCopy p{margin:9px 0 0;color:var(--muted);font-size:14px;line-height:1.55}
+.livePill{display:inline-flex;align-items:center;gap:8px;padding:9px 12px;border-radius:999px;border:1px solid rgba(134,239,172,.2);background:rgba(134,239,172,.055);color:#c6f6d5;font-size:12px;font-weight:850;white-space:nowrap}.livePulse{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 18px rgba(134,239,172,.8);animation:pulse 1.8s ease-in-out infinite}@keyframes pulse{0%,100%{opacity:.55;transform:scale(.85)}50%{opacity:1;transform:scale(1.12)}}
+.previewWrap{padding:18px 22px 0;position:relative;z-index:1}.canvasFrame{position:relative;border-radius:24px;padding:1px;background:linear-gradient(135deg,rgba(196,181,253,.28),rgba(103,232,249,.09),rgba(255,255,255,.05))}.canvasInner{border-radius:23px;overflow:hidden;background:#050711;position:relative}canvas{display:block;width:100%;height:auto;background:#050711}
+.controls{display:grid;grid-template-columns:minmax(180px,1fr) auto auto auto;gap:10px;padding:14px 22px 22px;position:relative;z-index:1}.selectWrap{position:relative}select{appearance:none;width:100%;height:46px;border-radius:15px;border:1px solid rgba(196,181,253,.16);background:#0a0f20;color:#e8e7f3;padding:0 42px 0 14px;outline:none;font-weight:750;cursor:pointer}.selectWrap::after{content:"⌄";position:absolute;right:15px;top:9px;color:var(--lilac);font-size:20px;pointer-events:none}
+.primaryBtn,.ghostBtn{height:46px;padding:0 17px}.primaryBtn{color:#0a0a12;background:linear-gradient(135deg,#d8ccff 0%,#a78bfa 52%,#67e8f9 135%);box-shadow:0 0 28px rgba(167,139,250,.2)}.primaryBtn:hover{transform:translateY(-1px);filter:brightness(1.05);box-shadow:0 0 36px rgba(167,139,250,.34)}.ghostBtn{color:#e6e7f1;background:rgba(255,255,255,.035);border:1px solid rgba(196,181,253,.16)}
+.spin{width:14px;height:14px;border:2px solid rgba(196,181,253,.23);border-top-color:var(--lilac);border-radius:50%;display:none;animation:spin .8s linear infinite}.loading .spin{display:inline-block}@keyframes spin{to{transform:rotate(360deg)}}
+.outputGrid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}.outputCard{border:1px solid var(--line);border-radius:25px;background:linear-gradient(180deg,rgba(12,17,34,.86),rgba(7,10,20,.86));box-shadow:0 18px 55px rgba(0,0,0,.24);overflow:hidden}.outputHead{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:17px 18px 12px}.outputTitle{font-weight:900;font-size:16px;display:flex;align-items:center;gap:8px}.tag{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--lilac);border:1px solid rgba(196,181,253,.17);padding:5px 8px;border-radius:999px;background:rgba(167,139,250,.055)}.counter{font-size:12px;color:#93a0bd;font-weight:800;white-space:nowrap}.counter.good{color:#a7f3d0}.counter.bad{color:var(--red)}
+.textBox{width:calc(100% - 36px);margin:0 18px 14px;min-height:290px;resize:vertical;border-radius:18px;border:1px solid rgba(196,181,253,.13);background:#070b17;color:#f5f5fa;padding:15px 15px 18px;font:500 14px/1.58 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;outline:none}.textBox:focus{border-color:rgba(167,139,250,.42);box-shadow:0 0 0 3px rgba(139,92,246,.07)}.outputFoot{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 18px 18px}.hint{color:#7f8bab;font-size:11px;line-height:1.4}.copyBtn{padding:10px 13px;background:rgba(167,139,250,.08);border:1px solid rgba(196,181,253,.18);color:#eeeaff;font-size:12px}
+.statusRow{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px;padding:0 3px;color:#8c98b6;font-size:12px;min-height:18px}.statusLeft{display:flex;align-items:center;gap:8px}.statusDot{width:7px;height:7px;border-radius:50%;background:#64748b}.statusDot.ok{background:var(--green);box-shadow:0 0 14px rgba(134,239,172,.5)}.statusDot.error{background:var(--red)}
+@media(max-width:900px){body{padding:14px}.topbar{align-items:flex-start}.topActions{display:none}.heroHeader{align-items:flex-start;flex-direction:column}.controls{grid-template-columns:1fr 1fr}.controls .selectWrap{grid-column:1/-1}.outputGrid{grid-template-columns:1fr}.textBox{min-height:240px}}
 @media(max-width:560px){.heroHeader,.previewWrap,.controls{padding-left:14px;padding-right:14px}.controls{grid-template-columns:1fr}.controls .selectWrap{grid-column:auto}.primaryBtn,.ghostBtn{width:100%}.brand{align-items:flex-start}.brandLogo{width:50px;height:50px}.outputFoot{align-items:flex-start;flex-direction:column}.copyBtn{width:100%}.textBox{width:calc(100% - 28px);margin-left:14px;margin-right:14px}.outputHead,.outputFoot{padding-left:14px;padding-right:14px}}
 </style>
 </head>
 <body>
 <div class="wrap">
   <div class="topbar">
-    <div class="brand">
-      <img class="brandLogo" src="https://raw.githubusercontent.com/ArbStrategy-ASTY/ArbStrategy-ASTY/main/assets/logo.png" alt="ASTY Logo">
-      <div>
-        <div class="eyebrow"><span class="dot"></span> ASTY Intelligence</div>
-        <h1 class="gradientText">X Signal Lab</h1>
-      </div>
-    </div>
-    <div class="topActions">
-      <a class="navBtn" href="https://ArbStrategy.net" target="_blank" rel="noopener">Website</a>
-      <a class="navBtn" href="https://htmlpreview.github.io/?https://github.com/ArbStrategy-ASTY/ArbStrategy-ASTY/blob/main/Dashboard.html" target="_blank" rel="noopener">Live Dashboard</a>
-      <a class="navBtn" href="https://t.me/ArbStrategyASTY" target="_blank" rel="noopener">Telegram</a>
-    </div>
+    <div class="brand"><img class="brandLogo" src="https://raw.githubusercontent.com/ArbStrategy-ASTY/ArbStrategy-ASTY/main/assets/logo.png" alt="ASTY Logo"><div><div class="eyebrow"><span class="dot"></span> ASTY Intelligence</div><h1 class="gradientText">X Signal Lab</h1></div></div>
+    <div class="topActions"><a class="navBtn" href="https://ArbStrategy.net" target="_blank" rel="noopener">Website</a><a class="navBtn" href="https://htmlpreview.github.io/?https://github.com/ArbStrategy-ASTY/ArbStrategy-ASTY/blob/main/Dashboard.html" target="_blank" rel="noopener">Live Dashboard</a><a class="navBtn" href="https://t.me/ArbStrategyASTY" target="_blank" rel="noopener">Telegram</a></div>
   </div>
 
   <section class="heroCard">
-    <div class="heroHeader">
-      <div class="heroCopy">
-        <div class="eyebrow"><span class="dot"></span> Live Solana Pool Intelligence</div>
-        <p>Turn live ASTY pool momentum into sharper X posts and a more aggressive content card. Viral Reach adds recognizable Solana ecosystem hooks like Jupiter, Meteora, Raydium, Birdeye and DexScreener without turning the copy into obvious keyword spam.</p>
-      </div>
-      <div class="livePill"><span class="livePulse"></span><span id="livePillText">LIVE DATA READY</span></div>
-    </div>
-
-    <div class="previewWrap">
-      <div class="canvasFrame">
-        <div class="canvasInner">
-          <canvas id="signalCanvas" width="1200" height="1200"></canvas>
-                  </div>
-      </div>
-    </div>
-
+    <div class="heroHeader"><div class="heroCopy"><div class="eyebrow"><span class="dot"></span> Live Solana Pool Intelligence</div><p>Turn live ASTY activity into a bold image and ready-to-post X copy. Hot Signal now looks for the best mix of output, volume and recognizable Solana pairs.</p></div><div class="livePill"><span class="livePulse"></span><span id="livePillText">LIVE DATA READY</span></div></div>
+    <div class="previewWrap"><div class="canvasFrame"><div class="canvasInner"><canvas id="signalCanvas" width="1200" height="1200"></canvas></div></div></div>
     <div class="controls">
-      <div class="selectWrap">
-        <select id="angleSelect" aria-label="Post angle">
-          <option value="auto">Live Signal</option>
-          <option value="leader">Top Pool Spotlight</option>
-          <option value="system">System Pulse</option>
-          <option value="effect">ASTY Effect</option>
-          <option value="viral">Viral Reach</option>
-        </select>
-      </div>
+      <div class="selectWrap"><select id="angleSelect" aria-label="Post angle"><option value="auto">Live Signal</option><option value="hot">Hot Signal</option><option value="leader">Top Pool Spotlight</option><option value="system">System Pulse</option><option value="effect">ASTY Effect</option><option value="viral">Viral Reach</option></select></div>
       <button class="primaryBtn" id="generateBtn" type="button">Generate New Text</button>
       <button class="ghostBtn" id="refreshBtn" type="button"><span class="spin"></span><span>Refresh Live Data</span></button>
       <button class="ghostBtn" id="downloadBtn" type="button">Download Image</button>
@@ -150,44 +52,18 @@ select{appearance:none;width:100%;height:46px;border-radius:15px;border:1px soli
   </section>
 
   <section class="outputGrid">
-    <article class="outputCard">
-      <div class="outputHead">
-        <div class="outputTitle">Short Post <span class="tag">X STANDARD</span></div>
-        <div class="counter" id="shortCounter">0 / 280</div>
-      </div>
-      <textarea id="shortText" class="textBox" spellcheck="false"></textarea>
-      <div class="outputFoot">
-        <div class="hint">Short version for standard X accounts. URLs use weighted X counting.</div>
-        <button class="copyBtn" id="copyShortBtn" type="button">Copy Short</button>
-      </div>
-    </article>
-
-    <article class="outputCard">
-      <div class="outputHead">
-        <div class="outputTitle">Long Post <span class="tag">X PREMIUM</span></div>
-        <div class="counter" id="longCounter">0 chars</div>
-      </div>
-      <textarea id="longText" class="textBox" spellcheck="false"></textarea>
-      <div class="outputFoot">
-        <div class="hint">Longer version with recognition hooks and a more visible Solana / DeFi angle.</div>
-        <button class="copyBtn" id="copyLongBtn" type="button">Copy Long</button>
-      </div>
-    </article>
+    <article class="outputCard"><div class="outputHead"><div class="outputTitle">Short Post <span class="tag">X STANDARD</span></div><div class="counter" id="shortCounter">0 / 280</div></div><textarea id="shortText" class="textBox" spellcheck="false"></textarea><div class="outputFoot"><div class="hint">Short, clean and ready for standard X accounts.</div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="copyBtn" id="copyShortBtn" type="button">Copy Short</button><button class="copyBtn" id="postShortBtn" type="button">Open in X</button></div></div></article>
+    <article class="outputCard"><div class="outputHead"><div class="outputTitle">Long Post <span class="tag">X PREMIUM</span></div><div class="counter" id="longCounter">0 chars</div></div><textarea id="longText" class="textBox" spellcheck="false"></textarea><div class="outputFoot"><div class="hint">More room for the story and recognizable Solana / DeFi hooks.</div><button class="copyBtn" id="copyLongBtn" type="button">Copy Long</button></div></article>
   </section>
-
-  <div class="statusRow">
-    <div class="statusLeft"><span class="statusDot" id="statusDot"></span><span id="status">Starting live data load…</span></div>
-    <div id="stamp"></div>
-  </div>
+  <div class="statusRow"><div class="statusLeft"><span class="statusDot" id="statusDot"></span><span id="status">Starting live data load…</span></div><div id="stamp"></div></div>
 </div>
 
 <script>
-const ASSET_BASE = "https://raw.githubusercontent.com/ArbStrategy-ASTY/ArbStrategy-ASTY/main/assets/";
-const SITE_LINK = "https://ArbStrategy.net";
-const TG_LINK = "https://t.me/ArbStrategyASTY";
-const CHUNK_SIZE = 25;
-
-const pools = [
+const ASSET_BASE="https://raw.githubusercontent.com/ArbStrategy-ASTY/ArbStrategy-ASTY/main/assets/";
+const SITE_LINK="https://ArbStrategy.net";
+const TG_LINK="https://t.me/ArbStrategyASTY";
+const CHUNK_SIZE=25;
+const pools=[
 ["3UvhqPrMyf13qgRodARDi5oGJGoxHYb2ykZdCaa1TV8i","ASTY/$WIF",1],
 ["HeuivHLqCEmsgKhYhX1M6MGthEbtHrGmZdXQSCBVkstP","ASTY/ALCH",1],
 ["CSD1NpGwhnohByefBp73Jyk6u6ZCkwwDFDVqvmkDrfxE","ASTY/ARBX",1],
@@ -250,722 +126,152 @@ const pools = [
 ["EDrT8LWDRuYE7v75Dkc9gUjLk7MvDYdezvDcnoHGqwuq","ASTY/TROLL",1],
 ["ArKpj5vcNtHJTLhUKeADCmvuBpn1ZZoGNHZZYQ1QXq5n","ASTY/CUPSEY",1],
 ["DGuvY79xbLuJRb3CzwQL59z5zoit7KLnFwyL2t6EQCcj","ASTY/SERIOUS",1],
-["5jvpFfjgqGa3M6YmYcozbmYz4ek8MGVWFBYUyRzCCPXs","ASTY/IFHC",1],
-["9zrdaC8tHges3JLTfsRVuibQ2xhXivZx3keymkZV2PAa","ASTY/three",1]
+["9zrdaC8tHges3JLTfsRVuibQ2xhXivZx3keymkZV2PAa","ASTY/three",1],
+["2Gk1FWW4vKJ23pR42WnAfg7RG4UtMfEpKUKTsYMNCfax","ASTY/KMNO",1],
+["9cXtSR11UfZAj5qMUq7HNkEkt2JktEmkB9t29sTnUqHz","ASTY/ANSEM",1],
+["9RwhwmPTJ2XUVBAsXmbaBvSBkBVuHocb5MMLRkibX4cZ","ASTY/TURBO",0.25],
+["8Wga1KHZgpsPkQaqiRx5Yp2nV1u4mV1d4FBzbuVNN8Gh","ASTY/TURBO",2.0],
+["YyQqyprEP7Ubs1euTGnM6mnLP4pLgkzurqAXG23EAza","ASTY/JUP",0.25],
+["7VY9PV9YPwzXbX8difVGbEBXPWKocDWpYbQzvgkfSAes","ASTY/JUP",2.0],
+["82dkYXk81td4A55KYX1QLs1XZqv4h2Sy1sPhZqdsjYia","ASTY/BONK",0.25],
+["BUwgt8sU1wXVqidrRgFLpPvBbtjPDh5RjXxiLerKu25Y","ASTY/RENDER",0.25],
+["HSXUmqyWwvUzfRxA1ukvaBZADJtS9PT5DLcP8aCzMpyi","ASTY/MET",0.25],
+["HRGvwSDrybriojobfncKpDixHLGoTUsnkPHyHS4GDG8k","ASTY/ARBX",0.25],
+["AysNR39xoqUzpEH8x6S5Atz56VgMeLzBBwJi4DDJTyAr","ASTY/GEOD",0.25],
+["7vokBhCtjrCCN9qgKB3WBgEKsHwTdjQ1wxniwjH1nwLd","ASTY/UNI",0.25],
+["zXVT4QyzK4Eg8uofWPkpRBtxPi1p8KTWKXVxrdWumpA","ASTY/JTO",0.25],
+["hPUFaUekbnWqmAaHDefho24jzVJhTVzdw7mTrcM1tbU","ASTY/CAKE",0.25],
+["7azMH8T3wt5JkvuSyGbbVTu4aZJoZC15xzewadjagCgj","ASTY/ACC",0.25]
 ];
 
-const HOOK_BANKS = [
-  ["Solana","DeFi","Jupiter","Meteora","on-chain liquidity"],
-  ["Raydium","Birdeye","DexScreener","meme coin liquidity","Solana"],
-  ["Phantom","Jupiter","on-chain","DeFi","liquidity network"],
-  ["Meteora","Raydium","Birdeye","small-cap project","Solana liquidity"]
+const HOOK_BANKS=[
+["Solana","DeFi","Jupiter","Meteora","on-chain liquidity"],
+["Raydium","Birdeye","DexScreener","Solana","liquidity network"],
+["Phantom","Jupiter","on-chain","DeFi","Solana liquidity"],
+["Meteora","Raydium","Birdeye","DexScreener","small-cap crypto"]
 ];
-
-const VIRAL_PHRASES = [
-  "One of the more interesting small-cap liquidity angles on Solana right now.",
-  "Not just another token post. This is a live Solana liquidity story.",
-  "More than hype: this is the kind of on-chain signal people notice.",
-  "The kind of Solana project angle that stands out beyond normal meme coin noise."
+const VIRAL_LINES=[
+"A stronger on-chain story than the usual crypto timeline noise.",
+"Built for a Solana audience that already watches liquidity, DeFi and live on-chain activity.",
+"A small-cap crypto story with a live liquidity system behind it.",
+"A cleaner Solana narrative: live pools, visible activity and an ecosystem people can actually track."
 ];
+const TOKEN_CONTEXT={JUP:"Jupiter",RAY:"Raydium",JTO:"Jito",RENDER:"Render",BONK:"BONK",WIF:"dogwifhat",PENGU:"Pudgy Penguins",ORCA:"Orca",SOL:"Solana",ETH:"Ethereum",WBTC:"Bitcoin",MET:"Meteora",TURBO:"TURBO",KMNO:"Kamino",ANSEM:"ANSEM",ARBX:"ARBX",GEOD:"GEOD",UNI:"Uniswap",CAKE:"PancakeSwap",ACC:"ACC"};
+const BIG_NAME_TOKENS=new Set(["JUP","RAY","JTO","RENDER","BONK","WIF","PENGU","ORCA","SOL","ETH","WBTC","MET","TURBO","KMNO"]);
 
-const RECOGNITION_LINES = [
-  "It fits naturally into the same ecosystem people already watch through Jupiter, Meteora, Raydium, Birdeye and DexScreener.",
-  "It is the kind of on-chain story that makes sense in the same Solana stack people already know from Jupiter, Meteora, Raydium and Phantom.",
-  "The context is familiar: Solana, DeFi, pool activity, Birdeye visibility and DexScreener attention.",
-  "It speaks the language people already recognise across the Solana ecosystem: Jupiter, Raydium, Meteora, Birdeye and DexScreener."
-];
+const canvas=document.getElementById("signalCanvas"),ctx=canvas.getContext("2d"),shortText=document.getElementById("shortText"),longText=document.getElementById("longText"),shortCounter=document.getElementById("shortCounter"),longCounter=document.getElementById("longCounter"),statusEl=document.getElementById("status"),statusDot=document.getElementById("statusDot"),stampEl=document.getElementById("stamp"),refreshBtn=document.getElementById("refreshBtn"),angleSelect=document.getElementById("angleSelect"),generateBtn=document.getElementById("generateBtn"),downloadBtn=document.getElementById("downloadBtn"),postShortBtn=document.getElementById("postShortBtn");
+let currentSnapshot=null,generationIndex=0;
 
-const canvas = document.getElementById("signalCanvas");
-const ctx = canvas.getContext("2d");
-const shortText = document.getElementById("shortText");
-const longText = document.getElementById("longText");
-const shortCounter = document.getElementById("shortCounter");
-const longCounter = document.getElementById("longCounter");
-const statusEl = document.getElementById("status");
-const statusDot = document.getElementById("statusDot");
-const stampEl = document.getElementById("stamp");
-const refreshBtn = document.getElementById("refreshBtn");
-const angleSelect = document.getElementById("angleSelect");
-const generateBtn = document.getElementById("generateBtn");
-const downloadBtn = document.getElementById("downloadBtn");
+function setStatus(text,type="idle"){statusEl.textContent=text;statusDot.className="statusDot"+(type==="ok"?" ok":type==="error"?" error":"")}
+function setLoading(on){refreshBtn.classList.toggle("loading",on);refreshBtn.disabled=on;generateBtn.disabled=on;document.getElementById("livePillText").textContent=on?"UPDATING LIVE DATA":"LIVE DATA READY"}
+function chunkArray(arr,size){const out=[];for(let i=0;i<arr.length;i+=size)out.push(arr.slice(i,i+size));return out}
+function sleep(ms){return new Promise(r=>setTimeout(r,ms))}
+function pick(arr,offset=0){return arr[(generationIndex+offset)%arr.length]}
+function fmtUsd(n){n=Number(n)||0;if(n>=1e9)return"$"+(n/1e9).toFixed(2)+"B";if(n>=1e6)return"$"+(n/1e6).toFixed(2)+"M";if(n>=1e3)return"$"+(n/1e3).toFixed(2)+"K";if(n>=100)return"$"+n.toFixed(0);return"$"+n.toFixed(2)}
+function cleanPoolName(label){return label.split("/").map(x=>x.trim()).filter(Boolean).map(x=>"$"+x.replace(/[^A-Za-z0-9]/g,"").toUpperCase()).join(" / ")}
+function getPoolToken(label){const p=label.split("/");return(p[1]||p[0]||"SOL").replace(/[^A-Za-z0-9]/g,"").toUpperCase()}
+function partnerName(token){return TOKEN_CONTEXT[token]||token}
 
-let currentSnapshot = null;
-let generationIndex = 0;
-
-function setStatus(text,type="idle"){
-  statusEl.textContent = text;
-  statusDot.className = "statusDot" + (type === "ok" ? " ok" : type === "error" ? " error" : "");
-}
-
-function setLoading(on){
-  refreshBtn.classList.toggle("loading",on);
-  refreshBtn.disabled = on;
-  generateBtn.disabled = on;
-  document.getElementById("livePillText").textContent = on ? "UPDATING LIVE DATA" : "LIVE DATA READY";
-}
-
-function chunkArray(arr,size){
-  const out=[];
-  for(let i=0;i<arr.length;i+=size) out.push(arr.slice(i,i+size));
-  return out;
-}
-
-function pick(arr,offset=0){
-  return arr[(generationIndex + offset) % arr.length];
-}
-
-function fmtUsd(n){
-  n = Number(n) || 0;
-  if(n >= 1e9) return "$" + (n/1e9).toFixed(2) + "B";
-  if(n >= 1e6) return "$" + (n/1e6).toFixed(2) + "M";
-  if(n >= 1e3) return "$" + (n/1e3).toFixed(2) + "K";
-  if(n >= 100) return "$" + n.toFixed(0);
-  return "$" + n.toFixed(2);
-}
-
-function cleanPoolName(label){
-  const parts = label.split("/").map(part=>part.trim()).filter(Boolean);
-  return parts.map(part=>{
-    const normalized = part.replace(/[^A-Za-z0-9]/g,"").toUpperCase();
-    return normalized ? "$" + normalized : "";
-  }).filter(Boolean).join(" / ");
-}
-
-function getPoolToken(label){
-  const parts = label.split("/");
-  const raw = (parts[1] || parts[0] || "SOL").trim();
-  return raw.replace(/[^A-Za-z0-9]/g,"").toUpperCase();
-}
-
-async function fetchGeckoChunk(chunk){
-  const ids = chunk.map(([id])=>id).join(",");
-  const url = `https://api.geckoterminal.com/api/v2/networks/solana/pools/multi/${encodeURIComponent(ids)}?include=base_token&include_volume_breakdown=false&include_composition=false`;
-  const controller = new AbortController();
-  const timer = setTimeout(()=>controller.abort(),12000);
-  try{
-    const res = await fetch(url,{cache:"no-store",signal:controller.signal});
-    if(!res.ok) throw new Error(`HTTP ${res.status}`);
-    const json = await res.json();
-    return Array.isArray(json.data) ? json.data : [];
-  }finally{
-    clearTimeout(timer);
-  }
-}
-
-async function loadPoolData(){
-  const chunks = chunkArray(pools,CHUNK_SIZE);
-  const settled = await Promise.allSettled(chunks.map(fetchGeckoChunk));
-  const flat = settled.filter(r=>r.status === "fulfilled").flatMap(r=>r.value);
-  const map = new Map();
-  for(const item of flat){
-    const address = item?.attributes?.address;
-    if(address) map.set(address,item);
-  }
-
-  const rows = pools.map(([id,label,feePercent])=>{
-    const item = map.get(id);
-    if(!item) return null;
-    const a = item.attributes || {};
-    const volume24h = Number.parseFloat(a.volume_usd?.h24 || "0") || 0;
-    const feeRate = feePercent / 100;
-    const revenue24h = volume24h * feeRate;
-    return {
-      id,
-      label: cleanPoolName(label),
-      rawLabel: label,
-      poolToken: getPoolToken(label),
-      feePercent,
-      volume24h,
-      revenue24h
-    };
-  }).filter(Boolean);
-
-  return {rows,failedChunks:settled.filter(r=>r.status === "rejected").length};
-}
-
+async function fetchGeckoChunk(chunk){const ids=chunk.map(([id])=>id).join(",");const url=`https://api.geckoterminal.com/api/v2/networks/solana/pools/multi/${encodeURIComponent(ids)}?include=base_token&include_volume_breakdown=false&include_composition=false`;const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),12000);try{const res=await fetch(url,{cache:"no-store",signal:controller.signal});if(!res.ok)throw new Error(`HTTP ${res.status}`);const json=await res.json();return Array.isArray(json.data)?json.data:[]}finally{clearTimeout(timer)}}
+async function loadPoolData(){const chunks=chunkArray(pools,CHUNK_SIZE);const flat=[];let failed=0;for(let i=0;i<chunks.length;i++){try{flat.push(...await fetchGeckoChunk(chunks[i]))}catch(e){console.warn(e);failed++}if(i<chunks.length-1)await sleep(180)}const map=new Map();for(const item of flat){const address=item?.attributes?.address;if(address)map.set(address,item)}const rows=pools.map(([id,label,feePercent])=>{const item=map.get(id);if(!item)return null;const a=item.attributes||{};const volume24h=parseFloat(a.volume_usd?.h24||"0")||0;const revenue24h=volume24h*(feePercent/100);return{id,label:cleanPoolName(label),rawLabel:label,poolToken:getPoolToken(label),feePercent,volume24h,revenue24h}}).filter(Boolean);return{rows,failedChunks:failed}}
 function buildSnapshot(rows){
-  const byRevenue = [...rows].sort((a,b)=>b.revenue24h-a.revenue24h);
-  const topPool = byRevenue[0];
-  const totalRevenue = rows.reduce((s,p)=>s+p.revenue24h,0);
-  const totalVolume = rows.reduce((s,p)=>s+p.volume24h,0);
-  const topShare = totalRevenue > 0 ? topPool.revenue24h / totalRevenue : 0;
-  return {
-    rows,
-    topPool,
-    totalRevenue,
-    totalVolume,
-    topShare,
-    loadedCount: rows.length,
-    configuredCount: pools.length
-  };
+  const byRevenue=[...rows].sort((a,b)=>b.revenue24h-a.revenue24h),topPool=byRevenue[0],totalRevenue=rows.reduce((s,p)=>s+p.revenue24h,0),totalVolume=rows.reduce((s,p)=>s+p.volume24h,0),topShare=totalRevenue>0?topPool.revenue24h/totalRevenue:0;
+  const maxRevenue=Math.max(...rows.map(x=>x.revenue24h),1),maxVolume=Math.max(...rows.map(x=>x.volume24h),1);
+  const scored=rows.map(row=>{
+    const revenueScore=row.revenue24h/maxRevenue,volumeScore=row.volume24h/maxVolume,bigNameBonus=BIG_NAME_TOKENS.has(row.poolToken)?0.18:0,stableBonus=["USDC","SOL"].includes(row.poolToken)?0.04:0;
+    return {...row,hotScore:revenueScore*0.45+volumeScore*0.35+bigNameBonus+stableBonus,viralScore:volumeScore*0.28+revenueScore*0.22+(BIG_NAME_TOKENS.has(row.poolToken)?0.5:0)};
+  });
+  const hotPool=[...scored].sort((a,b)=>b.hotScore-a.hotScore)[0]||topPool;
+  const viralPool=[...scored].sort((a,b)=>b.viralScore-a.viralScore)[0]||hotPool;
+  return{rows:scored,topPool,hotPool,viralPool,totalRevenue,totalVolume,topShare,loadedCount:rows.length,configuredCount:pools.length}
 }
-
-function postHeading(mode){
-  return {
-    auto:"Live Signal",
-    leader:"Top Pool Spotlight",
-    system:"System Pulse",
-    effect:"ASTY Effect",
-    viral:"Viral Reach"
-  }[mode] || "Live Signal";
-}
-
-function chooseAutoAngle(s){
-  if(s.topShare >= .36) return "leader";
-  if(s.totalRevenue >= 20 || s.totalVolume >= 2500) return generationIndex % 2 ? "system" : "viral";
-  return generationIndex % 3 === 0 ? "viral" : "effect";
-}
-
-function resolveAngle(mode,s){
-  return mode === "auto" ? chooseAutoAngle(s) : mode;
-}
-
-function getHooks(){
-  const bank = pick(HOOK_BANKS,1);
-  return bank.join(" · ");
-}
-
-function buildVisualPack(selectedMode, actualAngle, s, focus){
-  const map = {
-    auto:{title:"LIVE\nSIGNAL", kicker:"REAL-TIME ASTY MOMENTUM", sub:"A live content angle built from current ASTY pool activity.", accentA:"#c4b5fd", accentB:"#67e8f9", heroGlow:"rgba(139,92,246,.30)"},
-    leader:{title:"TOP POOL\nSPOTLIGHT", kicker:"CURRENT LEADER", sub:`${focus.label} is currently setting the pace inside the ASTY network.`, accentA:"#ffffff", accentB:"#67e8f9", heroGlow:"rgba(103,232,249,.22)"},
-    system:{title:"SYSTEM\nPULSE", kicker:"NETWORK SNAPSHOT", sub:"A broader look at live ASTY activity across the network.", accentA:"#67e8f9", accentB:"#c4b5fd", heroGlow:"rgba(103,232,249,.18)"},
-    effect:{title:"ASTY\nEFFECT", kicker:"ECOSYSTEM MOMENTUM", sub:"Momentum compounds when activity and visibility feed each other.", accentA:"#f0abfc", accentB:"#c4b5fd", heroGlow:"rgba(240,171,252,.18)"},
-    viral:{title:"VIRAL\nREACH", kicker:"ATTENTION MAGNET", sub:"A harder-hitting angle designed for more recognition and wider reach.", accentA:"#67e8f9", accentB:"#ffffff", heroGlow:"rgba(103,232,249,.20)"}
-  };
-  return map[selectedMode] || map.auto;
-}
-
-function getHeroMetric(actualAngle,s,focus){
-  if(actualAngle === "system") return {label:"24H NETWORK REVENUE", value:fmtUsd(s.totalRevenue)};
-  if(actualAngle === "effect") return {label:"24H NETWORK REVENUE", value:fmtUsd(s.totalRevenue)};
-  if(actualAngle === "viral") return {label:"24H VOLUME", value:fmtUsd(focus.volume24h)};
-  return {label:"24H POOL REVENUE", value:fmtUsd(focus.revenue24h)};
-}
-
-function getChipData(actualAngle,s,focus){
-  if(actualAngle === "system") return [
-    `FOCUS ${focus.label}`,
-    `NETWORK VOLUME ${fmtUsd(s.totalVolume)}`,
-    `POOLS ${s.loadedCount}/${s.configuredCount}`
-  ];
-  if(actualAngle === "viral") return [
-    `PAIR ${focus.label}`,
-    `REVENUE ${fmtUsd(focus.revenue24h)}`,
-    `SOLANA DEFI`
-  ];
-  if(actualAngle === "effect") return [
-    `PAIR ${focus.label}`,
-    `NETWORK ${fmtUsd(s.totalRevenue)}`,
-    `LIVE MOMENTUM`
-  ];
-  return [
-    `PAIR ${focus.label}`,
-    `VOLUME ${fmtUsd(focus.volume24h)}`,
-    `POOLS ${s.loadedCount}/${s.configuredCount}`
-  ];
-}
-
-function shortCandidates(actualAngle,s,focus,selectedMode){
-  const pair = focus.label;
-  const links = `🟣 ${SITE_LINK}
-🟣 ${TG_LINK}`;
-
-  const bank = {
-    leader:[
-`🟣 ASTY ${postHeading(selectedMode)}
+function postHeading(mode){return{auto:"Live Signal",hot:"Hot Signal",leader:"Top Pool Spotlight",system:"System Pulse",effect:"ASTY Effect",viral:"Viral Reach"}[mode]||"Live Signal"}
+function chooseAutoAngle(s){if(s.topShare>=.40)return"leader";if(s.hotPool&&s.viralPool&&s.hotPool.id!==s.topPool.id)return generationIndex%2?"hot":"viral";if(s.totalRevenue>=20||s.totalVolume>=2500)return generationIndex%2?"system":"effect";return generationIndex%3===0?"viral":"effect"}
+function resolveAngle(mode,s){return mode==="auto"?chooseAutoAngle(s):mode}
+function getFocusPool(mode,angle,s){if(mode==="leader")return s.topPool;if(mode==="hot")return s.hotPool||s.topPool;if(mode==="viral")return s.viralPool||s.hotPool||s.topPool;if(mode==="auto"){if(angle==="leader")return s.topPool;if(angle==="viral")return s.viralPool||s.hotPool||s.topPool;if(angle==="hot")return s.hotPool||s.topPool;}return s.hotPool||s.topPool}
+function getHooks(){return pick(HOOK_BANKS,1).join(" · ")}
+function systemSentence(angle,focus){const partner=partnerName(focus.poolToken);const base={hot:`${focus.label} stands out right now through a mix of output, volume and recognizable Solana context.`,leader:`${focus.label} is currently the strongest live signal inside the ASTY pool network.`,system:"ASTY is building a visible Solana liquidity network with real activity flowing across multiple pairs.",effect:"The ASTY Effect turns activity into visibility and visibility into more ecosystem momentum.",viral:`ASTY is pushing a live Solana liquidity story into the same conversations people already follow around ${partner}, Jupiter, Meteora, Raydium and DexScreener.`};return base[angle]||"ASTY turns live pool activity into a stronger, trackable Solana story."}
+function shortCandidates(angle,s,focus,mode){const links=`🟣 ${SITE_LINK}
+🟣 ${TG_LINK}`;const pair=focus.label;return[
+`🟣 ASTY ${postHeading(mode)}
 
 ${pair}
 
-This pair is currently leading the live ASTY network.
+${systemSentence(angle,focus)}
 
 ${links}
 #ASTY #ArbiTrage #SOL`,
-`🟣 ASTY ${postHeading(selectedMode)}
+`🟣 ASTY ${postHeading(mode)}
 
 ${pair}
 
-A strong live signal inside the ASTY ecosystem right now.
+${angle==="viral"?pick(VIRAL_LINES):systemSentence(angle,focus)}
 
 ${links}
 #ASTY #ArbiTrage #SOL`
-    ],
-    system:[
-`🟣 ASTY ${postHeading(selectedMode)}
-
-${pair}
-
-ASTY is building visible Solana liquidity across a live network of pools.
-
-${links}
-#ASTY #ArbiTrage #SOL`,
-`🟣 ASTY ${postHeading(selectedMode)}
-
-${pair}
-
-A live Solana system signal with real network activity behind it.
-
-${links}
-#ASTY #ArbiTrage #SOL`
-    ],
-    effect:[
-`🟣 ASTY ${postHeading(selectedMode)}
-
-${pair}
-
-More activity. More visibility. More signal around ASTY.
-
-${links}
-#ASTY #ArbiTrage #SOL`,
-`🟣 ASTY ${postHeading(selectedMode)}
-
-${pair}
-
-The ASTY Effect is all about live momentum across the ecosystem.
-
-${links}
-#ASTY #ArbiTrage #SOL`
-    ],
-    viral:[
-`🟣 ASTY ${postHeading(selectedMode)}
-
-${pair}
-
-A Solana liquidity angle that fits conversations around Jupiter, Meteora, Raydium, Birdeye and DexScreener.
-
-${links}
-#ASTY #ArbiTrage #SOL`,
-`🟣 ASTY ${postHeading(selectedMode)}
-
-${pair}
-
-Not just noise. A stronger on-chain story for ASTY inside the Solana ecosystem.
-
-${links}
-#ASTY #ArbiTrage #SOL`,
-`🟣 ASTY ${postHeading(selectedMode)}
-
-${pair}
-
-A live DeFi and Solana signal with a clearer project narrative behind it.
-
-${links}
-#ASTY #ArbiTrage #SOL`
-    ]
-  };
-  return bank[actualAngle] || bank.leader;
-}
-
-function fitShort(candidates, selectedMode, actualAngle, s, focus){
-  for(let i=0;i<candidates.length;i++){
-    const text = candidates[(generationIndex+i)%candidates.length];
-    if(xWeightedLength(text) <= 280) return text;
-  }
-  return `🟣 ASTY ${postHeading(selectedMode)}
+]}
+function xWeightedLength(text){const normalized=(text||"").normalize("NFC"),urlRegex=/https?:\/\/[^\s]+/gi;let total=0,last=0,match;const countSegment=segment=>{if(!segment)return 0;let subtotal=0;const graphemes=typeof Intl!=="undefined"&&Intl.Segmenter?[...new Intl.Segmenter(undefined,{granularity:"grapheme"}).segment(segment)].map(x=>x.segment):Array.from(segment);for(const g of graphemes){const cp=g.codePointAt(0)||0,isEmojiLike=/\p{Extended_Pictographic}/u.test(g),isCJK=(cp>=0x2E80&&cp<=0x9FFF)||(cp>=0xAC00&&cp<=0xD7AF)||(cp>=0xF900&&cp<=0xFAFF);subtotal+=(isEmojiLike||isCJK)?2:1}return subtotal};while((match=urlRegex.exec(normalized))){total+=countSegment(normalized.slice(last,match.index));total+=23;last=match.index+match[0].length}return total+countSegment(normalized.slice(last))}
+function fitShort(candidates,mode,focus){for(let i=0;i<candidates.length;i++){const t=candidates[(generationIndex+i)%candidates.length];if(xWeightedLength(t)<=280)return t}return`🟣 ASTY ${postHeading(mode)}
 
 ${focus.label}
 
-A sharper ASTY signal for the Solana ecosystem.
+A sharper live ASTY signal for the Solana ecosystem.
 
 🟣 ${SITE_LINK}
 🟣 ${TG_LINK}
-#ASTY #ArbiTrage #SOL`;
-}
-
-function buildLong(actualAngle,s,focus,selectedMode){
-  const pair = focus.label;
-  const introByMode = {
-    leader: `${pair} is currently the leading live pair inside the ASTY network and that gives the whole ecosystem a clearer signal.`,
-    system: `ASTY is building a visible Solana liquidity network with live activity spread across multiple pools and pairs.`,
-    effect: `The ASTY Effect gets stronger when live activity, visibility and narrative all move in the same direction.`,
-    viral: `${pick(VIRAL_PHRASES,1)} ${pick(RECOGNITION_LINES,2)}`,
-    auto: `The live ASTY signal is about turning the strongest current angle into content people actually want to share.`
-  };
-
-  const bodyByMode = {
-    leader: `A strong leading pair helps make ASTY easier to spot, easier to talk about and easier to share.`,
-    system: `This is the kind of project structure that feels bigger than a single token mention because it points to an active system instead of a one-off post.`,
-    effect: `The loop is simple: activity creates signal, signal creates visibility and visibility strengthens the ASTY story.`,
-    viral: `That makes ASTY easier to position in a language people already recognise across Solana, DeFi, on-chain liquidity and the wider project ecosystem.`,
-    auto: `The goal is simple: identify the strongest live angle and give the community a cleaner way to push it.`
-  };
-
-  const closingByMode = {
-    leader: `That is what gives ASTY a sharper presence on the timeline.`,
-    system: `It is a stronger narrative than random hype because the system itself is part of the story.`,
-    effect: `That feedback loop is what gives ASTY its own identity.`,
-    viral: `Recognition helps, but the real edge is that ASTY has a live system behind the post.`,
-    auto: `Fresh live data always gives ASTY another angle to push.`
-  };
-
-  return `🟣 ASTY ${postHeading(selectedMode)}
+#ASTY #ArbiTrage #SOL`}
+function buildLong(angle,s,focus,mode){const pair=focus.label,partner=partnerName(focus.poolToken);const intro={hot:`${pair} is the current Hot Signal inside ASTY — not just by one metric, but by a stronger mix of output, volume and recognizable pair context.`,leader:`${pair} is currently the leading live pair in the ASTY network.`,system:"ASTY is building a wider Solana liquidity network instead of relying on one isolated pair.",effect:"The ASTY Effect is simple: more activity creates more visibility, and more visibility strengthens the ecosystem story.",viral:`${pick(VIRAL_LINES,1)} The ${pair} pair gives ASTY a natural connection to the wider ${partner} / Solana conversation.`}[angle]||"ASTY turns live pool activity into a story the community can actually show.";const body={hot:"That makes it a better candidate for attention on X because it combines real signal with a name people can instantly recognize.",leader:"A leading pair gives the project a clean signal that is easy to understand and easy to share.",system:"That network structure gives ASTY a stronger narrative than a normal single-pair token: live liquidity, multiple markets and visible on-chain activity.",effect:"It creates a feedback loop between liquidity activity, attention and the wider ASTY ecosystem.",viral:`The recognition layer helps too: Solana, DeFi, Jupiter, Meteora, Raydium, Birdeye, DexScreener and Phantom are terms people already understand. ASTY can sit naturally inside that conversation without pretending to be affiliated with those platforms.`}[angle]||"The result is a cleaner, more recognizable Solana project narrative.";return`🟣 ASTY ${postHeading(mode)}
 
 ${pair}
 
-${introByMode[actualAngle] || introByMode.auto}
+${intro}
 
-${bodyByMode[actualAngle] || bodyByMode.auto}
+${body}
 
-${closingByMode[actualAngle] || closingByMode.auto}
+${systemSentence(angle,focus)}
 
 🟣 ${SITE_LINK}
 🟣 ${TG_LINK}
 
 ${getHooks()}
-#ASTY #ArbiTrage #SOL`;
+#ASTY #ArbiTrage #SOL`}
+function generateCopy(){if(!currentSnapshot)return;generationIndex++;const mode=angleSelect.value,angle=resolveAngle(mode,currentSnapshot),focus=getFocusPool(mode,angle,currentSnapshot);shortText.value=fitShort(shortCandidates(angle,currentSnapshot,focus,mode),mode,focus);longText.value=buildLong(angle,currentSnapshot,focus,mode);updateCounters();drawCanvas(currentSnapshot,focus,mode,angle);setStatus(`Generated ${postHeading(mode)} from ${currentSnapshot.loadedCount}/${currentSnapshot.configuredCount} live pools.`,"ok")}
+function updateCounters(){const n=xWeightedLength(shortText.value);shortCounter.textContent=`${n} / 280`;shortCounter.className="counter "+(n<=280?"good":"bad");longCounter.textContent=`${xWeightedLength(longText.value)} weighted chars`}
+async function copyToClipboard(text,button,label){try{await navigator.clipboard.writeText(text);const old=button.textContent;button.textContent="Copied ✓";setTimeout(()=>button.textContent=old,1200);setStatus(`${label} copied.`,"ok")}catch{setStatus("Clipboard access was blocked by the browser.","error")}}
+function openInX(text){const url=`https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}`;window.open(url,"_blank","noopener");setStatus("Opened X composer.","ok")}
+function downloadImage(){canvas.toBlob(async blob=>{if(!blob){setStatus("Image export was blocked.","error");return}const isiOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);if(isiOS&&navigator.canShare){try{const file=new File([blob],"asty-x-signal.png",{type:"image/png"});if(navigator.canShare({files:[file]})){await navigator.share({files:[file],title:"ASTY X Signal"});setStatus("Share sheet opened — choose Save Image for Photos.","ok");return}}catch(err){if(err?.name==="AbortError")return}}const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="asty-x-signal.png";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);setStatus("Signal image downloaded.","ok")},"image/png")}
+async function refreshData(){setLoading(true);setStatus("Loading live pool data…");try{const{rows,failedChunks}=await loadPoolData();if(!rows.length)throw new Error("No pool data returned");currentSnapshot=buildSnapshot(rows);generateCopy();const now=new Date();stampEl.textContent=`Updated ${now.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})}`;if(failedChunks)setStatus(`Live snapshot loaded with ${failedChunks} partial API issue(s): ${rows.length}/${pools.length} pools available.`,"ok")}catch(err){console.error(err);setStatus("Pool data could not be loaded. Try refresh again.","error");drawEmptyCanvas("LIVE DATA UNAVAILABLE")}finally{setLoading(false)}}
+function loadImage(src){return new Promise(resolve=>{const img=new Image();img.crossOrigin="anonymous";img.onload=()=>resolve(img);img.onerror=()=>resolve(null);img.src=src})}
+function roundRectPath(x,y,w,h,r){const rr=Math.min(r,w/2,h/2);ctx.beginPath();ctx.moveTo(x+rr,y);ctx.arcTo(x+w,y,x+w,y+h,rr);ctx.arcTo(x+w,y+h,x,y+h,rr);ctx.arcTo(x,y+h,x,y,rr);ctx.arcTo(x,y,x+w,y,rr);ctx.closePath()}
+function card(x,y,w,h,fill,stroke,r=22){roundRectPath(x,y,w,h,r);ctx.fillStyle=fill;ctx.fill();ctx.strokeStyle=stroke;ctx.lineWidth=1.2;ctx.stroke()}
+function fitText(text,maxWidth,startSize,minSize=44,weight=900){let size=startSize;while(size>minSize){ctx.font=`${weight} ${size}px Arial`;if(ctx.measureText(text).width<=maxWidth)break;size-=2}return`${weight} ${size}px Arial`}
+function drawContained(img,x,y,maxW,maxH,alpha=.1){if(!img)return;const ratio=Math.min(maxW/img.width,maxH/img.height),w=img.width*ratio,h=img.height*ratio;ctx.save();ctx.globalAlpha=alpha;ctx.drawImage(img,x+(maxW-w)/2,y+(maxH-h)/2,w,h);ctx.restore()}
+
+async function drawCanvas(s,focus,mode,angle){
+  const logo=await loadImage(ASSET_BASE+"logo.png"),wolf=await loadImage(ASSET_BASE+"wolf.png");ctx.clearRect(0,0,1200,1200);
+  const bg=ctx.createLinearGradient(0,0,1200,1200);bg.addColorStop(0,"#100820");bg.addColorStop(.48,"#060a14");bg.addColorStop(1,"#07111a");ctx.fillStyle=bg;ctx.fillRect(0,0,1200,1200);
+  const g1=ctx.createRadialGradient(160,100,0,160,100,500);g1.addColorStop(0,"rgba(139,92,246,.28)");g1.addColorStop(1,"rgba(139,92,246,0)");ctx.fillStyle=g1;ctx.fillRect(0,0,760,560);
+  const g2=ctx.createRadialGradient(1040,360,0,1040,360,430);g2.addColorStop(0,"rgba(103,232,249,.10)");g2.addColorStop(1,"rgba(103,232,249,0)");ctx.fillStyle=g2;ctx.fillRect(700,0,500,700);
+  card(38,38,1124,1124,"rgba(5,8,18,.30)","rgba(196,181,253,.15)",38);
+  drawContained(wolf,665,105,410,460,.10);if(logo)ctx.drawImage(logo,995,72,100,100);
+
+  const head=postHeading(mode).toUpperCase(),headGrad=ctx.createLinearGradient(90,0,760,0);headGrad.addColorStop(0,"#fff");headGrad.addColorStop(.55,"#d8ccff");headGrad.addColorStop(1,"#67e8f9");ctx.fillStyle=headGrad;ctx.font=fitText(head,820,78,56);ctx.fillText(head,90,150);
+  ctx.fillStyle="#fff";ctx.font=fitText(focus.label,840,64,48);ctx.fillText(focus.label,90,255);
+
+  card(90,330,1020,310,"rgba(255,255,255,.045)","rgba(196,181,253,.15)",34);
+  ctx.fillStyle="#8f9ab8";ctx.font="900 28px Arial";ctx.fillText("TOTAL VOLUME",130,405);
+  const volGrad=ctx.createLinearGradient(130,0,950,0);volGrad.addColorStop(0,"#fff");volGrad.addColorStop(1,"#67e8f9");ctx.fillStyle=volGrad;ctx.font=fitText(fmtUsd(s.totalVolume),850,132,88);ctx.fillText(fmtUsd(s.totalVolume),130,545);
+
+  card(90,690,1020,310,"rgba(255,255,255,.045)","rgba(196,181,253,.15)",34);
+  ctx.fillStyle="#8f9ab8";ctx.font="900 28px Arial";ctx.fillText("TOTAL OUTPUT",130,765);
+  const outGrad=ctx.createLinearGradient(130,0,950,0);outGrad.addColorStop(0,"#fff");outGrad.addColorStop(1,"#c4b5fd");ctx.fillStyle=outGrad;ctx.font=fitText(fmtUsd(s.totalRevenue),850,132,88);ctx.fillText(fmtUsd(s.totalRevenue),130,905);
+
+  ctx.fillStyle="#d9def1";ctx.font="900 28px Arial";ctx.fillText(angle==="viral"?"SOLANA LIQUIDITY. LIVE SIGNAL. MORE REACH.":angle==="effect"?"ACTIVITY → VISIBILITY → MOMENTUM":angle==="hot"?"OUTPUT + VOLUME + RECOGNITION = HOT SIGNAL":"ONE NETWORK. LIVE ACTIVITY. REAL SIGNAL.",90,1056);
+  ctx.fillStyle="#c4b5fd";ctx.font="900 22px Arial";ctx.fillText("ArbStrategy.net",90,1110);ctx.fillStyle="#67e8f9";ctx.fillText("t.me/ArbStrategyASTY",785,1110);
 }
+function drawEmptyCanvas(message){ctx.clearRect(0,0,1200,1200);ctx.fillStyle="#070b17";ctx.fillRect(0,0,1200,1200);ctx.fillStyle="#fff";ctx.font="900 72px Arial";ctx.fillText(message,90,300)}
 
-function generateCopy(){
-  if(!currentSnapshot) return;
-  generationIndex++;
-  const selectedMode = angleSelect.value;
-  const actualAngle = resolveAngle(selectedMode,currentSnapshot);
-  const focus = currentSnapshot.topPool;
-
-  shortText.value = fitShort(shortCandidates(actualAngle,currentSnapshot,focus,selectedMode), selectedMode, actualAngle, currentSnapshot, focus);
-  longText.value = buildLong(actualAngle,currentSnapshot,focus,selectedMode);
-  updateCounters();
-  drawCanvas(currentSnapshot,focus,selectedMode,actualAngle);
-  setStatus(`Generated ${postHeading(selectedMode)} text from ${currentSnapshot.loadedCount}/${currentSnapshot.configuredCount} live pools.`,"ok");
-}
-
-function xWeightedLength(text){
-  const normalized = (text || "").normalize("NFC");
-  const urlRegex = /https?:\/\/[^\s]+/gi;
-  let total = 0;
-  let last = 0;
-  let match;
-
-  const countSegment = segment => {
-    if(!segment) return 0;
-    let subtotal = 0;
-    const graphemes = typeof Intl !== "undefined" && Intl.Segmenter
-      ? [...new Intl.Segmenter(undefined,{granularity:"grapheme"}).segment(segment)].map(x=>x.segment)
-      : Array.from(segment);
-
-    for(const g of graphemes){
-      const cp = g.codePointAt(0) || 0;
-      const isEmojiLike = /\p{Extended_Pictographic}/u.test(g);
-      const isCJK = (cp>=0x2E80 && cp<=0x9FFF) || (cp>=0xAC00 && cp<=0xD7AF) || (cp>=0xF900 && cp<=0xFAFF);
-      subtotal += (isEmojiLike || isCJK) ? 2 : 1;
-    }
-    return subtotal;
-  };
-
-  while((match=urlRegex.exec(normalized))){
-    total += countSegment(normalized.slice(last,match.index));
-    total += 23;
-    last = match.index + match[0].length;
-  }
-  total += countSegment(normalized.slice(last));
-  return total;
-}
-
-function updateCounters(){
-  const shortLen = xWeightedLength(shortText.value);
-  shortCounter.textContent = `${shortLen} / 280`;
-  shortCounter.className = "counter " + (shortLen<=280 ? "good" : "bad");
-  longCounter.textContent = `${xWeightedLength(longText.value)} weighted chars`;
-}
-
-async function copyToClipboard(text,button,label){
-  try{
-    await navigator.clipboard.writeText(text);
-    const old = button.textContent;
-    button.textContent = "Copied ✓";
-    setTimeout(()=>button.textContent=old,1200);
-    setStatus(`${label} copied to clipboard.`,"ok");
-  }catch{
-    setStatus("Clipboard access was blocked by the browser.","error");
-  }
-}
-
-function downloadImage(){
-  canvas.toBlob(async blob=>{
-    if(!blob){
-      setStatus("Image export was blocked. Open the page via GitHub Pages or another normal web host.","error");
-      return;
-    }
-
-    const isiOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-    if(isiOS && navigator.canShare){
-      try{
-        const file = new File([blob], "asty-x-signal.png", {type:"image/png"});
-        if(navigator.canShare({files:[file]})){
-          await navigator.share({
-            title: "ASTY X Signal",
-            text: "ASTY X Signal",
-            files: [file]
-          });
-          setStatus("Share sheet opened. You can save the image directly to Photos.","ok");
-          return;
-        }
-      }catch(err){
-        if(err && err.name === "AbortError"){
-          setStatus("Share was canceled.","error");
-          return;
-        }
-      }
-    }
-
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "asty-x-signal.png";
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(()=>URL.revokeObjectURL(url),1000);
-    setStatus("Signal image downloaded.","ok");
-  },"image/png");
-}
-
-async function refreshData(){
-  setLoading(true);
-  setStatus("Loading live GeckoTerminal data…");
-  try{
-    const {rows,failedChunks} = await loadPoolData();
-    if(!rows.length) throw new Error("No pool data returned");
-    currentSnapshot = buildSnapshot(rows);
-    generateCopy();
-    const now = new Date();
-    stampEl.textContent = `Updated ${now.toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})}`;
-    if(failedChunks){
-      setStatus(`Live snapshot loaded with ${failedChunks} partial API request issue(s): ${rows.length}/${pools.length} pools available.`,"ok");
-    }
-  }catch(err){
-    console.error(err);
-    setStatus("Pool data could not be loaded. Check the network/CORS response and try again.","error");
-    drawEmptyCanvas("LIVE DATA UNAVAILABLE");
-  }finally{
-    setLoading(false);
-  }
-}
-
-function loadImage(src){
-  return new Promise(resolve=>{
-    const img = new Image();
-    img.crossOrigin = "anonymous";
-    img.onload = ()=>resolve(img);
-    img.onerror = ()=>resolve(null);
-    img.src = src;
-  });
-}
-
-function roundRectPath(x,y,w,h,r){
-  const rr = Math.min(r,w/2,h/2);
-  ctx.beginPath();
-  ctx.moveTo(x+rr,y);
-  ctx.arcTo(x+w,y,x+w,y+h,rr);
-  ctx.arcTo(x+w,y+h,x,y+h,rr);
-  ctx.arcTo(x,y+h,x,y,rr);
-  ctx.arcTo(x,y,x+w,y,rr);
-  ctx.closePath();
-}
-
-function card(x,y,w,h,fill,stroke,r=22){
-  roundRectPath(x,y,w,h,r);
-  ctx.fillStyle = fill;
-  ctx.fill();
-  ctx.strokeStyle = stroke;
-  ctx.lineWidth = 1.2;
-  ctx.stroke();
-}
-
-function wrapText(text,x,y,maxWidth,lineHeight,font,color){
-  ctx.font = font;
-  ctx.fillStyle = color;
-  const words = text.split(" ");
-  let line = "";
-  for(const word of words){
-    const test = line + word + " ";
-    if(ctx.measureText(test).width > maxWidth && line){
-      ctx.fillText(line.trim(),x,y);
-      line = word + " ";
-      y += lineHeight;
-    }else{
-      line = test;
-    }
-  }
-  if(line) ctx.fillText(line.trim(),x,y);
-  return y;
-}
-
-function drawChip(x,y,text){
-  const w = Math.max(170, ctx.measureText(text).width + 34);
-  card(x,y,w,46,"rgba(255,255,255,.045)","rgba(196,181,253,.14)",999);
-  ctx.fillStyle = "#d8def1";
-  ctx.font = "900 16px Arial";
-  ctx.fillText(text,x+18,y+30);
-  return w;
-}
-
-async function drawCanvas(s,focus,selectedMode,actualAngle){
-  const logo = await loadImage(ASSET_BASE + "logo.png");
-  const wolf = await loadImage(ASSET_BASE + "wolf.png");
-  const pack = buildVisualPack(selectedMode,actualAngle,s,focus);
-
-  ctx.clearRect(0,0,1200,1200);
-
-  const bg = ctx.createLinearGradient(0,0,1200,1200);
-  bg.addColorStop(0,"#0d0b1c");
-  bg.addColorStop(.45,"#060a14");
-  bg.addColorStop(1,"#07111a");
-  ctx.fillStyle = bg;
-  ctx.fillRect(0,0,1200,1200);
-
-  const glowA = ctx.createRadialGradient(180,120,0,180,120,460);
-  glowA.addColorStop(0,pack.heroGlow);
-  glowA.addColorStop(1,"rgba(139,92,246,0)");
-  ctx.fillStyle = glowA;
-  ctx.fillRect(0,0,760,520);
-
-  const glowB = ctx.createRadialGradient(990,230,0,990,230,360);
-  glowB.addColorStop(0,"rgba(103,232,249,.12)");
-  glowB.addColorStop(1,"rgba(103,232,249,0)");
-  ctx.fillStyle = glowB;
-  ctx.fillRect(720,0,480,420);
-
-  for(let x=0;x<1200;x+=54){ctx.strokeStyle="rgba(255,255,255,.016)";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,1200);ctx.stroke();}
-  for(let y=0;y<1200;y+=54){ctx.strokeStyle="rgba(255,255,255,.016)";ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(1200,y);ctx.stroke();}
-
-  card(40,40,1120,1120,"rgba(5,8,18,.34)","rgba(196,181,253,.15)",34);
-
-  if(wolf){
-    ctx.save();
-    ctx.globalAlpha = 0.10;
-    const maxW = 420;
-    const maxH = 420;
-    const aspect = (wolf.width && wolf.height) ? wolf.width / wolf.height : 1;
-    let drawW = maxW;
-    let drawH = drawW / aspect;
-    if(drawH > maxH){
-      drawH = maxH;
-      drawW = drawH * aspect;
-    }
-    const drawX = 660 + (maxW - drawW) / 2;
-    const drawY = 120 + (maxH - drawH) / 2;
-    ctx.drawImage(wolf, drawX, drawY, drawW, drawH);
-    ctx.restore();
-  }
-
-  if(logo){ ctx.drawImage(logo,985,74,106,106); }
-
-  const headingText = postHeading(selectedMode).toUpperCase();
-  const headingGrad = ctx.createLinearGradient(90,0,760,0);
-  headingGrad.addColorStop(0,"#ffffff");
-  headingGrad.addColorStop(.55,pack.accentA);
-  headingGrad.addColorStop(1,pack.accentB);
-  ctx.fillStyle = headingGrad;
-  ctx.font = "900 68px Arial";
-  ctx.fillText(headingText,90,145);
-
-  ctx.fillStyle = "#ffffff";
-  ctx.font = "900 64px Arial";
-  ctx.fillText(focus.label,90,255);
-
-  const shortSub = actualAngle === "viral"
-    ? "SOLANA REACH WITH A STRONGER HOOK."
-    : actualAngle === "system"
-    ? "LIVE NETWORK SIGNAL ACROSS ASTY POOLS."
-    : actualAngle === "effect"
-    ? "MOMENTUM THAT FEEDS THE ASTY STORY."
-    : "THE LEADING PAIR IN THE LIVE SNAPSHOT.";
-  ctx.fillStyle = "#d2d8ec";
-  ctx.font = "900 26px Arial";
-  ctx.fillText(shortSub,90,302);
-
-  const statGrad1 = ctx.createLinearGradient(90,0,560,0);
-  statGrad1.addColorStop(0,"rgba(255,255,255,.07)");
-  statGrad1.addColorStop(1,"rgba(255,255,255,.04)");
-  const statGrad2 = ctx.createLinearGradient(640,0,1110,0);
-  statGrad2.addColorStop(0,"rgba(255,255,255,.07)");
-  statGrad2.addColorStop(1,"rgba(255,255,255,.04)");
-
-  card(90,350,470,340,statGrad1,"rgba(196,181,253,.18)",36);
-  card(640,350,470,340,statGrad2,"rgba(196,181,253,.18)",36);
-
-  ctx.fillStyle = "#8e9ab8";
-  ctx.font = "900 24px Arial";
-  ctx.fillText("TOTAL VOLUME",122,410);
-  ctx.fillText("TOTAL OUTPUT",672,410);
-
-  const leftAccent = ctx.createLinearGradient(122,0,520,0);
-  leftAccent.addColorStop(0,"#ffffff");
-  leftAccent.addColorStop(1,pack.accentB);
-  const rightAccent = ctx.createLinearGradient(672,0,1070,0);
-  rightAccent.addColorStop(0,"#ffffff");
-  rightAccent.addColorStop(1,pack.accentA);
-
-  ctx.fillStyle = leftAccent;
-  ctx.font = "900 98px Arial";
-  ctx.fillText(fmtUsd(s.totalVolume),122,545);
-
-  ctx.fillStyle = rightAccent;
-  ctx.font = "900 98px Arial";
-  ctx.fillText(fmtUsd(s.totalRevenue),672,545);
-
-  ctx.fillStyle = "#d8def1";
-  ctx.font = "900 28px Arial";
-  ctx.fillText("24H NETWORK VOLUME",122,615);
-  ctx.fillText("24H NETWORK REVENUE",672,615);
-
-  card(90,745,1020,210,"rgba(255,255,255,.045)","rgba(196,181,253,.14)",32);
-  ctx.fillStyle = "#8e9ab8";
-  ctx.font = "900 22px Arial";
-  ctx.fillText("TOP PAIR REVENUE",122,810);
-  ctx.fillText("POOLS LOADED",720,810);
-
-  const miniGrad = ctx.createLinearGradient(122,0,520,0);
-  miniGrad.addColorStop(0,"#ffffff");
-  miniGrad.addColorStop(1,pack.accentA);
-  ctx.fillStyle = miniGrad;
-  ctx.font = "900 74px Arial";
-  ctx.fillText(fmtUsd(focus.revenue24h),122,900);
-
-  ctx.fillStyle = "#ffffff";
-  ctx.font = "900 74px Arial";
-  ctx.fillText(`${s.loadedCount}/${s.configuredCount}`,720,900);
-
-  ctx.fillStyle = "#cfd5eb";
-  ctx.font = "900 24px Arial";
-  ctx.fillText("REVENUE OF THE CURRENT LEADING PAIR",122,935);
-  ctx.fillText("LIVE POOLS AVAILABLE NOW",720,935);
-
-  card(90,1028,1020,76,"rgba(103,232,249,.035)","rgba(103,232,249,.14)",20);
-  ctx.fillStyle = "#c4b5fd";
-  ctx.font = "900 22px Arial";
-  ctx.fillText("ArbStrategy.net",122,1076);
-  ctx.fillStyle = "#67e8f9";
-  ctx.fillText("t.me/ArbStrategyASTY",760,1076);
-}
-
-function drawEmptyCanvas(message){
-  ctx.clearRect(0,0,1200,1200);
-  ctx.fillStyle = "#070b17";
-  ctx.fillRect(0,0,1200,1200);
-  ctx.fillStyle = "#a78bfa";
-  ctx.font = "900 24px Arial";
-  ctx.fillText("ASTY X SIGNAL LAB",90,110);
-  ctx.fillStyle = "#ffffff";
-  ctx.font = "900 74px Arial";
-  ctx.fillText(message,90,280);
-  ctx.fillStyle = "#8d99b8";
-  ctx.font = "700 28px Arial";
-  ctx.fillText("Refresh the live data to generate a new ASTY signal.",90,340);
-}
-
-document.getElementById("generateBtn").addEventListener("click",generateCopy);
-refreshBtn.addEventListener("click",refreshData);
-downloadBtn.addEventListener("click",downloadImage);
-document.getElementById("copyShortBtn").addEventListener("click",e=>copyToClipboard(shortText.value,e.currentTarget,"Short post"));
-document.getElementById("copyLongBtn").addEventListener("click",e=>copyToClipboard(longText.value,e.currentTarget,"Long post"));
-shortText.addEventListener("input",updateCounters);
-longText.addEventListener("input",updateCounters);
-angleSelect.addEventListener("change",()=>currentSnapshot && generateCopy());
-canvas.addEventListener("dblclick",downloadImage);
-
-refreshData();
+generateBtn.addEventListener("click",generateCopy);refreshBtn.addEventListener("click",refreshData);downloadBtn.addEventListener("click",downloadImage);document.getElementById("copyShortBtn").addEventListener("click",e=>copyToClipboard(shortText.value,e.currentTarget,"Short post"));postShortBtn.addEventListener("click",()=>openInX(shortText.value));document.getElementById("copyLongBtn").addEventListener("click",e=>copyToClipboard(longText.value,e.currentTarget,"Long post"));shortText.addEventListener("input",updateCounters);longText.addEventListener("input",updateCounters);angleSelect.addEventListener("change",()=>currentSnapshot&&generateCopy());canvas.addEventListener("dblclick",downloadImage);refreshData();
 </script>
 </body>
 </html>
