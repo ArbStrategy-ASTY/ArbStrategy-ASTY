@@ -1849,6 +1849,330 @@ background: rgba(124, 58, 237, 0.12);
 border-color: rgba(196, 181, 253, 0.52);
 }
 
+/* === ASTY XMAS 2026 START ===
+   Seasonal Easter Egg.
+   Quick disable: set ASTY_XMAS_2026_ENABLED = false in the script.
+   Full removal: delete all blocks between XMAS START / END markers.
+================================================== */
+
+.xmas-easter-egg,
+.xmas-vault {
+display: none;
+}
+
+body.xmas-2026-enabled .xmas-easter-egg {
+display: grid;
+}
+
+.xmas-easter-egg {
+position: absolute;
+right: 4px;
+bottom: 20px;
+z-index: 6;
+place-items: center;
+width: 38px;
+height: 38px;
+padding: 0;
+border: 1px solid rgba(196, 181, 253, 0.24);
+border-radius: 50%;
+background:
+radial-gradient(
+circle at 40% 35%,
+rgba(196, 181, 253, 0.20),
+rgba(124, 58, 237, 0.10) 52%,
+rgba(5, 7, 16, 0.70)
+);
+color: #ffffff;
+font-size: 19px;
+line-height: 1;
+cursor: pointer;
+opacity: 0.58;
+box-shadow:
+0 0 0 4px rgba(124, 58, 237, 0.035),
+0 0 18px rgba(167, 139, 250, 0.18);
+transform: rotate(-7deg);
+animation: xmasGiftHint 3.8s ease-in-out infinite;
+transition:
+opacity 0.2s ease,
+transform 0.2s ease,
+border-color 0.2s ease,
+box-shadow 0.2s ease;
+}
+
+.xmas-easter-egg:hover,
+.xmas-easter-egg:focus-visible {
+opacity: 1;
+transform: rotate(0deg) scale(1.10);
+border-color: rgba(196, 181, 253, 0.58);
+box-shadow:
+0 0 0 5px rgba(124, 58, 237, 0.07),
+0 0 28px rgba(167, 139, 250, 0.42),
+0 0 18px rgba(103, 232, 249, 0.14);
+outline: none;
+}
+
+@keyframes xmasGiftHint {
+0%, 74%, 100% {
+transform: rotate(-7deg) translateY(0);
+}
+
+80% {
+transform: rotate(-2deg) translateY(-4px);
+}
+
+86% {
+transform: rotate(-10deg) translateY(0);
+}
+
+92% {
+transform: rotate(-3deg) translateY(-2px);
+}
+}
+
+body.xmas-2026-enabled .xmas-vault {
+position: fixed;
+inset: 0;
+z-index: 10000;
+display: grid;
+place-items: center;
+padding: 20px;
+opacity: 0;
+visibility: hidden;
+pointer-events: none;
+transition:
+opacity 0.28s ease,
+visibility 0.28s ease;
+}
+
+body.xmas-2026-enabled .xmas-vault.open {
+opacity: 1;
+visibility: visible;
+pointer-events: auto;
+}
+
+body.xmas-modal-open {
+overflow: hidden;
+}
+
+.xmas-vault-backdrop {
+position: absolute;
+inset: 0;
+background: rgba(2, 3, 9, 0.78);
+backdrop-filter: blur(8px);
+-webkit-backdrop-filter: blur(8px);
+}
+
+.xmas-vault-card {
+position: relative;
+z-index: 2;
+width: min(510px, 100%);
+padding: 31px 28px 28px;
+overflow: hidden;
+border: 1px solid rgba(196, 181, 253, 0.34);
+border-radius: 22px;
+background:
+radial-gradient(
+circle at 50% 0%,
+rgba(124, 58, 237, 0.22),
+transparent 36%
+),
+linear-gradient(
+145deg,
+rgba(13, 16, 31, 0.985),
+rgba(6, 8, 17, 0.99)
+);
+box-shadow:
+0 28px 80px rgba(0, 0, 0, 0.55),
+0 0 42px rgba(124, 58, 237, 0.20);
+text-align: center;
+transform: translateY(18px) scale(0.97);
+transition: transform 0.32s cubic-bezier(0.2, 0.7, 0.25, 1);
+}
+
+.xmas-vault.open .xmas-vault-card {
+transform: translateY(0) scale(1);
+}
+
+.xmas-vault-card::before {
+content: "";
+position: absolute;
+left: 12%;
+right: 12%;
+top: 0;
+height: 2px;
+background: linear-gradient(
+90deg,
+transparent,
+var(--purple-light),
+var(--cyan),
+transparent
+);
+box-shadow: 0 0 18px rgba(167, 139, 250, 0.52);
+}
+
+.xmas-vault-close {
+position: absolute;
+top: 13px;
+right: 13px;
+display: grid;
+place-items: center;
+width: 34px;
+height: 34px;
+padding: 0;
+border: 1px solid rgba(255,255,255,0.10);
+border-radius: 50%;
+background: rgba(255,255,255,0.035);
+color: var(--text-soft);
+font-size: 20px;
+cursor: pointer;
+}
+
+.xmas-vault-icon {
+margin-bottom: 10px;
+font-size: 42px;
+filter: drop-shadow(0 0 18px rgba(167,139,250,0.26));
+}
+
+.xmas-vault-kicker {
+margin-bottom: 9px;
+color: var(--cyan);
+font-size: 10px;
+font-weight: 850;
+letter-spacing: 1.5px;
+text-transform: uppercase;
+}
+
+.xmas-vault-title {
+margin: 0;
+padding-bottom: 4px;
+color: #ffffff;
+font-size: clamp(25px, 5vw, 34px);
+line-height: 1.15;
+letter-spacing: -0.8px;
+}
+
+.xmas-vault-copy {
+max-width: 410px;
+margin: 14px auto 20px;
+color: var(--text-soft);
+font-size: 14px;
+line-height: 1.65;
+}
+
+.xmas-code-row {
+display: grid;
+grid-template-columns: minmax(0, 1fr) auto;
+gap: 9px;
+align-items: center;
+padding: 8px;
+border: 1px solid rgba(167, 139, 250, 0.22);
+border-radius: 14px;
+background: rgba(124, 58, 237, 0.07);
+}
+
+.xmas-code {
+display: block;
+min-width: 0;
+padding: 10px 12px;
+overflow-wrap: anywhere;
+color: var(--purple-light);
+font-family:
+ui-monospace,
+SFMono-Regular,
+Menlo,
+Monaco,
+Consolas,
+monospace;
+font-size: 15px;
+font-weight: 850;
+letter-spacing: 0.5px;
+}
+
+.xmas-copy-btn,
+.xmas-telegram-btn {
+display: inline-flex;
+align-items: center;
+justify-content: center;
+min-height: 42px;
+border-radius: 999px;
+font-size: 12px;
+font-weight: 800;
+cursor: pointer;
+}
+
+.xmas-copy-btn {
+padding: 10px 14px;
+border: 1px solid rgba(196, 181, 253, 0.34);
+background: rgba(124, 58, 237, 0.16);
+color: #ffffff;
+}
+
+.xmas-telegram-btn {
+margin-top: 15px;
+padding: 11px 18px;
+border: 1px solid rgba(103, 232, 249, 0.28);
+background: rgba(34, 211, 238, 0.055);
+color: var(--cyan);
+}
+
+.xmas-snowflake {
+position: fixed;
+z-index: 10002;
+pointer-events: none;
+font-size: 15px;
+opacity: 0;
+animation: xmasSnowBurst 1.25s ease-out forwards;
+}
+
+@keyframes xmasSnowBurst {
+0% {
+opacity: 0;
+transform:
+translate(-50%, -50%)
+scale(0.4)
+rotate(0deg);
+}
+
+18% {
+opacity: 1;
+}
+
+100% {
+opacity: 0;
+transform:
+translate(
+calc(-50% + var(--x)),
+calc(-50% + var(--y))
+)
+scale(1.15)
+rotate(var(--r));
+}
+}
+
+@media (max-width: 760px) {
+.xmas-easter-egg {
+right: 8px;
+bottom: 10px;
+width: 36px;
+height: 36px;
+font-size: 18px;
+}
+
+.xmas-vault-card {
+padding: 28px 18px 22px;
+}
+
+.xmas-code-row {
+grid-template-columns: 1fr;
+}
+
+.xmas-copy-btn {
+width: 100%;
+}
+}
+
+/* === ASTY XMAS 2026 END === */
+
 /* RESPONSIVE */
 
 @media (max-width: 1080px) {
@@ -3030,6 +3354,16 @@ alt="ASTY Wolf"
 class="wolf-image"
 />
 
+<button
+id="xmasEasterEgg"
+class="xmas-easter-egg"
+type="button"
+aria-label="Open hidden ASTY Christmas surprise"
+title="?"
+>
+🎁
+</button>
+
 </div>
 
 </div>
@@ -3338,6 +3672,98 @@ Copy
 
 </main>
 
+<!-- === ASTY XMAS 2026 START ===
+     Seasonal Easter Egg. Controlled by ASTY_XMAS_2026_ENABLED in JS.
+     Safe to remove later together with the other XMAS-marked blocks.
+================================================== -->
+
+<div
+id="xmasVault"
+class="xmas-vault"
+aria-hidden="true"
+>
+<div
+class="xmas-vault-backdrop"
+data-xmas-close
+></div>
+
+<div
+class="xmas-vault-card"
+role="dialog"
+aria-modal="true"
+aria-labelledby="xmasVaultTitle"
+>
+
+<button
+class="xmas-vault-close"
+type="button"
+data-xmas-close
+aria-label="Close"
+>
+×
+</button>
+
+<div class="xmas-vault-icon">🎄</div>
+
+<div
+class="xmas-vault-kicker"
+data-en="Secret found"
+data-de="Geheimnis gefunden"
+>
+Secret found
+</div>
+
+<h3
+id="xmasVaultTitle"
+class="xmas-vault-title"
+data-en="ASTY Christmas Vault unlocked"
+data-de="ASTY Christmas Vault geöffnet"
+>
+ASTY Christmas Vault unlocked
+</h3>
+
+<p
+class="xmas-vault-copy"
+data-en="You found the hidden ASTY Christmas code. Keep it ready — we’ll use it for the Christmas surprise in the ASTY community."
+data-de="Du hast den versteckten ASTY-Weihnachtscode gefunden. Bewahre ihn gut auf – wir verwenden ihn für die Weihnachtsüberraschung in der ASTY-Community."
+>
+You found the hidden ASTY Christmas code. Keep it ready — we’ll use it
+for the Christmas surprise in the ASTY community.
+</p>
+
+<div class="xmas-code-row">
+<code
+id="xmasCode"
+class="xmas-code"
+>ASTY-XMAS-2026</code>
+
+<button
+id="xmasCopyBtn"
+class="xmas-copy-btn"
+type="button"
+data-en="Copy code"
+data-de="Code kopieren"
+>
+Copy code
+</button>
+</div>
+
+<a
+class="xmas-telegram-btn"
+href="https://t.me/ArbStrategyASTY"
+target="_blank"
+rel="noopener noreferrer"
+data-en="Open ASTY Telegram"
+data-de="ASTY Telegram öffnen"
+>
+Open ASTY Telegram
+</a>
+
+</div>
+</div>
+
+<!-- === ASTY XMAS 2026 END === -->
+
 <button
 id="scrollTopBtn"
 type="button"
@@ -3347,6 +3773,262 @@ aria-label="Back to top"
 </button>
 
 <script>
+
+/* === ASTY XMAS 2026 START ===
+   One-switch seasonal feature:
+   Set ASTY_XMAS_2026_ENABLED to false to hide the Easter Egg instantly.
+================================================== */
+
+const ASTY_XMAS_2026_ENABLED = true;
+const ASTY_XMAS_2026_CODE = "ASTY-XMAS-2026";
+
+function createXmasSnowBurst() {
+
+const symbols = ["❄", "✦", "❄", "✧"];
+
+for (
+let index = 0;
+index < 20;
+index++
+) {
+
+const particle =
+document.createElement("span");
+
+particle.className =
+"xmas-snowflake";
+
+particle.textContent =
+symbols[
+index % symbols.length
+];
+
+const angle =
+(index / 20) *
+Math.PI *
+2;
+
+const distance =
+80 +
+Math.random() *
+150;
+
+particle.style.left =
+"50%";
+
+particle.style.top =
+"48%";
+
+particle.style.setProperty(
+"--x",
+`${Math.cos(angle) * distance}px`
+);
+
+particle.style.setProperty(
+"--y",
+`${Math.sin(angle) * distance}px`
+);
+
+particle.style.setProperty(
+"--r",
+`${Math.round(
+Math.random() * 260 - 130
+)}deg`
+);
+
+particle.style.animationDelay =
+`${Math.random() * 120}ms`;
+
+document.body.appendChild(
+particle
+);
+
+setTimeout(
+() => particle.remove(),
+1500
+);
+
+}
+
+}
+
+function initXmas2026() {
+
+if (!ASTY_XMAS_2026_ENABLED) {
+return;
+}
+
+document.body.classList.add(
+"xmas-2026-enabled"
+);
+
+const trigger =
+document.getElementById(
+"xmasEasterEgg"
+);
+
+const vault =
+document.getElementById(
+"xmasVault"
+);
+
+const copyButton =
+document.getElementById(
+"xmasCopyBtn"
+);
+
+if (!trigger || !vault) {
+return;
+}
+
+function openVault() {
+
+vault.classList.add("open");
+vault.setAttribute(
+"aria-hidden",
+"false"
+);
+
+document.body.classList.add(
+"xmas-modal-open"
+);
+
+createXmasSnowBurst();
+
+setTimeout(
+() =>
+vault
+.querySelector(
+".xmas-vault-close"
+)
+?.focus(),
+120
+);
+
+}
+
+function closeVault() {
+
+vault.classList.remove("open");
+vault.setAttribute(
+"aria-hidden",
+"true"
+);
+
+document.body.classList.remove(
+"xmas-modal-open"
+);
+
+trigger.focus();
+
+}
+
+trigger.addEventListener(
+"click",
+openVault
+);
+
+vault
+.querySelectorAll(
+"[data-xmas-close]"
+)
+.forEach(
+element =>
+element.addEventListener(
+"click",
+closeVault
+)
+);
+
+document.addEventListener(
+"keydown",
+event => {
+
+if (
+event.key === "Escape" &&
+vault.classList.contains(
+"open"
+)
+) {
+
+closeVault();
+
+}
+
+}
+);
+
+copyButton?.addEventListener(
+"click",
+async () => {
+
+try {
+
+await navigator.clipboard.writeText(
+ASTY_XMAS_2026_CODE
+);
+
+} catch {
+
+const temp =
+document.createElement(
+"textarea"
+);
+
+temp.value =
+ASTY_XMAS_2026_CODE;
+
+temp.style.position =
+"fixed";
+
+temp.style.opacity =
+"0";
+
+document.body.appendChild(
+temp
+);
+
+temp.select();
+
+document.execCommand(
+"copy"
+);
+
+temp.remove();
+
+}
+
+const oldText =
+copyButton.textContent;
+
+copyButton.textContent =
+currentLang === "de"
+? "Kopiert!"
+: "Copied!";
+
+setTimeout(
+() => {
+
+copyButton.textContent =
+currentLang === "de"
+? "Code kopieren"
+: "Copy code";
+
+},
+1500
+);
+
+}
+);
+
+}
+
+document.addEventListener(
+"DOMContentLoaded",
+initXmas2026
+);
+
+/* === ASTY XMAS 2026 END === */
 
 /* ==================================================
    ASTY LIVE DATA CONFIG
@@ -3361,12 +4043,18 @@ const LIVE_REFRESH_MS = 60000;
 const BIRDEYE_PRICE_PROXY =
 "/api/birdeye-price";
 
+/* Supply snapshot used as a safe browser fallback for Market Cap. */
+const SUPPLY_SNAPSHOT_URL =
+"https://raw.githubusercontent.com/ArbStrategy-ASTY/ArbStrategy-ASTY/main/lp-reserve.json";
+
+const INITIAL_SUPPLY = 10000000;
+
 const RPC_ENDPOINTS = [
-"https://solana.rpc.subquery.network/public",
-"https://solana.drpc.org",
-"https://solana.api.onfinality.io/public",
+"https://rpc.nodeflare.app/solana/public",
+"https://rpc.solanatracker.io/public",
 "https://solana-rpc.publicnode.com",
-"https://api.mainnet-beta.solana.com"
+"https://api.mainnet-beta.solana.com",
+"https://solana.rpc.subquery.network/public"
 ];
 
 const ASTY_POOLS = [
@@ -4257,18 +4945,68 @@ status: "unavailable"
 
 /* SUPPLY */
 
-async function loadCurrentSupply() {
+async function loadSupplySnapshot() {
 
-let lastError;
-
-for (
-const endpoint of RPC_ENDPOINTS
-) {
-
-try {
+const separator =
+SUPPLY_SNAPSHOT_URL.includes("?")
+? "&"
+: "?";
 
 const payload =
-await fetchJsonWithRetry(
+await fetchJson(
+`${SUPPLY_SNAPSHOT_URL}${separator}ts=${Date.now()}`,
+{
+headers: {
+Accept: "application/json"
+},
+cache: "no-store"
+},
+12000
+);
+
+const currentSupply =
+safeNumber(
+payload?.currentSupply
+);
+
+const decimals =
+safeNumber(
+payload?.supplyDecimals
+);
+
+if (
+payload?.success !== true ||
+!Number.isFinite(currentSupply) ||
+currentSupply <= 0 ||
+currentSupply > INITIAL_SUPPLY
+) {
+
+throw new Error(
+"Supply snapshot unavailable"
+);
+
+}
+
+return {
+currentSupply,
+decimals:
+Number.isFinite(decimals)
+? decimals
+: 9,
+source:
+"Solana snapshot"
+};
+
+}
+
+async function loadCurrentSupply() {
+
+const rpcAttempts =
+RPC_ENDPOINTS.map(
+async endpoint => {
+
+const payload =
+await fetchJson(
 endpoint,
 {
 method: "POST",
@@ -4291,8 +5029,17 @@ commitment:
 }),
 cache: "no-store"
 },
-0
+8000
 );
+
+if (payload?.error) {
+
+throw new Error(
+payload.error?.message ||
+"getTokenSupply failed"
+);
+
+}
 
 const value =
 payload?.result?.value;
@@ -4310,28 +5057,65 @@ throw new Error(
 
 }
 
-return {
-currentSupply:
+const currentSupply =
 bigintAmountToNumber(
 value.amount,
 value.decimals
-)
+);
+
+if (
+!Number.isFinite(currentSupply) ||
+currentSupply <= 0 ||
+currentSupply > INITIAL_SUPPLY
+) {
+
+throw new Error(
+"Implausible ASTY supply"
+);
+
+}
+
+return {
+currentSupply,
+decimals:
+value.decimals,
+source:
+"Solana on-chain"
 };
+
+}
+);
+
+const rpcPromise =
+Promise.any(rpcAttempts);
+
+/*
+Give the exact on-chain RPCs a short head start.
+If browser RPC access is blocked or slow, use the daily GitHub snapshot
+instead so Market Cap never disappears just because of CORS/RPC issues.
+*/
+try {
+
+return await Promise.race([
+rpcPromise,
+new Promise(
+(_, reject) =>
+setTimeout(
+() => reject(
+new Error(
+"RPC supply timeout"
+)
+),
+2200
+)
+)
+]);
 
 } catch (error) {
 
-lastError = error;
+return await loadSupplySnapshot();
 
 }
-
-}
-
-throw (
-lastError ||
-new Error(
-"Supply unavailable"
-)
-);
 
 }
 
