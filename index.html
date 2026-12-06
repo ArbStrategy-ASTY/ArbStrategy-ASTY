@@ -2267,6 +2267,88 @@ font-size: 12px;
 line-height: 1.55;
 }
 
+.xmas-final-question {
+display: none;
+margin-top: 19px;
+padding: 17px;
+border: 1px solid rgba(103, 232, 249, 0.18);
+border-radius: 15px;
+background:
+linear-gradient(
+135deg,
+rgba(34, 211, 238, 0.04),
+rgba(124, 58, 237, 0.06)
+);
+text-align: left;
+}
+
+.xmas-final-question.visible {
+display: block;
+animation: xmasUnlockReveal 0.45s ease both;
+}
+
+.xmas-question-label {
+display: block;
+margin-bottom: 10px;
+color: #ffffff;
+font-size: 13px;
+font-weight: 800;
+line-height: 1.55;
+}
+
+.xmas-answer-row {
+display: grid;
+grid-template-columns: minmax(0, 1fr) auto;
+gap: 9px;
+}
+
+.xmas-answer-input {
+width: 100%;
+min-width: 0;
+min-height: 43px;
+padding: 10px 13px;
+border: 1px solid rgba(255,255,255,0.11);
+border-radius: 11px;
+outline: none;
+background: rgba(5,7,16,0.52);
+color: #ffffff;
+font: inherit;
+font-size: 13px;
+transition:
+border-color 0.2s ease,
+box-shadow 0.2s ease;
+}
+
+.xmas-answer-input:focus {
+border-color: rgba(103,232,249,0.42);
+box-shadow: 0 0 0 3px rgba(34,211,238,0.06);
+}
+
+.xmas-answer-btn {
+min-height: 43px;
+padding: 10px 15px;
+border: 1px solid rgba(196,181,253,0.34);
+border-radius: 11px;
+background: rgba(124,58,237,0.16);
+color: #ffffff;
+font-size: 12px;
+font-weight: 800;
+cursor: pointer;
+}
+
+.xmas-answer-feedback {
+min-height: 18px;
+margin-top: 8px;
+color: #fda4af;
+font-size: 11px;
+font-weight: 700;
+line-height: 1.45;
+}
+
+.xmas-answer-feedback.success {
+color: var(--cyan);
+}
+
 .xmas-code-area {
 display: none;
 margin-top: 20px;
@@ -2397,6 +2479,14 @@ grid-template-columns: 1fr;
 }
 
 .xmas-copy-btn {
+width: 100%;
+}
+
+.xmas-answer-row {
+grid-template-columns: 1fr;
+}
+
+.xmas-answer-btn {
 width: 100%;
 }
 
@@ -4053,6 +4143,52 @@ class="xmas-progress-label"
 
 
 <div
+id="xmasFinalQuestion"
+class="xmas-final-question"
+>
+<label
+for="xmasAnswerInput"
+class="xmas-question-label"
+data-en="Final question: Which market mechanism drives the trading activity that powers the ASTY-Effect?"
+data-de="Letzte Frage: Welcher Marktmechanismus treibt die Handelsaktivität an, die den ASTY-Effect speist?"
+>
+Final question: Which market mechanism drives the trading activity that
+powers the ASTY-Effect?
+</label>
+
+<div class="xmas-answer-row">
+
+<input
+id="xmasAnswerInput"
+class="xmas-answer-input"
+type="text"
+autocomplete="off"
+spellcheck="false"
+placeholder="Your answer..."
+aria-label="Christmas Hunt answer"
+/>
+
+<button
+id="xmasAnswerBtn"
+class="xmas-answer-btn"
+type="button"
+data-en="Unlock"
+data-de="Freischalten"
+>
+Unlock
+</button>
+
+</div>
+
+<div
+id="xmasAnswerFeedback"
+class="xmas-answer-feedback"
+aria-live="polite"
+></div>
+
+</div>
+
+<div
 id="xmasCodeArea"
 class="xmas-code-area"
 >
@@ -4074,6 +4210,15 @@ Copy code
 </button>
 
 </div>
+
+<p
+id="xmasAdminNote"
+class="xmas-hint"
+data-en="Winner code: Send this code to an ASTY admin to claim your Christmas reward."
+data-de="Gewinnercode: Schicke diesen Code an einen ASTY-Admin, um deine Weihnachtsbelohnung zu erhalten."
+>
+Winner code: Send this code to an ASTY admin to claim your Christmas reward.
+</p>
 
 <a
 class="xmas-telegram-btn"
@@ -4097,7 +4242,7 @@ class="xmas-progress-toast"
 role="status"
 aria-live="polite"
 >
-Christmas Hunt: 0 / 3
+Christmas Hunt: 0 / 6
 </div>
 
 <!-- === ASTY XMAS 2026 END === -->
@@ -4246,6 +4391,26 @@ document.getElementById(
 "xmasCopyBtn"
 );
 
+const finalQuestion =
+document.getElementById(
+"xmasFinalQuestion"
+);
+
+const answerInput =
+document.getElementById(
+"xmasAnswerInput"
+);
+
+const answerButton =
+document.getElementById(
+"xmasAnswerBtn"
+);
+
+const answerFeedback =
+document.getElementById(
+"xmasAnswerFeedback"
+);
+
 const progressLabel =
 document.getElementById(
 "xmasProgressLabel"
@@ -4276,7 +4441,8 @@ return;
 
 let state = {
 started: false,
-found: []
+found: [],
+questionSolved: false
 };
 
 let toastTimer;
@@ -4344,25 +4510,40 @@ progressLabel.textContent =
 if (isComplete()) {
 
 if (icon) {
-icon.textContent = "🎄";
+icon.textContent =
+state.questionSolved
+? "🎄"
+: "❓";
 }
 
 if (kicker) {
 
 kicker.setAttribute(
 "data-en",
-"Vault unlocked"
+state.questionSolved
+? "Vault unlocked"
+: "One last step"
 );
 
 kicker.setAttribute(
 "data-de",
-"Vault geöffnet"
+state.questionSolved
+? "Vault geöffnet"
+: "Ein letzter Schritt"
 );
 
 kicker.textContent =
 currentLang === "de"
+? (
+state.questionSolved
 ? "Vault geöffnet"
-: "Vault unlocked";
+: "Ein letzter Schritt"
+)
+: (
+state.questionSolved
+? "Vault unlocked"
+: "One last step"
+);
 
 }
 
@@ -4370,18 +4551,30 @@ if (title) {
 
 title.setAttribute(
 "data-en",
-"ASTY Christmas Vault unlocked"
+state.questionSolved
+? "ASTY Christmas Vault unlocked"
+: "Six found. Now prove you understood ASTY."
 );
 
 title.setAttribute(
 "data-de",
-"ASTY Christmas Vault geöffnet"
+state.questionSolved
+? "ASTY Christmas Vault geöffnet"
+: "Sechs gefunden. Jetzt zeig, dass du ASTY verstanden hast."
 );
 
 title.textContent =
 currentLang === "de"
+? (
+state.questionSolved
 ? "ASTY Christmas Vault geöffnet"
-: "ASTY Christmas Vault unlocked";
+: "Sechs gefunden. Jetzt zeig, dass du ASTY verstanden hast."
+)
+: (
+state.questionSolved
+? "ASTY Christmas Vault unlocked"
+: "Six found. Now prove you understood ASTY."
+);
 
 }
 
@@ -4389,20 +4582,39 @@ if (copy) {
 
 copy.setAttribute(
 "data-en",
-"You found all six hidden symbols. The Wolf kept his word — here is your Christmas code."
+state.questionSolved
+? "Correct. The Wolf kept his word — here is your winner code."
+: "You found all six hidden symbols. Answer one final ASTY question to reveal the winner code."
 );
 
 copy.setAttribute(
 "data-de",
-"Du hast alle sechs versteckten Symbole gefunden. Der Wolf hält sein Wort – hier ist dein Weihnachtscode."
+state.questionSolved
+? "Richtig. Der Wolf hält sein Wort – hier ist dein Gewinnercode."
+: "Du hast alle sechs versteckten Symbole gefunden. Beantworte noch eine letzte ASTY-Frage, um den Gewinnercode zu sehen."
 );
 
 copy.textContent =
 currentLang === "de"
-? "Du hast alle sechs versteckten Symbole gefunden. Der Wolf hält sein Wort – hier ist dein Weihnachtscode."
-: "You found all six hidden symbols. The Wolf kept his word — here is your Christmas code.";
+? (
+state.questionSolved
+? "Richtig. Der Wolf hält sein Wort – hier ist dein Gewinnercode."
+: "Du hast alle sechs versteckten Symbole gefunden. Beantworte noch eine letzte ASTY-Frage, um den Gewinnercode zu sehen."
+)
+: (
+state.questionSolved
+? "Correct. The Wolf kept his word — here is your winner code."
+: "You found all six hidden symbols. Answer one final ASTY question to reveal the winner code."
+);
 
 }
+
+finalQuestion?.classList.toggle(
+"visible",
+!state.questionSolved
+);
+
+if (state.questionSolved) {
 
 if (codeElement) {
 codeElement.textContent =
@@ -4412,6 +4624,30 @@ ASTY_XMAS_2026_CODE;
 codeArea?.classList.add(
 "unlocked"
 );
+
+} else {
+
+finalQuestion?.classList.remove(
+"visible"
+);
+
+if (answerFeedback) {
+answerFeedback.textContent = "";
+answerFeedback.classList.remove(
+"success"
+);
+}
+
+if (codeElement) {
+codeElement.textContent = "";
+}
+
+codeArea?.classList.remove(
+"unlocked"
+);
+
+}
+
 
 } else {
 
@@ -4537,7 +4773,10 @@ document.body.classList.add(
 "xmas-modal-open"
 );
 
-if (isComplete()) {
+if (
+isComplete() &&
+state.questionSolved
+) {
 createXmasSnowBurst();
 }
 
@@ -4653,11 +4892,92 @@ closeVault();
 }
 );
 
+function submitXmasAnswer() {
+
+if (
+!isComplete() ||
+state.questionSolved ||
+!answerInput
+) {
+return;
+}
+
+const answer =
+answerInput.value
+.trim()
+.toLowerCase();
+
+if (answer === "arbitrage") {
+
+state.questionSolved = true;
+
+if (answerFeedback) {
+answerFeedback.textContent =
+currentLang === "de"
+? "Richtig! Christmas Vault geöffnet."
+: "Correct! Christmas Vault unlocked.";
+
+answerFeedback.classList.add(
+"success"
+);
+}
+
+applyState();
+createXmasSnowBurst();
+
+setTimeout(
+() => {
+codeArea?.scrollIntoView({
+behavior: "smooth",
+block: "nearest"
+});
+},
+120
+);
+
+} else {
+
+if (answerFeedback) {
+answerFeedback.textContent =
+currentLang === "de"
+? "Noch nicht richtig. Versuch es noch einmal."
+: "Not quite. Try again.";
+
+answerFeedback.classList.remove(
+"success"
+);
+}
+
+answerInput.select();
+
+}
+
+}
+
+answerButton?.addEventListener(
+"click",
+submitXmasAnswer
+);
+
+answerInput?.addEventListener(
+"keydown",
+event => {
+
+if (event.key === "Enter") {
+submitXmasAnswer();
+}
+
+}
+);
+
 copyButton?.addEventListener(
 "click",
 async () => {
 
-if (!isComplete()) {
+if (
+!isComplete() ||
+!state.questionSolved
+) {
 return;
 }
 
