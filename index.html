@@ -1863,6 +1863,63 @@ border-color: rgba(196, 181, 253, 0.52);
 display: none;
 }
 
+/* Continuous Christmas snowfall across the full page */
+
+.xmas-snowfall {
+position: fixed;
+inset: 0;
+z-index: 6;
+pointer-events: none;
+overflow: hidden;
+display: none;
+}
+
+body.xmas-2026-enabled .xmas-snowfall {
+display: block;
+}
+
+.xmas-snowfall-flake {
+position: absolute;
+top: -12vh;
+color: rgba(255,255,255,0.82);
+text-shadow:
+0 0 7px rgba(255,255,255,0.24),
+0 0 13px rgba(167,139,250,0.13);
+user-select: none;
+will-change: transform, opacity;
+animation-name: xmasContinuousSnow;
+animation-timing-function: linear;
+animation-iteration-count: infinite;
+}
+
+@keyframes xmasContinuousSnow {
+0% {
+transform:
+translate3d(0, -12vh, 0)
+rotate(0deg);
+opacity: 0;
+}
+
+8% {
+opacity: var(--snow-opacity, 0.62);
+}
+
+92% {
+opacity: var(--snow-opacity, 0.62);
+}
+
+100% {
+transform:
+translate3d(
+var(--snow-drift, 0px),
+112vh,
+0
+)
+rotate(var(--snow-rotation, 360deg));
+opacity: 0;
+}
+}
+
 body.xmas-2026-enabled .xmas-easter-egg {
 display: grid;
 }
@@ -2819,6 +2876,12 @@ transform: scaleX(1) !important;
 </head>
 
 <body>
+
+<div
+id="xmasSnowfall"
+class="xmas-snowfall"
+aria-hidden="true"
+></div>
 
 <div class="blur-orb orb-1"></div>
 <div class="blur-orb orb-2"></div>
@@ -4336,6 +4399,114 @@ setTimeout(
 
 }
 
+function initXmasSnowfall() {
+
+const snowfall =
+document.getElementById(
+"xmasSnowfall"
+);
+
+if (!snowfall) {
+return;
+}
+
+snowfall.innerHTML = "";
+
+const flakeCount = 42;
+
+const symbols = [
+"❄",
+"❄",
+"✦",
+"❄",
+"✧"
+];
+
+for (
+let index = 0;
+index < flakeCount;
+index++
+) {
+
+const flake =
+document.createElement(
+"span"
+);
+
+flake.className =
+"xmas-snowfall-flake";
+
+flake.textContent =
+symbols[
+index % symbols.length
+];
+
+const left =
+Math.random() * 100;
+
+const size =
+10 +
+Math.random() * 16;
+
+const duration =
+10 +
+Math.random() * 10;
+
+const delay =
+Math.random() * duration;
+
+const drift =
+Math.round(
+Math.random() * 120 - 60
+);
+
+const rotation =
+Math.round(
+240 +
+Math.random() * 360
+);
+
+const opacity =
+(
+0.34 +
+Math.random() * 0.42
+).toFixed(2);
+
+flake.style.left =
+`${left}%`;
+
+flake.style.fontSize =
+`${size}px`;
+
+flake.style.animationDuration =
+`${duration}s`;
+
+flake.style.animationDelay =
+`-${delay}s`;
+
+flake.style.setProperty(
+"--snow-drift",
+`${drift}px`
+);
+
+flake.style.setProperty(
+"--snow-rotation",
+`${rotation}deg`
+);
+
+flake.style.setProperty(
+"--snow-opacity",
+opacity
+);
+
+snowfall.appendChild(
+flake
+);
+
+}
+
+}
+
 function initXmas2026() {
 
 if (!ASTY_XMAS_2026_ENABLED) {
@@ -4345,6 +4516,8 @@ return;
 document.body.classList.add(
 "xmas-2026-enabled"
 );
+
+initXmasSnowfall();
 
 const trigger =
 document.getElementById(
