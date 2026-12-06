@@ -4627,17 +4627,6 @@ codeArea?.classList.add(
 
 } else {
 
-finalQuestion?.classList.remove(
-"visible"
-);
-
-if (answerFeedback) {
-answerFeedback.textContent = "";
-answerFeedback.classList.remove(
-"success"
-);
-}
-
 if (codeElement) {
 codeElement.textContent = "";
 }
@@ -4710,6 +4699,17 @@ currentLang === "de"
 ? "Auf dieser Seite ist noch mehr versteckt. Finde alle sechs Wintersymbole, um den Christmas Vault zu öffnen."
 : "There is more hidden on this page. Find all six winter symbols to unlock the Christmas Vault.";
 
+}
+
+finalQuestion?.classList.remove(
+"visible"
+);
+
+if (answerFeedback) {
+answerFeedback.textContent = "";
+answerFeedback.classList.remove(
+"success"
+);
 }
 
 if (codeElement) {
