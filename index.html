@@ -4210,12 +4210,13 @@ id="xmasFinalQuestion"
 class="xmas-final-question"
 >
 <label
+id="xmasQuestionLabel"
 for="xmasAnswerInput"
 class="xmas-question-label"
-data-en="Final question: Which market mechanism drives the trading activity that powers the ASTY-Effect?"
-data-de="Letzte Frage: Welcher Marktmechanismus treibt die Handelsaktivität an, die den ASTY-Effect speist?"
+data-en="Question 1 / 4: Which market mechanism drives the trading activity that powers the ASTY-Effect?"
+data-de="Frage 1 / 4: Welcher Marktmechanismus treibt die Handelsaktivität an, die den ASTY-Effect speist?"
 >
-Final question: Which market mechanism drives the trading activity that
+Question 1 / 4: Which market mechanism drives the trading activity that
 powers the ASTY-Effect?
 </label>
 
@@ -4277,10 +4278,11 @@ Copy code
 <p
 id="xmasAdminNote"
 class="xmas-hint"
-data-en="Winner code: Send this code to an ASTY admin to claim your Christmas reward."
-data-de="Gewinnercode: Schicke diesen Code an einen ASTY-Admin, um deine Weihnachtsbelohnung zu erhalten."
+data-en="The four fastest participants each receive $25 worth of ASTY. Send this winner code to an ASTY admin to claim your Christmas reward."
+data-de="Die vier Schnellsten erhalten jeweils ASTY im Wert von 25 $. Schicke diesen Gewinnercode an einen ASTY-Admin, um deine Weihnachtsbelohnung zu erhalten."
 >
-Winner code: Send this code to an ASTY admin to claim your Christmas reward.
+The four fastest participants each receive $25 worth of ASTY. Send this
+winner code to an ASTY admin to claim your Christmas reward.
 </p>
 
 <a
@@ -4569,6 +4571,11 @@ document.getElementById(
 "xmasFinalQuestion"
 );
 
+const questionLabel =
+document.getElementById(
+"xmasQuestionLabel"
+);
+
 const answerInput =
 document.getElementById(
 "xmasAnswerInput"
@@ -4612,13 +4619,137 @@ if (!trigger || !vault) {
 return;
 }
 
+const ASTY_XMAS_2026_QUESTIONS = [
+{
+en:
+"Question 1 / 4: Which market mechanism drives the trading activity that powers the ASTY-Effect?",
+de:
+"Frage 1 / 4: Welcher Marktmechanismus treibt die Handelsaktivität an, die den ASTY-Effect speist?",
+check:
+answer =>
+answer === "arbitrage"
+},
+{
+en:
+"Question 2 / 4: What is the fixed fee on every ASTY transaction?",
+de:
+"Frage 2 / 4: Wie hoch ist die feste Gebühr bei jeder ASTY-Transaktion?",
+check:
+answer => {
+const normalized =
+answer
+.replace(/\s+/g, "")
+.replace(/prozent/g, "%")
+.replace(/percent/g, "%");
+
+return (
+normalized === "1" ||
+normalized === "1%"
+);
+}
+},
+{
+en:
+"Question 3 / 4: What percentage of the ASTY fee is permanently burned?",
+de:
+"Frage 3 / 4: Wie viel Prozent der ASTY-Gebühr werden permanent verbrannt?",
+check:
+answer => {
+const normalized =
+answer
+.replace(/\s+/g, "")
+.replace(/prozent/g, "%")
+.replace(/percent/g, "%");
+
+return (
+normalized === "40" ||
+normalized === "40%"
+);
+}
+},
+{
+en:
+"Question 4 / 4: What happens to another 40% of the ASTY fee?",
+de:
+"Frage 4 / 4: Was passiert mit weiteren 40% der ASTY-Gebühr?",
+check:
+answer => {
+const normalized =
+answer
+.replace(/[^a-zäöüß]/g, "");
+
+return [
+"reinvest",
+"reinvestment",
+"reinvestieren",
+"reinvestiert",
+"growth",
+"growthwallet"
+].includes(
+normalized
+);
+}
+}
+];
+
 let state = {
 started: false,
 found: [],
+questionIndex: 0,
 questionSolved: false
 };
 
 let toastTimer;
+
+function renderXmasQuestion() {
+
+if (
+!questionLabel ||
+state.questionSolved
+) {
+return;
+}
+
+const question =
+ASTY_XMAS_2026_QUESTIONS[
+state.questionIndex
+];
+
+if (!question) {
+return;
+}
+
+questionLabel.setAttribute(
+"data-en",
+question.en
+);
+
+questionLabel.setAttribute(
+"data-de",
+question.de
+);
+
+questionLabel.textContent =
+currentLang === "de"
+? question.de
+: question.en;
+
+if (answerInput) {
+answerInput.value = "";
+answerInput.placeholder =
+currentLang === "de"
+? "Deine Antwort..."
+: "Your answer...";
+}
+
+if (answerFeedback) {
+answerFeedback.textContent = "";
+answerFeedback.classList.remove(
+"success"
+);
+}
+
+}
 
 function isComplete() {
 
@@ -4726,14 +4857,14 @@ title.setAttribute(
 "data-en",
 state.questionSolved
 ? "ASTY Christmas Vault unlocked"
-: "Six found. Now prove you understood ASTY."
+: "Six found. Four questions remain."
 );
 
 title.setAttribute(
 "data-de",
 state.questionSolved
 ? "ASTY Christmas Vault geöffnet"
-: "Sechs gefunden. Jetzt zeig, dass du ASTY verstanden hast."
+: "Sechs gefunden. Vier Fragen fehlen noch."
 );
 
 title.textContent =
@@ -4741,12 +4872,12 @@ currentLang === "de"
 ? (
 state.questionSolved
 ? "ASTY Christmas Vault geöffnet"
-: "Sechs gefunden. Jetzt zeig, dass du ASTY verstanden hast."
+: "Sechs gefunden. Vier Fragen fehlen noch."
 )
 : (
 state.questionSolved
 ? "ASTY Christmas Vault unlocked"
-: "Six found. Now prove you understood ASTY."
+: "Six found. Four questions remain."
 );
 
 }
@@ -4757,14 +4888,14 @@ copy.setAttribute(
 "data-en",
 state.questionSolved
 ? "Correct. The Wolf kept his word — here is your winner code."
-: "You found all six hidden symbols. Answer one final ASTY question to reveal the winner code."
+: "You found all six hidden symbols. Answer four ASTY questions to reveal the winner code."
 );
 
 copy.setAttribute(
 "data-de",
 state.questionSolved
 ? "Richtig. Der Wolf hält sein Wort – hier ist dein Gewinnercode."
-: "Du hast alle sechs versteckten Symbole gefunden. Beantworte noch eine letzte ASTY-Frage, um den Gewinnercode zu sehen."
+: "Du hast alle sechs versteckten Symbole gefunden. Beantworte vier ASTY-Fragen, um den Gewinnercode zu sehen."
 );
 
 copy.textContent =
@@ -4772,12 +4903,12 @@ currentLang === "de"
 ? (
 state.questionSolved
 ? "Richtig. Der Wolf hält sein Wort – hier ist dein Gewinnercode."
-: "Du hast alle sechs versteckten Symbole gefunden. Beantworte noch eine letzte ASTY-Frage, um den Gewinnercode zu sehen."
+: "Du hast alle sechs versteckten Symbole gefunden. Beantworte vier ASTY-Fragen, um den Gewinnercode zu sehen."
 )
 : (
 state.questionSolved
 ? "Correct. The Wolf kept his word — here is your winner code."
-: "You found all six hidden symbols. Answer one final ASTY question to reveal the winner code."
+: "You found all six hidden symbols. Answer four ASTY questions to reveal the winner code."
 );
 
 }
@@ -4786,6 +4917,12 @@ finalQuestion?.classList.toggle(
 "visible",
 !state.questionSolved
 );
+
+if (
+!state.questionSolved
+) {
+renderXmasQuestion();
+}
 
 if (state.questionSolved) {
 
@@ -5080,7 +5217,24 @@ answerInput.value
 .trim()
 .toLowerCase();
 
-if (answer === "arbitrage") {
+const question =
+ASTY_XMAS_2026_QUESTIONS[
+state.questionIndex
+];
+
+if (!question) {
+return;
+}
+
+if (
+question.check(answer)
+) {
+
+const isLastQuestion =
+state.questionIndex >=
+ASTY_XMAS_2026_QUESTIONS.length - 1;
+
+if (isLastQuestion) {
 
 state.questionSolved = true;
 
@@ -5110,6 +5264,33 @@ block: "nearest"
 
 } else {
 
+state.questionIndex++;
+
+if (answerFeedback) {
+answerFeedback.textContent =
+currentLang === "de"
+? "Richtig! Nächste Frage."
+: "Correct! Next question.";
+
+answerFeedback.classList.add(
+"success"
+);
+}
+
+createXmasSnowBurst();
+
+setTimeout(
+() => {
+renderXmasQuestion();
+answerInput?.focus();
+},
+420
+);
+
+}
+
+} else {
+
 if (answerFeedback) {
 answerFeedback.textContent =
 currentLang === "de"
@@ -5126,7 +5307,6 @@ answerInput.select();
 }
 
 }
-
 answerButton?.addEventListener(
 "click",
 submitXmasAnswer
