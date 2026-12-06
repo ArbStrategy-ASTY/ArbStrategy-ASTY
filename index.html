@@ -2007,13 +2007,31 @@ right: 13px;
 .xmas-clue-2 {
 right: 13px;
 bottom: 12px;
-animation-delay: 1.2s;
+animation-delay: 0.8s;
 }
 
 .xmas-clue-3 {
 top: 11px;
 left: 12px;
+animation-delay: 1.6s;
+}
+
+.xmas-clue-4 {
+right: 15px;
+top: 14px;
 animation-delay: 2.4s;
+}
+
+.xmas-clue-5 {
+left: 14px;
+bottom: 13px;
+animation-delay: 3.2s;
+}
+
+.xmas-clue-6 {
+right: 15px;
+bottom: 12px;
+animation-delay: 4s;
 }
 
 @keyframes xmasClueBreathe {
@@ -3264,6 +3282,16 @@ pools that use liquidity most efficiently.
 
 <div class="flow-panel stagger-item" data-direction="up">
 
+<button
+class="xmas-clue xmas-clue-4"
+type="button"
+data-xmas-clue="4"
+aria-label="Hidden Christmas symbol 4"
+title=""
+>
+✧
+</button>
+
 <div
 class="flow-label"
 data-en="Performance-based allocation"
@@ -3389,6 +3417,16 @@ builds strategic reserves.
 </div>
 
 <div class="effect-stage">
+
+<button
+class="xmas-clue xmas-clue-5"
+type="button"
+data-xmas-clue="5"
+aria-label="Hidden Christmas symbol 5"
+title=""
+>
+❄
+</button>
 
 <div class="effect-content">
 
@@ -3768,6 +3806,17 @@ target="_blank"
 rel="noopener noreferrer"
 >
 
+<button
+class="xmas-clue xmas-clue-6"
+type="button"
+data-xmas-clue="6"
+aria-label="Hidden Christmas symbol 6"
+title=""
+onclick="event.preventDefault(); event.stopPropagation();"
+>
+✦
+</button>
+
 <span class="live-status">
 <span class="live-status-dot"></span>
 </span>
@@ -3978,11 +4027,11 @@ The Wolf won't give it up that easily.
 <p
 id="xmasVaultCopy"
 class="xmas-vault-copy"
-data-en="Find three tiny winter symbols hidden across the ASTY story. Only then will the Christmas Vault reveal its code."
-data-de="Finde drei kleine Wintersymbole, die in der ASTY-Story versteckt sind. Erst dann gibt der Christmas Vault seinen Code frei."
+data-en="There is more hidden on this page. Find all six winter symbols to unlock the Christmas Vault."
+data-de="Auf dieser Seite ist noch mehr versteckt. Finde alle sechs Wintersymbole, um den Christmas Vault zu öffnen."
 >
-Find three tiny winter symbols hidden across the ASTY story. Only then
-will the Christmas Vault reveal its code.
+There is more hidden on this page. Find all six winter symbols to unlock
+the Christmas Vault.
 </p>
 
 <div
@@ -3992,21 +4041,16 @@ aria-label="Christmas hunt progress"
 <span class="xmas-progress-dot" data-xmas-progress="1"></span>
 <span class="xmas-progress-dot" data-xmas-progress="2"></span>
 <span class="xmas-progress-dot" data-xmas-progress="3"></span>
+<span class="xmas-progress-dot" data-xmas-progress="4"></span>
+<span class="xmas-progress-dot" data-xmas-progress="5"></span>
+<span class="xmas-progress-dot" data-xmas-progress="6"></span>
 <span
 id="xmasProgressLabel"
 class="xmas-progress-label"
->0 / 3</span>
+>0 / 6</span>
 </div>
 
-<p
-id="xmasHint"
-class="xmas-hint"
-data-en="Hint: they are hidden between the first arbitrage example and the holder section. Look closely."
-data-de="Hinweis: Sie sind zwischen dem ersten Arbitrage-Beispiel und dem Holder-Bereich versteckt. Schau genau hin."
->
-Hint: they are hidden between the first arbitrage example and the holder
-section. Look closely.
-</p>
+
 
 <div
 id="xmasCodeArea"
@@ -4076,7 +4120,7 @@ aria-label="Back to top"
 const ASTY_XMAS_2026_ENABLED = true;
 const ASTY_XMAS_2026_CODE = "ASTY-XMAS-2026";
 const ASTY_XMAS_2026_STORAGE = "asty-xmas-2026-hunt-v2";
-const ASTY_XMAS_2026_TOTAL = 3;
+const ASTY_XMAS_2026_TOTAL = 6;
 
 function createXmasSnowBurst() {
 
@@ -4169,7 +4213,7 @@ Array.isArray(parsed.found)
 .map(String)
 .filter(
 (value, index, array) =>
-["1", "2", "3"].includes(value) &&
+["1", "2", "3", "4", "5", "6"].includes(value) &&
 array.indexOf(value) === index
 )
 : []
@@ -4237,11 +4281,6 @@ document.getElementById(
 const copy =
 document.getElementById(
 "xmasVaultCopy"
-);
-
-const hint =
-document.getElementById(
-"xmasHint"
 );
 
 const codeArea =
@@ -4400,23 +4439,19 @@ if (copy) {
 
 copy.setAttribute(
 "data-en",
-"You found all three hidden symbols. The Wolf kept his word — here is your Christmas code."
+"You found all six hidden symbols. The Wolf kept his word — here is your Christmas code."
 );
 
 copy.setAttribute(
 "data-de",
-"Du hast alle drei versteckten Symbole gefunden. Der Wolf hält sein Wort – hier ist dein Weihnachtscode."
+"Du hast alle sechs versteckten Symbole gefunden. Der Wolf hält sein Wort – hier ist dein Weihnachtscode."
 );
 
 copy.textContent =
 currentLang === "de"
-? "Du hast alle drei versteckten Symbole gefunden. Der Wolf hält sein Wort – hier ist dein Weihnachtscode."
-: "You found all three hidden symbols. The Wolf kept his word — here is your Christmas code.";
+? "Du hast alle sechs versteckten Symbole gefunden. Der Wolf hält sein Wort – hier ist dein Weihnachtscode."
+: "You found all six hidden symbols. The Wolf kept his word — here is your Christmas code.";
 
-}
-
-if (hint) {
-hint.style.display = "none";
 }
 
 if (codeElement) {
@@ -4476,23 +4511,19 @@ if (copy) {
 
 copy.setAttribute(
 "data-en",
-"Find three tiny winter symbols hidden across the ASTY story. Only then will the Christmas Vault reveal its code."
+"There is more hidden on this page. Find all six winter symbols to unlock the Christmas Vault."
 );
 
 copy.setAttribute(
 "data-de",
-"Finde drei kleine Wintersymbole, die in der ASTY-Story versteckt sind. Erst dann gibt der Christmas Vault seinen Code frei."
+"Auf dieser Seite ist noch mehr versteckt. Finde alle sechs Wintersymbole, um den Christmas Vault zu öffnen."
 );
 
 copy.textContent =
 currentLang === "de"
-? "Finde drei kleine Wintersymbole, die in der ASTY-Story versteckt sind. Erst dann gibt der Christmas Vault seinen Code frei."
-: "Find three tiny winter symbols hidden across the ASTY story. Only then will the Christmas Vault reveal its code.";
+? "Auf dieser Seite ist noch mehr versteckt. Finde alle sechs Wintersymbole, um den Christmas Vault zu öffnen."
+: "There is more hidden on this page. Find all six winter symbols to unlock the Christmas Vault.";
 
-}
-
-if (hint) {
-hint.style.display = "";
 }
 
 if (codeElement) {
