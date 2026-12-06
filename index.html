@@ -4119,7 +4119,6 @@ aria-label="Back to top"
 
 const ASTY_XMAS_2026_ENABLED = true;
 const ASTY_XMAS_2026_CODE = "ASTY-XMAS-2026";
-const ASTY_XMAS_2026_STORAGE = "asty-xmas-2026-hunt-v2";
 const ASTY_XMAS_2026_TOTAL = 6;
 
 function createXmasSnowBurst() {
@@ -4189,57 +4188,6 @@ setTimeout(
 );
 
 }
-
-}
-
-function readXmasHuntState() {
-
-try {
-
-const parsed =
-JSON.parse(
-localStorage.getItem(
-ASTY_XMAS_2026_STORAGE
-) ||
-"{}"
-);
-
-return {
-started:
-Boolean(parsed.started),
-found:
-Array.isArray(parsed.found)
-? parsed.found
-.map(String)
-.filter(
-(value, index, array) =>
-["1", "2", "3", "4", "5", "6"].includes(value) &&
-array.indexOf(value) === index
-)
-: []
-};
-
-} catch {
-
-return {
-started: false,
-found: []
-};
-
-}
-
-}
-
-function writeXmasHuntState(state) {
-
-try {
-
-localStorage.setItem(
-ASTY_XMAS_2026_STORAGE,
-JSON.stringify(state)
-);
-
-} catch {}
 
 }
 
@@ -4326,8 +4274,10 @@ if (!trigger || !vault) {
 return;
 }
 
-let state =
-readXmasHuntState();
+let state = {
+started: false,
+found: []
+};
 
 let toastTimer;
 
@@ -4573,7 +4523,6 @@ function openVault() {
 if (!state.started) {
 
 state.started = true;
-writeXmasHuntState(state);
 applyState();
 
 }
@@ -4651,10 +4600,6 @@ return;
 
 state.found.push(
 clueId
-);
-
-writeXmasHuntState(
-state
 );
 
 applyState();
