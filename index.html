@@ -1850,13 +1850,15 @@ border-color: rgba(196, 181, 253, 0.52);
 }
 
 /* === ASTY XMAS 2026 START ===
-   Seasonal Easter Egg.
+   Seasonal Easter Egg / Christmas Hunt.
    Quick disable: set ASTY_XMAS_2026_ENABLED = false in the script.
    Full removal: delete all blocks between XMAS START / END markers.
 ================================================== */
 
 .xmas-easter-egg,
-.xmas-vault {
+.xmas-vault,
+.xmas-clue,
+.xmas-progress-toast {
 display: none;
 }
 
@@ -1900,7 +1902,8 @@ box-shadow 0.2s ease;
 }
 
 .xmas-easter-egg:hover,
-.xmas-easter-egg:focus-visible {
+.xmas-easter-egg:focus-visible,
+body.xmas-hunt-complete .xmas-easter-egg {
 opacity: 1;
 transform: rotate(0deg) scale(1.10);
 border-color: rgba(196, 181, 253, 0.58);
@@ -1909,6 +1912,10 @@ box-shadow:
 0 0 28px rgba(167, 139, 250, 0.42),
 0 0 18px rgba(103, 232, 249, 0.14);
 outline: none;
+}
+
+body.xmas-hunt-complete .xmas-easter-egg {
+animation: xmasGiftUnlocked 1.6s ease-in-out infinite;
 }
 
 @keyframes xmasGiftHint {
@@ -1928,6 +1935,139 @@ transform: rotate(-10deg) translateY(0);
 transform: rotate(-3deg) translateY(-2px);
 }
 }
+
+@keyframes xmasGiftUnlocked {
+0%, 100% {
+transform: scale(1);
+box-shadow:
+0 0 0 5px rgba(124, 58, 237, 0.08),
+0 0 24px rgba(167, 139, 250, 0.32);
+}
+
+50% {
+transform: scale(1.12);
+box-shadow:
+0 0 0 7px rgba(124, 58, 237, 0.11),
+0 0 38px rgba(167, 139, 250, 0.62),
+0 0 24px rgba(103, 232, 249, 0.22);
+}
+}
+
+/* Hidden hunt symbols only appear after the gift starts the hunt. */
+
+body.xmas-2026-enabled.xmas-hunt-started .xmas-clue {
+display: grid;
+}
+
+.xmas-clue {
+position: absolute;
+z-index: 8;
+place-items: center;
+width: 27px;
+height: 27px;
+padding: 0;
+border: 0;
+border-radius: 50%;
+background: transparent;
+color: var(--purple-light);
+font-size: 17px;
+line-height: 1;
+cursor: pointer;
+opacity: 0.24;
+filter:
+drop-shadow(0 0 5px rgba(167,139,250,0.28));
+transition:
+opacity 0.2s ease,
+transform 0.2s ease,
+filter 0.2s ease;
+animation: xmasClueBreathe 4.7s ease-in-out infinite;
+}
+
+.xmas-clue:hover,
+.xmas-clue:focus-visible {
+opacity: 1;
+transform: scale(1.24) rotate(12deg);
+filter:
+drop-shadow(0 0 9px rgba(167,139,250,0.68))
+drop-shadow(0 0 14px rgba(103,232,249,0.22));
+outline: none;
+}
+
+.xmas-clue.found {
+opacity: 0 !important;
+pointer-events: none;
+transform: scale(0.35) rotate(90deg);
+}
+
+.xmas-clue-1 {
+top: 10px;
+right: 13px;
+}
+
+.xmas-clue-2 {
+right: 13px;
+bottom: 12px;
+animation-delay: 1.2s;
+}
+
+.xmas-clue-3 {
+top: 11px;
+left: 12px;
+animation-delay: 2.4s;
+}
+
+@keyframes xmasClueBreathe {
+0%, 86%, 100% {
+opacity: 0.20;
+transform: scale(0.92);
+}
+
+91% {
+opacity: 0.58;
+transform: scale(1.08);
+}
+}
+
+/* Small progress feedback shown after finding a symbol. */
+
+body.xmas-2026-enabled .xmas-progress-toast {
+position: fixed;
+left: 50%;
+bottom: 24px;
+z-index: 10003;
+display: flex;
+align-items: center;
+justify-content: center;
+min-width: 180px;
+padding: 11px 16px;
+border: 1px solid rgba(196, 181, 253, 0.28);
+border-radius: 999px;
+background: rgba(7, 10, 19, 0.94);
+backdrop-filter: blur(12px);
+-webkit-backdrop-filter: blur(12px);
+color: #ffffff;
+font-size: 12px;
+font-weight: 800;
+letter-spacing: 0.3px;
+box-shadow:
+0 14px 34px rgba(0,0,0,0.34),
+0 0 22px rgba(124,58,237,0.16);
+opacity: 0;
+visibility: hidden;
+transform: translate(-50%, 14px);
+transition:
+opacity 0.25s ease,
+visibility 0.25s ease,
+transform 0.25s ease;
+}
+
+body.xmas-2026-enabled .xmas-progress-toast.show {
+opacity: 1;
+visibility: visible;
+transform: translate(-50%, 0);
+}
+
+/* Vault / challenge modal */
 
 body.xmas-2026-enabled .xmas-vault {
 position: fixed;
@@ -1965,7 +2105,7 @@ backdrop-filter: blur(8px);
 .xmas-vault-card {
 position: relative;
 z-index: 2;
-width: min(510px, 100%);
+width: min(520px, 100%);
 padding: 31px 28px 28px;
 overflow: hidden;
 border: 1px solid rgba(196, 181, 253, 0.34);
@@ -2052,11 +2192,82 @@ letter-spacing: -0.8px;
 }
 
 .xmas-vault-copy {
-max-width: 410px;
-margin: 14px auto 20px;
+max-width: 430px;
+margin: 14px auto 18px;
 color: var(--text-soft);
 font-size: 14px;
 line-height: 1.65;
+}
+
+.xmas-hunt-progress {
+display: flex;
+align-items: center;
+justify-content: center;
+gap: 8px;
+margin: 5px 0 19px;
+}
+
+.xmas-progress-dot {
+width: 11px;
+height: 11px;
+border: 1px solid rgba(196,181,253,0.32);
+border-radius: 50%;
+background: rgba(255,255,255,0.035);
+box-shadow: 0 0 10px rgba(124,58,237,0.08);
+transition:
+background 0.25s ease,
+box-shadow 0.25s ease,
+transform 0.25s ease;
+}
+
+.xmas-progress-dot.found {
+background: var(--purple-light);
+box-shadow:
+0 0 0 4px rgba(124,58,237,0.08),
+0 0 14px rgba(167,139,250,0.58);
+transform: scale(1.08);
+}
+
+.xmas-progress-label {
+margin-left: 4px;
+color: var(--text-muted);
+font-size: 11px;
+font-weight: 800;
+letter-spacing: 0.5px;
+}
+
+.xmas-hint {
+margin: 0 auto;
+max-width: 410px;
+padding: 12px 14px;
+border: 1px solid rgba(255,255,255,0.08);
+border-radius: 13px;
+background: rgba(255,255,255,0.025);
+color: var(--text-muted);
+font-size: 12px;
+line-height: 1.55;
+}
+
+.xmas-code-area {
+display: none;
+margin-top: 20px;
+}
+
+.xmas-code-area.unlocked {
+display: block;
+animation: xmasUnlockReveal 0.55s ease both;
+}
+
+@keyframes xmasUnlockReveal {
+from {
+opacity: 0;
+transform: translateY(10px) scale(0.98);
+}
+
+to {
+opacity: 1;
+transform: translateY(0) scale(1);
+}
 }
 
 .xmas-code-row {
@@ -2168,6 +2379,13 @@ grid-template-columns: 1fr;
 
 .xmas-copy-btn {
 width: 100%;
+}
+
+.xmas-clue {
+width: 30px;
+height: 30px;
+font-size: 19px;
+opacity: 0.30;
 }
 }
 
@@ -2729,6 +2947,16 @@ difference. That is arbitrage.
 
 <div class="flow-panel stagger-item" data-direction="up">
 
+<button
+class="xmas-clue xmas-clue-1"
+type="button"
+data-xmas-clue="1"
+aria-label="Hidden Christmas symbol 1"
+title=""
+>
+❄
+</button>
+
 <div
 class="flow-label"
 data-en="The simple example"
@@ -2853,6 +3081,16 @@ bots, and their ASTY trades trigger the fixed 1% fee.
 </div>
 
 <div class="mechanic-panel stagger-item" data-direction="up">
+
+<button
+class="xmas-clue xmas-clue-2"
+type="button"
+data-xmas-clue="2"
+aria-label="Hidden Christmas symbol 2"
+title=""
+>
+✦
+</button>
 
 <div class="mechanic-grid">
 
@@ -3399,6 +3637,16 @@ reserves outside ASTY.
 
 <div class="holder-panel stagger-item" data-direction="up">
 
+<button
+class="xmas-clue xmas-clue-3"
+type="button"
+data-xmas-clue="3"
+aria-label="Hidden Christmas symbol 3"
+title=""
+>
+❄
+</button>
+
 <div class="holder-grid">
 
 <div class="holder-card">
@@ -3673,7 +3921,8 @@ Copy
 </main>
 
 <!-- === ASTY XMAS 2026 START ===
-     Seasonal Easter Egg. Controlled by ASTY_XMAS_2026_ENABLED in JS.
+     Seasonal Easter Egg / Christmas Hunt.
+     Controlled by ASTY_XMAS_2026_ENABLED in JS.
      Safe to remove later together with the other XMAS-marked blocks.
 ================================================== -->
 
@@ -3703,39 +3952,72 @@ aria-label="Close"
 ×
 </button>
 
-<div class="xmas-vault-icon">🎄</div>
+<div
+id="xmasVaultIcon"
+class="xmas-vault-icon"
+>🐺</div>
 
 <div
+id="xmasVaultKicker"
 class="xmas-vault-kicker"
-data-en="Secret found"
-data-de="Geheimnis gefunden"
+data-en="Christmas hunt"
+data-de="Weihnachts-Suche"
 >
-Secret found
+Christmas hunt
 </div>
 
 <h3
 id="xmasVaultTitle"
 class="xmas-vault-title"
-data-en="ASTY Christmas Vault unlocked"
-data-de="ASTY Christmas Vault geöffnet"
+data-en="The Wolf won't give it up that easily."
+data-de="So einfach gibt der Wolf es nicht her."
 >
-ASTY Christmas Vault unlocked
+The Wolf won't give it up that easily.
 </h3>
 
 <p
+id="xmasVaultCopy"
 class="xmas-vault-copy"
-data-en="You found the hidden ASTY Christmas code. Keep it ready — we’ll use it for the Christmas surprise in the ASTY community."
-data-de="Du hast den versteckten ASTY-Weihnachtscode gefunden. Bewahre ihn gut auf – wir verwenden ihn für die Weihnachtsüberraschung in der ASTY-Community."
+data-en="Find three tiny winter symbols hidden across the ASTY story. Only then will the Christmas Vault reveal its code."
+data-de="Finde drei kleine Wintersymbole, die in der ASTY-Story versteckt sind. Erst dann gibt der Christmas Vault seinen Code frei."
 >
-You found the hidden ASTY Christmas code. Keep it ready — we’ll use it
-for the Christmas surprise in the ASTY community.
+Find three tiny winter symbols hidden across the ASTY story. Only then
+will the Christmas Vault reveal its code.
 </p>
 
+<div
+class="xmas-hunt-progress"
+aria-label="Christmas hunt progress"
+>
+<span class="xmas-progress-dot" data-xmas-progress="1"></span>
+<span class="xmas-progress-dot" data-xmas-progress="2"></span>
+<span class="xmas-progress-dot" data-xmas-progress="3"></span>
+<span
+id="xmasProgressLabel"
+class="xmas-progress-label"
+>0 / 3</span>
+</div>
+
+<p
+id="xmasHint"
+class="xmas-hint"
+data-en="Hint: they are hidden between the first arbitrage example and the holder section. Look closely."
+data-de="Hinweis: Sie sind zwischen dem ersten Arbitrage-Beispiel und dem Holder-Bereich versteckt. Schau genau hin."
+>
+Hint: they are hidden between the first arbitrage example and the holder
+section. Look closely.
+</p>
+
+<div
+id="xmasCodeArea"
+class="xmas-code-area"
+>
 <div class="xmas-code-row">
+
 <code
 id="xmasCode"
 class="xmas-code"
->ASTY-XMAS-2026</code>
+></code>
 
 <button
 id="xmasCopyBtn"
@@ -3746,6 +4028,7 @@ data-de="Code kopieren"
 >
 Copy code
 </button>
+
 </div>
 
 <a
@@ -3760,6 +4043,17 @@ Open ASTY Telegram
 </a>
 
 </div>
+
+</div>
+</div>
+
+<div
+id="xmasProgressToast"
+class="xmas-progress-toast"
+role="status"
+aria-live="polite"
+>
+Christmas Hunt: 0 / 3
 </div>
 
 <!-- === ASTY XMAS 2026 END === -->
@@ -3775,12 +4069,14 @@ aria-label="Back to top"
 <script>
 
 /* === ASTY XMAS 2026 START ===
-   One-switch seasonal feature:
-   Set ASTY_XMAS_2026_ENABLED to false to hide the Easter Egg instantly.
+   One-switch seasonal Christmas Hunt.
+   Set ASTY_XMAS_2026_ENABLED to false to hide the whole feature instantly.
 ================================================== */
 
 const ASTY_XMAS_2026_ENABLED = true;
 const ASTY_XMAS_2026_CODE = "ASTY-XMAS-2026";
+const ASTY_XMAS_2026_STORAGE = "asty-xmas-2026-hunt-v2";
+const ASTY_XMAS_2026_TOTAL = 3;
 
 function createXmasSnowBurst() {
 
@@ -3852,6 +4148,57 @@ setTimeout(
 
 }
 
+function readXmasHuntState() {
+
+try {
+
+const parsed =
+JSON.parse(
+localStorage.getItem(
+ASTY_XMAS_2026_STORAGE
+) ||
+"{}"
+);
+
+return {
+started:
+Boolean(parsed.started),
+found:
+Array.isArray(parsed.found)
+? parsed.found
+.map(String)
+.filter(
+(value, index, array) =>
+["1", "2", "3"].includes(value) &&
+array.indexOf(value) === index
+)
+: []
+};
+
+} catch {
+
+return {
+started: false,
+found: []
+};
+
+}
+
+}
+
+function writeXmasHuntState(state) {
+
+try {
+
+localStorage.setItem(
+ASTY_XMAS_2026_STORAGE,
+JSON.stringify(state)
+);
+
+} catch {}
+
+}
+
 function initXmas2026() {
 
 if (!ASTY_XMAS_2026_ENABLED) {
@@ -3872,16 +4219,333 @@ document.getElementById(
 "xmasVault"
 );
 
+const icon =
+document.getElementById(
+"xmasVaultIcon"
+);
+
+const kicker =
+document.getElementById(
+"xmasVaultKicker"
+);
+
+const title =
+document.getElementById(
+"xmasVaultTitle"
+);
+
+const copy =
+document.getElementById(
+"xmasVaultCopy"
+);
+
+const hint =
+document.getElementById(
+"xmasHint"
+);
+
+const codeArea =
+document.getElementById(
+"xmasCodeArea"
+);
+
+const codeElement =
+document.getElementById(
+"xmasCode"
+);
+
 const copyButton =
 document.getElementById(
 "xmasCopyBtn"
+);
+
+const progressLabel =
+document.getElementById(
+"xmasProgressLabel"
+);
+
+const progressDots =
+[
+...document.querySelectorAll(
+"[data-xmas-progress]"
+)
+];
+
+const clueButtons =
+[
+...document.querySelectorAll(
+"[data-xmas-clue]"
+)
+];
+
+const toast =
+document.getElementById(
+"xmasProgressToast"
 );
 
 if (!trigger || !vault) {
 return;
 }
 
+let state =
+readXmasHuntState();
+
+let toastTimer;
+
+function isComplete() {
+
+return (
+state.found.length >=
+ASTY_XMAS_2026_TOTAL
+);
+
+}
+
+function applyState() {
+
+document.body.classList.toggle(
+"xmas-hunt-started",
+state.started
+);
+
+document.body.classList.toggle(
+"xmas-hunt-complete",
+isComplete()
+);
+
+clueButtons.forEach(
+button => {
+
+const id =
+String(
+button.dataset.xmasClue
+);
+
+button.classList.toggle(
+"found",
+state.found.includes(id)
+);
+
+}
+);
+
+progressDots.forEach(
+dot => {
+
+const id =
+String(
+dot.dataset.xmasProgress
+);
+
+dot.classList.toggle(
+"found",
+state.found.includes(id)
+);
+
+}
+);
+
+if (progressLabel) {
+
+progressLabel.textContent =
+`${state.found.length} / ${ASTY_XMAS_2026_TOTAL}`;
+
+}
+
+if (isComplete()) {
+
+if (icon) {
+icon.textContent = "🎄";
+}
+
+if (kicker) {
+
+kicker.setAttribute(
+"data-en",
+"Vault unlocked"
+);
+
+kicker.setAttribute(
+"data-de",
+"Vault geöffnet"
+);
+
+kicker.textContent =
+currentLang === "de"
+? "Vault geöffnet"
+: "Vault unlocked";
+
+}
+
+if (title) {
+
+title.setAttribute(
+"data-en",
+"ASTY Christmas Vault unlocked"
+);
+
+title.setAttribute(
+"data-de",
+"ASTY Christmas Vault geöffnet"
+);
+
+title.textContent =
+currentLang === "de"
+? "ASTY Christmas Vault geöffnet"
+: "ASTY Christmas Vault unlocked";
+
+}
+
+if (copy) {
+
+copy.setAttribute(
+"data-en",
+"You found all three hidden symbols. The Wolf kept his word — here is your Christmas code."
+);
+
+copy.setAttribute(
+"data-de",
+"Du hast alle drei versteckten Symbole gefunden. Der Wolf hält sein Wort – hier ist dein Weihnachtscode."
+);
+
+copy.textContent =
+currentLang === "de"
+? "Du hast alle drei versteckten Symbole gefunden. Der Wolf hält sein Wort – hier ist dein Weihnachtscode."
+: "You found all three hidden symbols. The Wolf kept his word — here is your Christmas code.";
+
+}
+
+if (hint) {
+hint.style.display = "none";
+}
+
+if (codeElement) {
+codeElement.textContent =
+ASTY_XMAS_2026_CODE;
+}
+
+codeArea?.classList.add(
+"unlocked"
+);
+
+} else {
+
+if (icon) {
+icon.textContent = "🐺";
+}
+
+if (kicker) {
+
+kicker.setAttribute(
+"data-en",
+"Christmas hunt"
+);
+
+kicker.setAttribute(
+"data-de",
+"Weihnachts-Suche"
+);
+
+kicker.textContent =
+currentLang === "de"
+? "Weihnachts-Suche"
+: "Christmas hunt";
+
+}
+
+if (title) {
+
+title.setAttribute(
+"data-en",
+"The Wolf won't give it up that easily."
+);
+
+title.setAttribute(
+"data-de",
+"So einfach gibt der Wolf es nicht her."
+);
+
+title.textContent =
+currentLang === "de"
+? "So einfach gibt der Wolf es nicht her."
+: "The Wolf won't give it up that easily.";
+
+}
+
+if (copy) {
+
+copy.setAttribute(
+"data-en",
+"Find three tiny winter symbols hidden across the ASTY story. Only then will the Christmas Vault reveal its code."
+);
+
+copy.setAttribute(
+"data-de",
+"Finde drei kleine Wintersymbole, die in der ASTY-Story versteckt sind. Erst dann gibt der Christmas Vault seinen Code frei."
+);
+
+copy.textContent =
+currentLang === "de"
+? "Finde drei kleine Wintersymbole, die in der ASTY-Story versteckt sind. Erst dann gibt der Christmas Vault seinen Code frei."
+: "Find three tiny winter symbols hidden across the ASTY story. Only then will the Christmas Vault reveal its code.";
+
+}
+
+if (hint) {
+hint.style.display = "";
+}
+
+if (codeElement) {
+codeElement.textContent = "";
+}
+
+codeArea?.classList.remove(
+"unlocked"
+);
+
+}
+
+}
+
+function showToast() {
+
+if (!toast) {
+return;
+}
+
+toast.textContent =
+currentLang === "de"
+? `Weihnachts-Suche: ${state.found.length} / ${ASTY_XMAS_2026_TOTAL}`
+: `Christmas Hunt: ${state.found.length} / ${ASTY_XMAS_2026_TOTAL}`;
+
+toast.classList.add(
+"show"
+);
+
+clearTimeout(
+toastTimer
+);
+
+toastTimer =
+setTimeout(
+() =>
+toast.classList.remove(
+"show"
+),
+1700
+);
+
+}
+
 function openVault() {
+
+if (!state.started) {
+
+state.started = true;
+writeXmasHuntState(state);
+applyState();
+
+}
 
 vault.classList.add("open");
 vault.setAttribute(
@@ -3893,7 +4557,9 @@ document.body.classList.add(
 "xmas-modal-open"
 );
 
+if (isComplete()) {
 createXmasSnowBurst();
+}
 
 setTimeout(
 () =>
@@ -3926,6 +4592,59 @@ trigger.focus();
 trigger.addEventListener(
 "click",
 openVault
+);
+
+clueButtons.forEach(
+button => {
+
+button.addEventListener(
+"click",
+() => {
+
+if (!state.started) {
+return;
+}
+
+const clueId =
+String(
+button.dataset.xmasClue
+);
+
+if (
+state.found.includes(
+clueId
+)
+) {
+return;
+}
+
+state.found.push(
+clueId
+);
+
+writeXmasHuntState(
+state
+);
+
+applyState();
+createXmasSnowBurst();
+showToast();
+
+if (isComplete()) {
+
+setTimeout(
+() => {
+openVault();
+},
+850
+);
+
+}
+
+}
+);
+
+}
 );
 
 vault
@@ -3961,6 +4680,10 @@ closeVault();
 copyButton?.addEventListener(
 "click",
 async () => {
+
+if (!isComplete()) {
+return;
+}
 
 try {
 
@@ -3998,9 +4721,6 @@ temp.remove();
 
 }
 
-const oldText =
-copyButton.textContent;
-
 copyButton.textContent =
 currentLang === "de"
 ? "Kopiert!"
@@ -4020,6 +4740,8 @@ currentLang === "de"
 
 }
 );
+
+applyState();
 
 }
 
