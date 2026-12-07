@@ -1,8 +1,8 @@
 {
   "success": true,
   "token": "ASTYqeaoK83Zs1pTFEXZUB6BM8cG8YLTsN852NUkt7ZR",
-  "amount": 916769.359764121,
-  "value": 17587.181381497634,
+  "amount": 920551.555764121,
+  "value": 17660.958699752857,
   "resolved": 5,
   "total": 5,
   "balances": [
@@ -10,46 +10,46 @@
       "wallet": "8KgDtknVhs88sMjRckCGzVDhaFBre3V3FAvhwxfANmfq",
       "resolved": true,
       "amount": 181328.609998601,
-      "value": 3478.5839205192965,
+      "value": 3478.824268142855,
       "decimals": 9,
-      "price": 0.01918386690630968
+      "price": 0.019185192387288996
     },
     {
       "wallet": "9Hv3HPGSHS1vq1qjfumoER4TEhu2sgWUmL3S4EaUWrk6",
       "resolved": true,
       "amount": 184672.736359043,
-      "value": 3542.737195535897,
+      "value": 3542.9819757353393,
       "decimals": 9,
-      "price": 0.01918386690630968
+      "price": 0.019185192387288996
     },
     {
       "wallet": "4aGjJavF5fq15szkFTdDGQAz9mUUSZ1y1c74isQm2zYV",
       "resolved": true,
-      "amount": 179767.977806477,
-      "value": 3448.6449602558873,
+      "amount": 183550.173806477,
+      "value": 3521.4453971975945,
       "decimals": 9,
-      "price": 0.01918386690630968
+      "price": 0.019185192387288996
     },
     {
       "wallet": "8aYomPkFRaetda3672NfVLZ1xhrJRm9fro2gzNxCPbyf",
       "resolved": true,
       "amount": 185000.0178,
-      "value": 3549.0157191401217,
+      "value": 3549.260933144889,
       "decimals": 9,
-      "price": 0.01918386690630968
+      "price": 0.019185192387288996
     },
     {
       "wallet": "9EDJ8RnqnVhwEZF8w3whGgCumDbeexPcHpzWRaWr6USt",
       "resolved": true,
       "amount": 186000.0178,
-      "value": 3568.1995860464317,
+      "value": 3568.446125532178,
       "decimals": 9,
-      "price": 0.01918386690630968
+      "price": 0.019185192387288996
     }
   ],
   "source": "BirdEye Wallet API",
-  "currentSupply": 9214260.022777168,
+  "currentSupply": 9210477.826777168,
   "supplyDecimals": 9,
-  "updatedAt": 1796570931919,
-  "updatedAtIso": "2026-12-06T15:28:51.919Z"
+  "updatedAt": 1796669774456,
+  "updatedAtIso": "2026-12-07T18:56:14.456Z"
 }
