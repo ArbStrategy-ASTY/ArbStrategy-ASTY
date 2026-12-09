@@ -4278,11 +4278,10 @@ Copy code
 <p
 id="xmasAdminNote"
 class="xmas-hint"
-data-en="The four fastest participants each receive $25 worth of ASTY. Send this winner code to an ASTY admin to claim your Christmas reward."
-data-de="Die vier Schnellsten erhalten jeweils ASTY im Wert von 25 $. Schicke diesen Gewinnercode an einen ASTY-Admin, um deine Weihnachtsbelohnung zu erhalten."
 >
-The four fastest participants each receive $25 worth of ASTY. Send this
-winner code to an ASTY admin to claim your Christmas reward.
+The 10 fastest participants each receive 500 ASTY. Join the ASTY Telegram
+group, then send this winner code by direct message to the admin
+“White Wolf $ASTY”.
 </p>
 
 <a
@@ -4290,10 +4289,10 @@ class="xmas-telegram-btn"
 href="https://t.me/ArbStrategyASTY"
 target="_blank"
 rel="noopener noreferrer"
-data-en="Open ASTY Telegram"
-data-de="ASTY Telegram öffnen"
+data-en="Join ASTY Telegram"
+data-de="ASTY Telegram beitreten"
 >
-Open ASTY Telegram
+Join ASTY Telegram
 </a>
 
 </div>
@@ -4330,6 +4329,67 @@ aria-label="Back to top"
 const ASTY_XMAS_2026_ENABLED = true;
 const ASTY_XMAS_2026_CODE = "ASTY-XMAS-2026";
 const ASTY_XMAS_2026_TOTAL = 6;
+const ASTY_XMAS_2026_PRIZE_ASTY = 500;
+const ASTY_XMAS_2026_WINNERS = 10;
+
+let xmasPrizeUsdValue = null;
+
+function updateXmasPrizeNote(
+astyPrice = null
+) {
+
+if (
+Number.isFinite(astyPrice) &&
+astyPrice > 0
+) {
+
+xmasPrizeUsdValue =
+astyPrice *
+ASTY_XMAS_2026_PRIZE_ASTY;
+
+}
+
+const note =
+document.getElementById(
+"xmasAdminNote"
+);
+
+if (!note) {
+return;
+}
+
+let valueText = "";
+
+if (
+Number.isFinite(
+xmasPrizeUsdValue
+)
+) {
+
+const formatted =
+xmasPrizeUsdValue.toLocaleString(
+currentLang === "de"
+? "de-DE"
+: "en-US",
+{
+minimumFractionDigits: 2,
+maximumFractionDigits: 2
+}
+);
+
+valueText =
+currentLang === "de"
+? ` (aktuell ca. ${formatted} $)`
+: ` (currently about ${formatted})`;
+
+}
+
+note.textContent =
+currentLang === "de"
+? `Die ${ASTY_XMAS_2026_WINNERS} Schnellsten erhalten jeweils ${ASTY_XMAS_2026_PRIZE_ASTY} ASTY${valueText}. Tritt der ASTY-Telegram-Gruppe bei und sende diesen Gewinnercode anschließend per Direktnachricht an den Admin „White Wolf $ASTY“.`
+: `The ${ASTY_XMAS_2026_WINNERS} fastest participants each receive ${ASTY_XMAS_2026_PRIZE_ASTY} ASTY${valueText}. Join the ASTY Telegram group, then send this winner code by direct message to the admin “White Wolf $ASTY”.`;
+
+}
 
 function createXmasSnowBurst() {
 
@@ -4520,6 +4580,7 @@ document.body.classList.add(
 );
 
 initXmasSnowfall();
+updateXmasPrizeNote();
 
 const trigger =
 document.getElementById(
@@ -5724,6 +5785,10 @@ language === "en"
 localStorage.setItem(
 "astyLanguage",
 language
+);
+
+updateXmasPrizeNote(
+liveDataState?.price
 );
 
 }
@@ -7047,6 +7112,10 @@ rows;
 
 liveDataState.price =
 summary.price;
+
+updateXmasPrizeNote(
+summary.price
+);
 
 liveDataState.marketCap =
 summary.marketCap;
