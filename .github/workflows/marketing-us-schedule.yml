@@ -8,12 +8,19 @@ on:
   workflow_dispatch:
     inputs:
       slot:
-        description: Test a US time slot without publishing
+        description: Select the US topic slot
         type: choice
         default: morning
         options:
           - morning
           - afternoon
+      mode:
+        description: Dry run or publish one real post immediately (requires enabled publishing)
+        type: choice
+        default: dry-run
+        options:
+          - dry-run
+          - publish-now
 permissions:
   contents: read
 concurrency:
@@ -42,6 +49,7 @@ jobs:
           MARKETING_AUTOPUBLISH: ${{ vars.MARKETING_AUTOPUBLISH }}
           EVENT_CRON: ${{ github.event.schedule }}
           TEST_SLOT: ${{ inputs.slot }}
+          TEST_MODE: ${{ inputs.mode }}
         run: |
           if [ "$GITHUB_EVENT_NAME" = "schedule" ]; then
             case "$EVENT_CRON" in
@@ -50,6 +58,8 @@ jobs:
               *) echo "Unexpected schedule; skipping."; exit 0 ;;
             esac
             python3 marketing-bot/scheduled_posts.py --slot "$SLOT" --live
+          elif [ "$TEST_MODE" = "publish-now" ]; then
+            python3 marketing-bot/scheduled_posts.py --slot "$TEST_SLOT" --publish-now
           else
             python3 marketing-bot/scheduled_posts.py --slot "$TEST_SLOT"
           fi
