@@ -104,6 +104,14 @@ def required_links(topic):
         return [CONFIG["links"]["unlockr"]]
     return [CONFIG["links"]["arbstrategy"], "https://t.me/ArbStrategyASTY"]
 
+def link_footer(links):
+    icons = {
+        CONFIG["links"]["arbstrategy"]: "🌐",
+        "https://t.me/ArbStrategyASTY": "💬",
+        CONFIG["links"]["unlockr"]: "🔓",
+    }
+    return "\n".join(f"{icons[link]} {link}" for link in links)
+
 def clean_brand_text(value):
     # Keep ordinary text, punctuation and currency; remove decorative symbols.
     value = "".join(ch for ch in value if unicodedata.category(ch) not in ("So", "Sk", "Cf")
@@ -143,6 +151,8 @@ def validation_reason(text, previous, allowed_link):
             return "unapproved URL or more than one URL"
     elif urls != list(allowed_link):
         return "missing, repeated or unapproved required links"
+    elif not text.endswith("\n\n" + link_footer(allowed_link)):
+        return "invalid branded link footer"
     tags = re.findall(r"#\w+", text)
     if len(tags) > 2:
         return "too many hashtags (maximum two)"
@@ -221,7 +231,7 @@ def generate(topic, previous):
             print(f"Attempt {attempt + 1}/5 rejected: body contains a URL.")
             context["revision"] = "Do not include links or domain names; links are added by the program."
             continue
-        candidate += "\n\n" + "\n".join(links)
+        candidate += "\n\n" + link_footer(links)
         reason = validation_reason(candidate, previous, links)
         if reason is None and not branded(candidate):
             reason = "invalid brand formatting"
@@ -253,8 +263,13 @@ def main():
         for topic in CONFIG["topics"]:
             links = required_links(topic)
             assert len(links) == (1 if topic == "unlockr" else 2)
-            sample = "An educational post.\n\n" + "\n".join(links)
+            sample = "An educational post.\n\n" + link_footer(links)
             assert valid(sample, [], links)
+            assert not valid("An educational post.\n\n" + "\n".join(links), [], links)
+            if topic == "unlockr":
+                assert link_footer(links) == "🔓 https://unlockr.arbstrategy.net"
+            else:
+                assert link_footer(links) == "🌐 https://arbstrategy.net\n💬 https://t.me/ArbStrategyASTY"
             assert not valid(sample + "\nhttps://example.com", [], links)
             assert not valid("An educational post.", [], links)
             assert not valid(sample, [sample], links)
@@ -277,7 +292,7 @@ def main():
             if args.topic != "auto" and event_topic != topic:
                 continue
             links = required_links(event_topic)
-            candidate = body + "\n\n" + "\n".join(links)
+            candidate = body + "\n\n" + link_footer(links)
             if branded(candidate) and valid(candidate, previous, links):
                 topic, text = event_topic, candidate
                 print(f"Verified dashboard milestone selected: {marker}")
