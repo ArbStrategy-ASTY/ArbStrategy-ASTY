@@ -12,9 +12,18 @@ import media_library
 NY = ZoneInfo("America/New_York")
 UTC = dt.timezone.utc
 HOURS = {"morning": 9, "afternoon": 15}
+MIN_LEAD = dt.timedelta(minutes=5)
+MAX_LEAD = dt.timedelta(hours=3)
 
 def time_for(now, slot):
     return now.astimezone(NY).replace(hour=HOURS[slot], minute=0, second=0, microsecond=0)
+
+def next_eligible_slot(now):
+    # UTC cron triggers are redundant; actual publication uses New York local time.
+    for slot in HOURS:
+        if MIN_LEAD <= time_for(now, slot) - now <= MAX_LEAD:
+            return slot
+    return None
 
 def parse_time(value):
     return dt.datetime.fromisoformat(value.replace("Z", "+00:00")).astimezone(NY)
@@ -138,6 +147,14 @@ def self_test():
     summer = dt.datetime(2026, 7, 19, 12, 30, tzinfo=UTC)
     assert time_for(winter, "morning").astimezone(UTC).hour == 14
     assert time_for(summer, "morning").astimezone(UTC).hour == 13
+    assert next_eligible_slot(winter.replace(hour=11, minute=17)) == "morning"
+    assert next_eligible_slot(winter.replace(hour=13, minute=47)) == "morning"
+    assert next_eligible_slot(summer.replace(hour=11, minute=17)) == "morning"
+    assert next_eligible_slot(summer.replace(hour=13, minute=47)) is None
+    assert next_eligible_slot(winter.replace(hour=17, minute=17)) == "afternoon"
+    assert next_eligible_slot(summer.replace(hour=18, minute=47)) == "afternoon"
+    assert next_eligible_slot(winter.replace(hour=20, minute=0)) is None
+    assert next_eligible_slot(winter.replace(hour=19, minute=56)) is None
     due = time_for(winter, "afternoon")
     assert allowed([], due)[0]
     assert not allowed([{"status": "scheduled", "dueAt": due.isoformat()}], due)[0]
@@ -167,7 +184,7 @@ def self_test():
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--slot", choices=HOURS, default="morning")
+    parser.add_argument("--slot", choices=[*HOURS, "auto"], default="morning")
     parser.add_argument("--self-test", action="store_true")
     modes = parser.add_mutually_exclusive_group()
     modes.add_argument("--live", action="store_true")
@@ -177,6 +194,13 @@ def main():
         self_test()
         return
     now = dt.datetime.now(UTC)
+    if args.slot == "auto":
+        if not args.live:
+            raise RuntimeError("Automatic slot selection requires a scheduled live run.")
+        args.slot = next_eligible_slot(now)
+        if args.slot is None:
+            print("No future US slot inside scheduling window; no Buffer request.")
+            return
     due = now.astimezone(NY) if args.publish_now else time_for(now, args.slot)
     if args.publish_now:
         if os.environ.get("MARKETING_AUTOPUBLISH") != "true" or os.environ.get("GITHUB_EVENT_NAME") != "workflow_dispatch":
@@ -192,7 +216,7 @@ def main():
         if os.environ.get("GITHUB_RUN_ATTEMPT", "1") != "1":
             print("Automatic reruns skipped to avoid duplicate writes.")
             return
-        if not dt.timedelta(minutes=5) <= due-now <= dt.timedelta(minutes=40):
+        if not MIN_LEAD <= due-now <= MAX_LEAD:
             print("Outside safe scheduling window; skipping rather than catching up.")
             return
     org, channel = settings()
@@ -202,6 +226,7 @@ def main():
     ok, reason = allowed(posts, due)
     print("Slot check:", reason)
     if (args.live or args.publish_now) and not ok:
+        print("No write needed:", reason)
         return
     previous = list(dict.fromkeys(bot.history() + [p["text"] for p in posts if p.get("text")]))
     try:
@@ -227,7 +252,7 @@ def main():
             # Optional media must not disable the validated text-only pipeline.
             print("Optional media unavailable; continuing with text only:", type(err).__name__)
     if args.live:
-        if due-dt.datetime.now(UTC) < dt.timedelta(minutes=5):
+        if due-dt.datetime.now(UTC) < MIN_LEAD:
             print("Too late to schedule safely. Skipped.")
             return
         if not check_channel(org, channel) or not allowed(read_posts(org, channel), due)[0]:
