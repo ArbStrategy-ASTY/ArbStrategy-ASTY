@@ -14,7 +14,7 @@ Manual X content generator with two modes: local GitHub preview or unscheduled B
 
 ## Editorial design
 
-English, four rotating topics: ArbStrategy, ASTY, arbitrage, Unlockr. No ASTY Tools. Short, readable, varied hooks and formats. No price promises or made-up live figures. No long dashes. Maximum four hashtags. Unlockr always includes its official link. Other topics use links when relevant. The model uses editorial examples as guidance; it is not fine-tuned. Local lexical duplicate checks include drafts, but are not semantic guarantees. Always review before publication.
+English, four rotating topics: ArbStrategy, ASTY, arbitrage, Unlockr. No ASTY Tools. Short, readable, varied hooks and formats. No price promises or made-up live figures. No long dashes. Maximum four hashtags. Unlockr posts contain only https://unlockr.arbstrategy.net. ArbStrategy, ASTY and arbitrage posts always contain https://arbstrategy.net and https://t.me/ArbStrategyASTY. Links are appended by code and validated before any Buffer draft is created. The model uses editorial examples as guidance; it is not fine-tuned. Local lexical duplicate checks include drafts, but are not semantic guarantees. Always review before publication.
 
 `config.json` contains project facts, content angles, writing examples, official links and empty future media slots. Keep it current. Allocation percentages are omitted until the latest tokenomics are verified.
 
