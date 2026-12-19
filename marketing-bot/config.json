@@ -20,7 +20,7 @@
   },
   "knowledge": {
     "arbstrategy": "ArbStrategy is a performance-based liquidity system on Solana. It pairs selected tokens with ASTY in liquidity pools. Price differences can attract arbitrage activity. The ASTY-Effect connects activity, fees, burns, liquidity growth and reserves; no price or return guarantee.",
-    "asty": "ASTY is the main token. The published website describes a fixed 1% fee on buys, sells and wallet-to-wallet transfers. The system uses fees for burns, liquidity growth and reserves. Burns reduce supply; they do not guarantee appreciation. Do not state allocation percentages without updated verification.",
+    "asty": "ASTY is the main token. The published website describes a fixed 1% fee on buys, sells and wallet-to-wallet transfers. Only a portion of that fee builds strategic reserves held in SOL or USDC outside ASTY; other portions fund burns and liquidity growth. Reserve assets are not described as a development budget. Burns reduce supply; they do not guarantee appreciation. Do not state allocation percentages without updated verification.",
     "arbitrage": "Price differences across venues can create arbitrage opportunities. ArbStrategy uses dedicated ASTY liquidity pools and performance-based liquidity allocation. No claims about current pools, fees, volumes or returns without verified current data.",
     "unlockr": "Unlockr is a Solana wallet cleanup and SOL recovery utility. Eligible unused token accounts can be closed to reclaim rent deposits. Not all accounts are eligible; users must inspect and approve transactions in their wallet. Never ask for a seed phrase or promise a recovery amount."
   },
