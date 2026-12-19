@@ -12,6 +12,7 @@ on:
           - asty
           - arbitrage
           - unlockr
+          - top-pool
       mode:
         description: Preview only or save an unscheduled Buffer draft
         type: choice
