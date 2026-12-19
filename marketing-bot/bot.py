@@ -117,8 +117,11 @@ def validation_reason(text, previous, allowed_link):
             return "unapproved URL or more than one URL"
     elif urls != list(allowed_link):
         return "missing, repeated or unapproved required links"
-    if len(re.findall(r"#\w+", text)) > 4:
-        return "too many hashtags"
+    tags = re.findall(r"#\w+", text)
+    if len(tags) > 2:
+        return "too many hashtags (maximum two)"
+    if tags and "#sol" not in [tag.lower() for tag in tags]:
+        return "missing #SOL when hashtags are used"
     if "\u2014" in text or "\u2013" in text:
         return "long dash"
     if re.search(r"\b(guaranteed|risk.free|100x|moonshot|buy now|seed phrase required)\b", text, re.I):
@@ -134,6 +137,12 @@ def generate(topic, previous):
     facts = CONFIG["knowledge"][topic]
     links = required_links(topic)
     style = CONFIG["editorial"][topic]
+    search_phrases = {
+        "arbstrategy": ["Solana ecosystem", "crypto arbitrage", "liquidity on Solana", "market volatility", "liquidity system"],
+        "asty": ["token burn", "tokenomics", "token supply", "Solana token", "liquidity growth"],
+        "arbitrage": ["liquidity pools", "DEX", "trading fees", "arbitrage opportunities", "price differences"],
+        "unlockr": ["recover SOL", "Solana wallet cleanup", "reclaim SOL", "token account rent", "unused token accounts"]
+    }[topic]
     system = (
         "You are the official English-language editorial assistant for ArbStrategy on X. "
         "Write natural, confident, useful social posts with a strong first line and a clear point. "
@@ -141,7 +150,9 @@ def generate(topic, previous):
         "Use short paragraphs and line breaks when useful. Vary hooks, rhythm and structure. "
         "Use $ASTY when referring to the token. Use ASTY-Effect instead of flywheel. "
         "A purple dot is optional; do not start every post with one. "
-        "Maximum four hashtags; if hashtags are used, include #SOL. Avoid long dashes. "
+        "For organic search visibility, naturally use one or two topic-relevant plain-English search phrases where useful. Never force them into a sentence. "
+        "Prioritize a real reader question or useful explanation. No keyword stuffing, unrelated trends, hidden text or artificial engagement. "
+        "Use zero to two relevant hashtags; if hashtags are used, include #SOL. Avoid long dashes. "
         "Never invent statistics, current pool performance, returns, partnerships or recovery amounts. "
         "Never promise profits or imply that all unused accounts are eligible for recovery. "
         "No investment advice, pressure, mentions or unsolicited replies. "
@@ -151,6 +162,7 @@ def generate(topic, previous):
     )
     context = {"topic": topic, "facts": facts, "angles": style["angles"],
                "style_examples": style["examples"],
+               "search_phrases": search_phrases,
                "link_policy": "Write only the body. The program will append the official links. Do not include any URL or web address.",
                "recent_posts": [p[:300] for p in previous[:35]]}
     account = os.environ.get("CLOUDFLARE_ACCOUNT_ID", "").strip()
@@ -204,6 +216,9 @@ def main():
         assert not valid("Read https://example.com", [], "https://arbstrategy.net")
         assert not valid("Guaranteed returns", [], "")
         assert valid("Learn how liquidity pools work. #SOL", [], "")
+        assert valid("Learn how liquidity pools work. #SOL #Solana", [], "")
+        assert not valid("Learn how liquidity pools work. #SOL #Solana #Crypto", [], "")
+        assert not valid("Learn how liquidity pools work. #Crypto", [], "")
         assert validation_reason("a"*281, [], "").startswith("too long")
         assert validation_reason("A useful tip", ["A useful tip"], "") == "too similar to a prior post"
         assert validation_reason("A useful tip", [], "") is None
