@@ -1,0 +1,181 @@
+"""Read the dashboard pool registry and build factual rolling-24h top-pool posts."""
+import datetime as dt
+from decimal import Decimal, InvalidOperation
+import json
+from pathlib import Path
+import re
+import urllib.request
+import urllib.parse
+
+ROOT = Path(__file__).resolve().parent.parent
+MINT = "ASTYqeaoK83Zs1pTFEXZUB6BM8cG8YLTsN852NUkt7ZR"
+ADDRESS = r"[1-9A-HJ-NP-Za-km-z]{32,44}"
+SYMBOL = r"[A-Za-z0-9]{1,16}"
+HEADER = "🟣 Today's Top Pool"
+MIN_FEES = Decimal("1.00")
+
+def registry():
+    html = (ROOT / "Dashboard.html").read_text(encoding="utf-8")
+    match = re.search(r"\bconst\s+POOLS\s*=\s*(\[[\s\S]*?\])\s*;", html)
+    if not match:
+        raise ValueError("Dashboard pool registry not found")
+    rows = json.loads(match.group(1), parse_float=Decimal, parse_int=Decimal)
+    result = {}
+    for address, label, rate in rows:
+        if not re.fullmatch(ADDRESS, address) or not label.startswith("ASTY/") or not 0 < rate <= 100 or address in result:
+            raise ValueError("Invalid or duplicate dashboard pool definition")
+        result[address] = (label.split("/", 1)[1].lstrip("$"), rate)
+    if not result:
+        raise ValueError("Empty pool registry")
+    return result
+
+def decimal(value):
+    result = Decimal(str(value))
+    if not result.is_finite() or result < 0:
+        raise ValueError("Invalid market number")
+    return result
+
+def mint(item, side):
+    value = item["relationships"][side]["data"]["id"]
+    if not isinstance(value, str) or not value.startswith("solana_"):
+        raise ValueError("Invalid token relation")
+    address = value[len("solana_"):]
+    if not re.fullmatch(ADDRESS, address):
+        raise ValueError("Invalid token mint")
+    return address
+
+def row(item, config):
+    attrs = item["attributes"]
+    address = attrs["address"]
+    symbol, rate = config[address]
+    base, quote = mint(item, "base_token"), mint(item, "quote_token")
+    if (base == MINT) == (quote == MINT):
+        raise ValueError("Unexpected token pair")
+    counter = quote if base == MINT else base
+    liquidity = decimal(attrs["reserve_in_usd"])
+    volume = decimal(attrs["volume_usd"]["h24"])
+    return {"address": address, "symbol": symbol, "mint": counter, "rate": rate,
+            "liquidity": liquidity, "volume": volume, "fees": volume * rate / 100}
+
+def fetch(config):
+    addresses = list(config)
+    items, symbols = {}, {}
+    for start in range(0, len(addresses), 25):
+        chunk = addresses[start:start+25]
+        url = ("https://api.geckoterminal.com/api/v2/networks/solana/pools/multi/"
+               + urllib.parse.quote(",".join(chunk), safe=",")
+               + "?include=base_token,quote_token&include_volume_breakdown=false&include_composition=false")
+        req = urllib.request.Request(url, headers={"Accept": "application/json;version=20230203",
+                                                   "Cache-Control": "no-cache", "User-Agent": "ArbStrategy-Marketing/1.5"})
+        with urllib.request.urlopen(req, timeout=15) as response:
+            payload = json.load(response)
+        for item in payload["data"]:
+            address = item["attributes"]["address"]
+            if address not in chunk or address in items:
+                raise ValueError("Unexpected or duplicate pool")
+            items[address] = row(item, config)
+        for token in payload.get("included", []):
+            if token.get("type") == "token" and token.get("id", "").startswith("solana_"):
+                symbol = token.get("attributes", {}).get("symbol")
+                if isinstance(symbol, str):
+                    symbols[token["id"][len("solana_"):]] = symbol.strip().lstrip("$")
+    return items, symbols
+
+def select(config, items, symbols):
+    if set(items) != set(config):
+        print(f"Top pool skipped: complete coverage required ({len(items)}/{len(config)} pools).")
+        return None
+    active = [p for p in items.values() if p["liquidity"] > 0]
+    if not active:
+        return None
+    ranked = sorted(active, key=lambda p: (p["fees"], p["liquidity"]), reverse=True)
+    winner = ranked[0]
+    if winner["fees"] < MIN_FEES:
+        print("Top pool skipped: estimated fees below the editorial minimum.")
+        return None
+    if len(ranked) > 1 and ranked[1]["fees"] == winner["fees"]:
+        print("Top pool skipped: tied first place.")
+        return None
+    symbol = symbols.get(winner["mint"])
+    if not symbol or not re.fullmatch(SYMBOL, symbol) or symbol.upper() != winner["symbol"].upper():
+        print("Top pool skipped: counter-token symbol not verified against registry.")
+        return None
+    return dict(winner, symbol=symbol.upper())
+
+def rate_text(rate):
+    return format(rate.normalize(), "f")
+
+def render(winner, stamp):
+    return (f"{HEADER}\n\n$ASTY / \u0024{winner['symbol']} ({rate_text(winner['rate'])}% pool fee)\n"
+            f"24h volume: \u0024{winner['volume']:,.2f}\n"
+            f"Est. 24h pool fees: \u0024{winner['fees']:,.2f}\n\n"
+            f"Snapshot: {stamp:%Y-%m-%d %H:%M} UTC\n\n#SOL")
+
+def is_report(text):
+    return isinstance(text, str) and text.startswith(HEADER + "\n\n")
+
+def repeated(winner, stamp, previous):
+    pair = f"$ASTY / \u0024{winner['symbol']} ({rate_text(winner['rate'])}% pool fee)"
+    for post in previous:
+        if not is_report(post):
+            continue
+        match = re.search(r"Snapshot: (\d{4}-\d{2}-\d{2} \d{2}:\d{2}) UTC", post)
+        if not match:
+            continue
+        old_stamp = dt.datetime.strptime(match.group(1), "%Y-%m-%d %H:%M").replace(tzinfo=dt.timezone.utc)
+        age = stamp - old_stamp
+        if age < dt.timedelta(hours=20):
+            return True
+        if age <= dt.timedelta(days=3) and pair.casefold() in post.casefold():
+            fee = re.search(r"Est\. 24h pool fees: \u0024([\d,.]+)", post)
+            if not fee:
+                return True
+            old = decimal(fee.group(1).replace(",", ""))
+            # A recurring winner warrants another post only if the estimate changed materially.
+            if abs(winner["fees"]-old) < max(Decimal("1"), old * Decimal("0.30")):
+                return True
+    return False
+
+def get_report(previous):
+    try:
+        # No AI arithmetic or invented token names: the same inputs and formula as the dashboard.
+        start = dt.datetime.now(dt.timezone.utc)
+        config = registry()
+        items, symbols = fetch(config)
+        stamp = dt.datetime.now(dt.timezone.utc)
+        if stamp - start > dt.timedelta(minutes=3):
+            print("Top pool skipped: collection took too long.")
+            return None
+        winner = select(config, items, symbols)
+        if not winner:
+            return None
+        if repeated(winner, stamp, previous):
+            print("Top pool skipped: recent report or no material change.")
+            return None
+        print(f"Top pool verified from {len(items)} dashboard pools (estimated 24h fees).")
+        return render(winner, stamp)
+    except (OSError, ValueError, TypeError, KeyError, AttributeError, InvalidOperation):
+        print("Top pool skipped: source unavailable or invalid; no ranking asserted.")
+        return None
+
+def self_test():
+    stamp = dt.datetime(2026, 12, 19, 19, 30, tzinfo=dt.timezone.utc)
+    a, b = "one", "two"
+    config = {a: ("JUP", Decimal("1")), b: ("SOL", Decimal(".25"))}
+    def sample(address, symbol, rate, volume):
+        return {"address": address, "symbol": symbol, "mint": address, "rate": Decimal(rate),
+                "volume": Decimal(volume), "liquidity": Decimal(1000), "fees": Decimal(rate)*Decimal(volume)/100}
+    items = {a: sample(a, "JUP", "1", "2000"), b: sample(b, "SOL", ".25", "3000")}
+    symbols = {a: "JUP", b: "SOL"}
+    winner = select(config, items, symbols)
+    assert winner["symbol"] == "JUP" and winner["fees"] == 20
+    post = render(winner, stamp)
+    assert "$ASTY / $JUP (1% pool fee)" in post and "Est. 24h pool fees: $20.00" in post
+    assert repeated(winner, stamp, [post])
+    assert repeated(winner, stamp+dt.timedelta(days=1), [post])
+    changed = dict(winner, fees=Decimal("27"))
+    assert not repeated(changed, stamp+dt.timedelta(days=1), [post])
+    assert not select(config, {a:items[a]}, symbols)
+    assert not select(config, items, {a:"OTHER",b:"SOL"})
+    assert len(registry()) > 0
+    print("Top-pool tests passed.")
