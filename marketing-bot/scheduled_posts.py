@@ -77,6 +77,10 @@ def choose(now, slot, previous):
         if bot.branded(text) and bot.valid(text, previous, links):
             print(f"Dashboard milestone selected: {marker}")
             return event_topic, text
+    if slot == "afternoon":
+        report = bot.top_pool_candidate(previous)
+        if report is not None:
+            return "top-pool", report
     return topic, bot.generate(topic, previous)
 
 def schedule(text, due, channel):
