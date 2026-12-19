@@ -1,4 +1,4 @@
-# ArbStrategy Marketing Bot (V1.1)
+# ArbStrategy Marketing Bot (V1.2)
 
 Manual X content generator with two modes: local GitHub preview or unscheduled Buffer draft. No scheduled jobs, no automatic X publication, no AI images. Existing website files are unchanged.
 
@@ -18,6 +18,10 @@ English, four rotating topics: ArbStrategy, ASTY, arbitrage, Unlockr. No ASTY To
 
 `config.json` contains project facts, content angles, writing examples, official links and empty future media slots. Keep it current. Allocation percentages are omitted until the latest tokenomics are verified.
 
+## Selective dashboard updates
+
+For auto, ASTY and ArbStrategy topics the bot may prioritize a milestone from the existing lp-reserve.json dashboard snapshot. It compares a current snapshot (maximum age six hours) to an earlier snapshot within 24 hours. Burn milestones require crossing a whole percentage point of the original 10 million supply; LP reserve milestones require crossing another 100,000 ASTY with all five tracked reserve wallets resolved in both snapshots. The LP reserve is not active pool liquidity. Only one event can be selected in a run. Deterministic text is generated from verified snapshot fields, with the snapshot date, and checked against available Buffer history and normal validation. If no qualifying signal or usable history exists, normal editorial generation continues. No daily price, market cap, trading volume, or unverified fee claims. Other topics, including Unlockr, are unaffected. These thresholds are initial editorial choices, not investment signals. Duplicate coverage remains limited to available history.
+
 ## Local validation
 
 Python 3.10+; no third-party packages.
@@ -28,8 +32,8 @@ python3 marketing-bot/bot.py --self-test
 ## Next stages (not enabled)
 
 - Live-test the unscheduled Buffer draft creation and inspect draft quality.
-- Add live, verified dashboard data, plus a semantic duplication check.
-- Select actual owned images/videos for each topic and test Buffer asset upload. No media attached in V1.1.
+- Live-test the selective dashboard milestone check; add semantic duplication checks later.
+- Select actual owned images/videos for each topic and test Buffer asset upload. No media attached in V1.2.
 - Add a separate, explicitly enabled publishing step and scheduled workflow only after reviewing draft quality. Start with one post per day and skip rather than repeat.
 
 Official APIs: https://developers.cloudflare.com/workers-ai/configuration/open-ai-compatibility/ and https://developers.buffer.com/examples/create-draft-post.html.
