@@ -73,7 +73,7 @@ def choose(now, slot, previous):
     topic = topics[(now.astimezone(NY).date().toordinal() + (2 if slot == "afternoon" else 0)) % len(topics)]
     for event_topic, body, marker in live_signals.get_events(previous):
         links = bot.required_links(event_topic)
-        text = body + "\n\n" + "\n".join(links)
+        text = body + "\n\n" + bot.link_footer(links)
         if bot.branded(text) and bot.valid(text, previous, links):
             print(f"Dashboard milestone selected: {marker}")
             return event_topic, text
