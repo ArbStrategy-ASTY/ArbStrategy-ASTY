@@ -37,6 +37,12 @@ def decimal(value):
         raise ValueError("Invalid market number")
     return result
 
+def optional_decimal(value):
+    try:
+        return decimal(value)
+    except (InvalidOperation, ValueError, TypeError):
+        return None
+
 def mint(item, side):
     value = item["relationships"][side]["data"]["id"]
     if not isinstance(value, str) or not value.startswith("solana_"):
@@ -54,12 +60,13 @@ def row(item, config):
     if (base == MINT) == (quote == MINT):
         raise ValueError("Unexpected token pair")
     counter = quote if base == MINT else base
-    liquidity = decimal(attrs["reserve_in_usd"])
+    liquidity = optional_decimal(attrs.get("reserve_in_usd"))
     volume_value = attrs.get("volume_usd", {}).get("h24") if isinstance(attrs.get("volume_usd"), dict) else None
     # A confirmed zero-liquidity pool cannot be ranked as active. Do not invent volume for active pools.
-    volume = Decimal(0) if liquidity == 0 and volume_value is None else decimal(volume_value)
+    volume = optional_decimal(volume_value)
+    fees = volume * rate / 100 if volume is not None else None
     return {"address": address, "symbol": symbol, "mint": counter, "rate": rate,
-            "liquidity": liquidity, "volume": volume, "fees": volume * rate / 100}
+            "liquidity": liquidity, "volume": volume, "fees": fees}
 
 def fetch_json(req, batch):
     for attempt in range(2):
@@ -110,13 +117,36 @@ def fetch(config):
                 symbol = token.get("attributes", {}).get("symbol")
                 if isinstance(symbol, str):
                     symbols[token["id"][len("solana_"):]] = symbol.strip().lstrip("$")
+    # Retry missing values with the individual pool endpoint. Keep unknowns unknown.
+    unresolved = [a for a in config if a not in items or
+                  (items[a]["liquidity"] != 0 and (items[a]["liquidity"] is None or items[a]["fees"] is None))]
+    for address in unresolved[:5]:
+        try:
+            url = ("https://api.geckoterminal.com/api/v2/networks/solana/pools/" + address
+                   + "?include=base_token,quote_token")
+            req = urllib.request.Request(url, headers={"Accept": "application/json;version=20230203",
+                                                       "User-Agent": "ArbStrategy-Marketing/1.6"})
+            payload = fetch_json(req, "single")
+            item = payload["data"]
+            if item["attributes"]["address"] != address:
+                raise ValueError("Unexpected single-pool address")
+            fresh = row(item, config)
+            items[address] = fresh
+            for token in payload.get("included", []):
+                if token.get("type") == "token" and token.get("id", "").startswith("solana_"):
+                    symbol = token.get("attributes", {}).get("symbol")
+                    if isinstance(symbol, str):
+                        symbols[token["id"][len("solana_"):]] = symbol.strip().lstrip("$")
+            print(f"Single pool {address}: liquidity known={fresh['liquidity'] is not None}, volume known={fresh['volume'] is not None}.")
+        except (OSError, ValueError, TypeError, KeyError, AttributeError, InvalidOperation) as err:
+            print(f"Single pool {address}: {type(err).__name__}; unknown values retained.")
     return items, symbols
 
 def select(config, items, symbols):
     if set(items) != set(config):
         print(f"Top pool skipped: complete coverage required ({len(items)}/{len(config)} pools).")
         return None
-    active = [p for p in items.values() if p["liquidity"] > 0]
+    active = [p for p in items.values() if p["liquidity"] is not None and p["liquidity"] > 0 and p["fees"] is not None]
     if not active:
         return None
     ranked = sorted(active, key=lambda p: (p["fees"], p["liquidity"]), reverse=True)
@@ -127,6 +157,15 @@ def select(config, items, symbols):
     if len(ranked) > 1 and ranked[1]["fees"] == winner["fees"]:
         print("Top pool skipped: tied first place.")
         return None
+    # Every other pool must be provably unable to beat the winner:
+    # known inactive, or known estimated fees strictly below the winner.
+    # A missing reserve alone does not affect that upper bound.
+    for p in items.values():
+        if p["address"] == winner["address"] or p["liquidity"] == 0:
+            continue
+        if p["fees"] is None or p["fees"] >= winner["fees"]:
+            print("Top pool skipped: unresolved competitor could match or exceed winner.")
+            return None
     symbol = symbols.get(winner["mint"])
     if not symbol or not re.fullmatch(SYMBOL, symbol) or symbol.upper() != winner["symbol"].upper():
         print("Top pool skipped: counter-token symbol not verified against registry.")
@@ -137,10 +176,9 @@ def rate_text(rate):
     return format(rate.normalize(), "f")
 
 def render(winner, stamp):
-    return (f"{HEADER}\n\n$ASTY / \u0024{winner['symbol']} ({rate_text(winner['rate'])}% pool fee)\n"
-            f"24h volume: \u0024{winner['volume']:,.2f}\n"
-            f"Est. 24h pool fees: \u0024{winner['fees']:,.2f}\n\n"
-            f"Snapshot: {stamp:%Y-%m-%d %H:%M} UTC\n\n#SOL")
+    return (f"{HEADER}\n\n$ASTY / \u0024{winner['symbol']} ({rate_text(winner['rate'])}% pool fee)\n\n"
+            "Leading by estimated pool fees over the last 24h. Explore our dashboard.\n\n"
+            f"Snapshot: {stamp:%Y-%m-%d %H:%M} UTC\n\n#SOL #DeFi")
 
 def is_report(text):
     return isinstance(text, str) and text.startswith(HEADER + "\n\n")
@@ -160,6 +198,7 @@ def repeated(winner, stamp, previous):
         if age <= dt.timedelta(days=3) and pair.casefold() in post.casefold():
             fee = re.search(r"Est\. 24h pool fees: \u0024([\d,.]+)", post)
             if not fee:
+                # Compact reports do not publish fee amounts: keep the three-day cooldown.
                 return True
             old = decimal(fee.group(1).replace(",", ""))
             # A recurring winner warrants another post only if the estimate changed materially.
@@ -201,11 +240,19 @@ def self_test():
     winner = select(config, items, symbols)
     assert winner["symbol"] == "JUP" and winner["fees"] == 20
     post = render(winner, stamp)
-    assert "$ASTY / $JUP (1% pool fee)" in post and "Est. 24h pool fees: $20.00" in post
+    assert "$ASTY / $JUP (1% pool fee)" in post and "Leading by estimated pool fees" in post
+    assert "$20.00" not in post
     assert repeated(winner, stamp, [post])
     assert repeated(winner, stamp+dt.timedelta(days=1), [post])
     changed = dict(winner, fees=Decimal("27"))
-    assert not repeated(changed, stamp+dt.timedelta(days=1), [post])
+    assert repeated(changed, stamp+dt.timedelta(days=1), [post])
+    assert not repeated(changed, stamp+dt.timedelta(days=4), [post])
+    unknown_reserve = dict(items[b], liquidity=None)
+    assert select(config, {a:items[a], b:unknown_reserve}, symbols)["symbol"] == "JUP"
+    assert not select(config, {a:items[a], b:dict(unknown_reserve, fees=None)}, symbols)
+    assert not select(config, {a:items[a], b:dict(unknown_reserve, fees=Decimal("25"))}, symbols)
+    assert select(config, {a:items[a], b:dict(items[b], liquidity=Decimal(0), fees=None)}, symbols)["symbol"] == "JUP"
+    assert optional_decimal(None) is None and optional_decimal("") is None and optional_decimal("0") == 0
     assert not select(config, {a:items[a]}, symbols)
     assert not select(config, items, {a:"OTHER",b:"SOL"})
     assert len(registry()) > 0
