@@ -11,6 +11,7 @@ import urllib.request
 import urllib.error
 import unicodedata
 import live_signals
+import top_pool
 
 ROOT = Path(__file__).resolve().parent
 CONFIG = json.loads((ROOT / "config.json").read_text(encoding="utf-8"))
@@ -297,9 +298,20 @@ def generate(topic, previous):
         context["revision"] = "Previous draft rejected: " + reason + ". Choose a different angle and fix this issue; follow all editorial constraints."
     raise RuntimeError("No suitable distinct draft; skipped.")
 
+def top_pool_candidate(previous):
+    body = top_pool.get_report(previous)
+    if body is None:
+        return None
+    links = required_links("arbitrage")
+    text = body + "\n\n" + link_footer(links)
+    # Recurring factual reports have their own date, winner and material-change check.
+    # Retain general duplicate checks against other posts.
+    other_posts = [post for post in previous if not top_pool.is_report(post)]
+    return text if branded(text) and valid(text, other_posts, links) else None
+
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--topic", choices=["auto"] + CONFIG["topics"], default="auto")
+    parser.add_argument("--topic", choices=["auto", "top-pool"] + CONFIG["topics"], default="auto")
     parser.add_argument("--self-test", action="store_true")
     parser.add_argument("--mode", choices=["preview", "buffer-draft"], default="preview")
     args = parser.parse_args()
@@ -338,6 +350,7 @@ def main():
         assert review_decision({"approved": True, "code": "unsupported_fact"}) is not None
         assert review_decision({"approved": False, "code": ["bad"]}) is not None
         live_signals.self_test()
+        top_pool.self_test()
         print("Local validation tests passed.")
         return
     topic = args.topic
@@ -347,6 +360,11 @@ def main():
         raise RuntimeError("All Buffer settings are required for draft mode.")
     previous = history()
     text = None
+    if args.topic == "top-pool":
+        text = top_pool_candidate(previous)
+        if text is None:
+            print("No eligible top-pool report; no draft created.")
+            return
     if args.topic in ("auto", "asty", "arbstrategy"):
         for event_topic, body, marker in live_signals.get_events(previous):
             if args.topic != "auto" and event_topic != topic:
