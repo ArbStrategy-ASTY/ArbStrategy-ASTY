@@ -13,7 +13,7 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parent / "media"
 MAX_IMAGE = 5 * 1024 * 1024
-LIBRARIES = {"unlockr": "unlockr-library.zip", "arbstrategy": "arbstrategy-library.zip"}
+LIBRARIES = {"unlockr": "unlockr-library.zip", "arbstrategy": "arbstrategy-library.zip", "asty": "asty-library.zip"}
 
 def candidates(topic, root=ROOT):
     if topic not in LIBRARIES:
@@ -136,6 +136,13 @@ def self_test():
             archive.writestr("manifest.json", json.dumps({"schemaVersion":1,"images":[arb_item, item]}))
             archive.writestr("images/arb-test.jpg", image)
         assert len(candidates("arbstrategy", root)) == 1
+        assert select("arbstrategy", root)["filename"] == "arb-test.jpg"
+        asty_item = dict(item, topic="asty", category="asty", filename="asty-test.jpg")
+        with zipfile.ZipFile(root / "asty-library.zip", "w") as archive:
+            archive.writestr("manifest.json", json.dumps({"schemaVersion":1,"images":[asty_item, arb_item, item]}))
+            archive.writestr("images/asty-test.jpg", image)
+        assert len(candidates("asty", root)) == 1
+        assert select("asty", root)["filename"] == "asty-test.jpg"
         assert select("arbstrategy", root)["filename"] == "arb-test.jpg"
         assert select("unlockr", root)["filename"] == "test.jpg"
         selected = select("unlockr", root)
