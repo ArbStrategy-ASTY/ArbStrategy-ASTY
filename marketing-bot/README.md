@@ -1,4 +1,4 @@
-# ArbStrategy Marketing Bot (V1.4)
+# ArbStrategy Marketing Bot (V1.5)
 
 Manual X content generator with two modes: local GitHub preview or unscheduled Buffer draft. Optional US scheduling workflow, disabled by default; no AI images. Existing website files are unchanged.
 
@@ -21,6 +21,10 @@ English, four rotating topics: ArbStrategy, ASTY, arbitrage, Unlockr. No ASTY To
 ## Selective dashboard updates
 
 For auto, ASTY and ArbStrategy topics the bot may prioritize a milestone from the existing lp-reserve.json dashboard snapshot. It compares a current snapshot (maximum age six hours) to an earlier snapshot within 24 hours. Burn milestones require crossing a whole percentage point of the original 10 million supply; LP reserve milestones require crossing another 100,000 ASTY with all five tracked reserve wallets resolved in both snapshots. The LP reserve is not active pool liquidity. Only one event can be selected in a run. Deterministic text is generated from verified snapshot fields, with the snapshot date, and checked against available Buffer history and normal validation. If no qualifying signal or usable history exists, normal editorial generation continues. No daily price, market cap, trading volume, or unverified fee claims. Other topics, including Unlockr, are unaffected. These thresholds are initial editorial choices, not investment signals. Duplicate coverage remains limited to available history.
+
+## Today's Top Pool
+
+A factual recurring report is available through the manual preview topic `top-pool` and may replace the ordinary afternoon US post. Verified burn and reserve milestones still take priority. There are no additional daily posting slots. The bot reads the current pool registry directly from Dashboard.html and queries GeckoTerminal's public multi-pool API, in batches of 25 addresses, using the same rolling 24-hour volume and configured pool fee formula as the dashboard. It requires complete registry coverage, a unique active winner, a verified counter-token symbol and at least $1 in estimated pool fees. The report shows the pair with both cashtags, configured fee tier, 24-hour volume, estimated 24-hour pool fees and UTC snapshot time. Estimated fees are for the entire pool, not realized ArbStrategy income or verified fee claims. The title is Today's Top Pool but the underlying data is rolling 24 hours, not the current calendar day's total. No model-generated numbers. The report uses dedicated history checks: skip another report within 20 hours and skip a repeated winner within three days unless estimated fees change by at least 30% and $1. Generic duplicate checks still apply against other posts. If data or symbols cannot be verified, skip the report and use regular content in automatic mode. The threshold and timing rules are initial editorial choices. A live API test is required before automatic posting is enabled.
 
 ## Optional automatic US posting
 
