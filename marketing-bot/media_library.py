@@ -67,7 +67,8 @@ def select(topic, root=ROOT, day=None):
 def upload(item, org, token):
     if not org or not token:
         raise RuntimeError("Buffer media configuration missing")
-    metadata = ", ".join(key + " " + base64.b64encode(value.encode()).decode()
+    # tus metadata pairs must match the documented comma-separated wire format.
+    metadata = ",".join(key + " " + base64.b64encode(value.encode()).decode()
                          for key, value in (("filename", item["filename"]), ("organizationId", org)))
     req = urllib.request.Request("https://uploads.buffer.com/uploads", data=item["data"],
             headers={"Authorization": "Bearer " + token, "Tus-Resumable": "1.0.0",
@@ -78,7 +79,24 @@ def upload(item, org, token):
         with urllib.request.urlopen(req, timeout=30) as response:
             asset = json.load(response)
     except urllib.error.HTTPError as err:
-        raise RuntimeError(f"Buffer media upload HTTP {err.code}; check assets:write scope and configuration") from None
+        # Logs are public. Keep diagnostic hints, never raw response bodies,
+        # credentials, organization values, upload URLs or server headers.
+        try:
+            body = err.read(4096).decode("utf-8", errors="replace").lower()
+        except (OSError, ValueError):
+            body = ""
+        fields = [label for label, marker in (
+            ("filename", "filename"), ("organizationId", "organizationid"),
+            ("Upload-Length", "upload-length"), ("Upload-Metadata", "metadata"),
+            ("Content-Type", "content-type"), ("tus", "tus"),
+            ("assets:write", "assets:write"), ("file format", "format"),
+            ("offset", "offset")) if marker in body]
+        hint = ", ".join(fields) or "no recognized field in response"
+        meaning = {400:"invalid or missing upload parameter", 401:"authentication failed",
+                   403:"check assets:write scope and organization access", 413:"file too large",
+                   415:"unsupported format", 422:"file could not be processed",
+                   429:"upload rate limit"}.get(err.code, "upload service error")
+        raise RuntimeError(f"Buffer media upload HTTP {err.code}: {meaning}; response hints: {hint}") from None
     if asset.get("status") != "ready" or asset.get("type") != "image" or not asset.get("id"):
         raise RuntimeError("Buffer did not confirm a ready image asset")
     return asset["id"]
@@ -99,6 +117,7 @@ def confirmed(post, asset_id):
 def self_test():
     from tempfile import TemporaryDirectory
     from unittest.mock import patch
+    from io import BytesIO
     with TemporaryDirectory() as d:
         root = Path(d)
         assert select("unlockr", root) is None
@@ -112,6 +131,26 @@ def self_test():
         assert select("asty", root) is None
         selected = select("unlockr", root)
         assert selected["data"] == image
+        # Exercise actual request construction, without any real Buffer call.
+        reply = BytesIO(b'{"id":"test-asset","status":"ready","type":"image"}')
+        with patch(__name__ + ".urllib.request.urlopen", return_value=reply) as mock_open:
+            assert upload(selected, "test-org", "test-token") == "test-asset"
+            request = mock_open.call_args.args[0]
+            assert request.get_method() == "POST"
+            assert request.full_url == "https://uploads.buffer.com/uploads"
+            assert request.data == image
+            assert request.get_header("Upload-length") == str(len(image))
+            assert request.get_header("Upload-metadata") == "filename dGVzdC5qcGc=,organizationId dGVzdC1vcmc="
+            assert request.get_header("Tus-resumable") == "1.0.0"
+        error = urllib.error.HTTPError("https://uploads.buffer.com/uploads", 400, "Bad Request", {}, BytesIO(b"Invalid Upload-Metadata; test-token"))
+        with patch(__name__ + ".urllib.request.urlopen", side_effect=error):
+            try:
+                upload(selected, "test-org", "test-token")
+            except RuntimeError as err:
+                assert "HTTP 400" in str(err) and "Upload-Metadata" in str(err)
+                assert "test-token" not in str(err)
+            else:
+                raise AssertionError("Upload error must fail before post creation")
         with patch(__name__ + ".upload", return_value="example-id"):
             gql, asset_id = attachment(selected, "test-org", "test-token")
             assert 'id: "example-id"' in gql and asset_id == "example-id"
