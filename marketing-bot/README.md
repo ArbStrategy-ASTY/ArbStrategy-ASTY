@@ -1,4 +1,4 @@
-# ArbStrategy Marketing Bot (V1.3)
+# ArbStrategy Marketing Bot (V1.4)
 
 Manual X content generator with two modes: local GitHub preview or unscheduled Buffer draft. Optional US scheduling workflow, disabled by default; no AI images. Existing website files are unchanged.
 
@@ -14,9 +14,9 @@ Manual X content generator with two modes: local GitHub preview or unscheduled B
 
 ## Editorial design
 
-English, four rotating topics: ArbStrategy, ASTY, arbitrage, Unlockr. No ASTY Tools. Every generated post begins with exactly one purple circle (🟣), added by code, followed by a short hook, a blank line and a concise supporting paragraph. Optional hashtags appear on their own line before the required links. Decorative emoji from the model are removed. Dashboard milestone posts retain their factual formatting and purple circle. No price promises or made-up live figures. No long dashes. Zero to two relevant hashtags, including #SOL if hashtags are used. Topic-specific English search phrases are provided to the model as optional guidance; use them naturally where relevant, without keyword stuffing, unrelated trends, hidden text or artificial engagement. These are editorial relevance choices, not measured keyword-volume rankings or reach guarantees. Unlockr posts contain only https://unlockr.arbstrategy.net. ArbStrategy, ASTY and arbitrage posts always contain https://arbstrategy.net and https://t.me/ArbStrategyASTY. Links are appended by code with fixed icons on separate lines: 🌐 website, 💬 Telegram, 🔓 Unlockr. The exact footer is validated before drafts or scheduled posts are created. The model uses editorial examples as guidance; it is not fine-tuned. Local lexical duplicate checks include drafts, but are not semantic guarantees. Always review before publication.
+English, four rotating topics: ArbStrategy, ASTY, arbitrage, Unlockr. No ASTY Tools. Every generated post begins with exactly one purple circle (🟣), added by code, followed by a short hook, a blank line and a concise supporting paragraph. Optional hashtags appear on their own line before the required links. Decorative emoji from the model are removed. Dashboard milestone posts retain their factual formatting and purple circle. No price promises or made-up live figures. No long dashes. Zero to two relevant hashtags, including #SOL if hashtags are used. Topic-specific English search phrases are provided to the model as optional guidance; use them naturally where relevant, without keyword stuffing, unrelated trends, hidden text or artificial engagement. These are editorial relevance choices, not measured keyword-volume rankings or reach guarantees. Unlockr posts contain only https://unlockr.arbstrategy.net. ArbStrategy, ASTY and arbitrage posts always contain https://arbstrategy.net and https://t.me/ArbStrategyASTY. Links are appended by code with fixed icons on separate lines: 🌐 website, 💬 Telegram, 🔓 Unlockr. The exact footer is validated before drafts or scheduled posts are created. The model uses expanded project knowledge, editorial principles, and positive and negative examples as guidance; it is not fine-tuned. Every AI-written candidate passing local validation must also pass a separate AI editorial and factual review against the topic knowledge and recent posts. Rejected candidates are regenerated with feedback; invalid review responses fail closed. Deterministic dashboard milestone posts use their existing snapshot and local checks instead. The reviewer uses the same model in a separate call, so errors remain possible; neither factual accuracy nor semantic uniqueness is guaranteed. Always review test drafts before enabling automated publication. Additional review calls consume Workers AI quota.
 
-`config.json` contains project facts, content angles, writing examples, official links and empty future media slots. Keep it current. Allocation percentages are omitted until the latest tokenomics are verified.
+`config.json` contains project facts, content angles, writing examples, official links and empty future media slots. Keep it current. Allocation percentages beyond the fixed 1% transaction fee remain excluded until the team explicitly confirms the current split; the published system description is the basis for the expanded knowledge.
 
 ## Selective dashboard updates
 
@@ -37,7 +37,7 @@ python3 marketing-bot/scheduled_posts.py --self-test
 ## Next stages (not enabled)
 
 - Live-test the unscheduled Buffer draft creation and inspect draft quality.
-- Live-test the selective dashboard milestone check; add semantic duplication checks later.
+- Live-test the selective dashboard milestone check; test the additional AI editorial and semantic duplication review.
 - Select actual owned images/videos for each topic and test Buffer asset upload. No media attached in V1.2.
 - Test the new US schedule in read-only mode, then explicitly enable it after reviewing the result. Target two posts per day; skip rather than repeat.
 
