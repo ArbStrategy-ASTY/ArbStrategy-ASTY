@@ -29,6 +29,7 @@ def request(url, key, payload):
         raise RuntimeError(f"API returned HTTP {err.code}; check account and configuration.") from None
 
 def normalize(text):
+    text = re.sub(r"(?im)^\s*(?:website|telegram):\s*$", "", text)
     text = re.sub(r"https?://\S+|#\w+", "", text.lower())
     return " ".join(re.findall(r"[a-z0-9]+", text))
 
@@ -107,12 +108,12 @@ def required_links(topic):
     return [CONFIG["links"]["arbstrategy"], "https://t.me/ArbStrategyASTY"]
 
 def link_footer(links):
-    icons = {
-        CONFIG["links"]["arbstrategy"]: "🌐",
-        "https://t.me/ArbStrategyASTY": "💬",
-        CONFIG["links"]["unlockr"]: "🔓",
+    labels = {
+        CONFIG["links"]["arbstrategy"]: "Website:\n",
+        "https://t.me/ArbStrategyASTY": "Telegram:\n",
+        CONFIG["links"]["unlockr"]: "🔓 ",
     }
-    return "\n".join(f"{icons[link]} {link}" for link in links)
+    return "\n\n".join(labels[link] + link for link in links)
 
 HASHTAGS = {
     "arbstrategy": ["#Solana", "#DeFi", "#CryptoArbitrage", "#LiquidityPools"],
@@ -138,10 +139,10 @@ def with_hashtags(body, topic, previous, links):
     count = rng.choice([2, 3])
     for n in range(count, 1, -1):
         tags = " ".join(["#SOL"] + options[:n-1])
-        candidate = body + "\n\n" + tags + "\n\n" + link_footer(links)
+        candidate = body + "\n\n" + link_footer(links) + "\n\n" + tags
         if x_weight(candidate) <= 280:
             return candidate
-    return body + "\n\n#SOL " + options[0] + "\n\n" + link_footer(links)
+    return body + "\n\n" + link_footer(links) + "\n\n#SOL " + options[0]
 
 def clean_brand_text(value):
     # Keep ordinary text, punctuation and currency; remove decorative symbols.
@@ -181,8 +182,8 @@ def validation_reason(text, previous, allowed_link):
             return "unapproved URL or more than one URL"
     elif urls != list(allowed_link):
         return "missing, repeated or unapproved required links"
-    elif not text.endswith("\n\n" + link_footer(allowed_link)):
-        return "invalid branded link footer"
+    elif not re.search(r"\n\n" + re.escape(link_footer(allowed_link)) + r"\n\n#\w+(?: #\w+){1,2}\Z", text):
+        return "invalid branded link footer or hashtags not at end"
     tags = re.findall(r"#\w+", text)
     if len(tags) > 3 or len(set(t.lower() for t in tags)) != len(tags):
         return "too many or repeated hashtags (maximum three)"
@@ -360,7 +361,7 @@ def main():
         assert validation_reason("a"*281, [], "").startswith("too long")
         assert validation_reason("A useful tip", ["A useful tip"], "") == "too similar to a prior post"
         assert validation_reason("A useful tip", [], "") is None
-        for topic in CONFIG["topics"]:
+        for topic in CONFIG["topics"] + ["top-pool"]:
             links = required_links(topic)
             assert len(links) == (1 if topic == "unlockr" else 2)
             sample = with_hashtags("An educational post.", topic, [], links)
@@ -368,14 +369,19 @@ def main():
             assert x_weight(sample) <= 280
             assert not valid("An educational post.\n\n#SOL\n\n" + link_footer(links), [], links)
             assert valid(sample, [], links)
+            assert sample.split("\n\n")[-1].startswith("#SOL ")
+            assert not valid("An educational post.\n\n#SOL #DeFi\n\n" + link_footer(links), [], links)
+            assert similar(sample, "An educational post.\n\n#SOL #DeFi\n\n" + "\n".join(links))
             assert not valid("An educational post.\n\n" + "\n".join(links), [], links)
             if topic == "unlockr":
                 assert link_footer(links) == "🔓 https://unlockr.arbstrategy.net"
             else:
-                assert link_footer(links) == "🌐 https://arbstrategy.net\n💬 https://t.me/ArbStrategyASTY"
+                assert link_footer(links) == "Website:\nhttps://arbstrategy.net\n\nTelegram:\nhttps://t.me/ArbStrategyASTY"
             assert not valid(sample + "\nhttps://example.com", [], links)
             assert not valid("An educational post.", [], links)
             assert not valid(sample, [sample], links)
+        sample_report = "🟣 Today\'s Top Pool\n\n$ASTY / $SOL (0.25% pool fee)\n\nLeading by current USD pool liquidity. Explore our dashboard.\n\nSnapshot: 2026-12-19 17:19 UTC"
+        assert valid(with_hashtags(sample_report, "top-pool", [], required_links("top-pool")), [], required_links("top-pool"))
         styled = format_editorial({"hook": "🔷 What happens when $ASTY moves?", "body": "Fees fund burns, liquidity growth and reserves.", "hashtags": ["#SOL"]})
         assert styled == "🟣 What happens when $ASTY moves?\n\nFees fund burns, liquidity growth and reserves.\n\n#SOL"
         assert branded(styled)
