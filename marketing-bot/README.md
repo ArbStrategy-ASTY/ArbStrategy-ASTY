@@ -1,20 +1,22 @@
-# ArbStrategy Marketing Bot (V1)
+# ArbStrategy Marketing Bot (V1.1)
 
-Manual, preview-only X content generator. No scheduled jobs, no publishing, no AI images. Existing website files are unchanged.
+Manual X content generator with two modes: local GitHub preview or unscheduled Buffer draft. No scheduled jobs, no automatic X publication, no AI images. Existing website files are unchanged.
 
 ## Configure
 
-1. Create a scoped Workers AI API token in the existing Cloudflare account. Store it as the repository Actions secret `CLOUDFLARE_API_TOKEN` and store the account ID as `CLOUDFLARE_ACCOUNT_ID`. Never commit or share the token. No new Worker is needed. The configured model is Cloudflare-hosted `@cf/openai/gpt-oss-120b`. Check your Workers AI usage and plan; paid plans may charge for usage above the free allocation.
-2. Merge the reviewed workflow into the default branch. In GitHub Actions, open **ArbStrategy Marketing Preview**, select **Run workflow**, then choose a topic (or auto).
-3. Read the resulting draft in the run summary. The repository and its Actions logs are public; do not put confidential information in prompts or drafts.
-4. Optional: connect the official X account to Buffer, create a Buffer API key, set Actions secret `BUFFER_API_KEY` and repository Actions variables `BUFFER_ORGANIZATION_ID` and `BUFFER_CHANNEL_ID`. Configure all three together. The bot then reads up to 50 recent scheduled/sent Buffer posts for duplication checks. It does not publish or change them.
-5. The local `post_history.json` may contain manually recorded public posts as objects with a `text` field. It is not automatically updated in V1.
+1. Repository Actions secrets: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, and `BUFFER_API_KEY`. Use a scoped Workers AI token and a Buffer personal key with appropriate post read/write access. Never commit or share tokens.
+2. Repository Actions variables: `BUFFER_ORGANIZATION_ID`, `BUFFER_CHANNEL_ID`. Configure all Buffer settings together. The draft destination is verified as the X channel ArbStrategyASTY.
+3. In GitHub Actions open **ArbStrategy Marketing Preview**, select **Run workflow**, choose branch main, topic, and mode.
+   - `preview` (default): generates one text in the run summary, with no Buffer writes.
+   - `buffer-draft`: generates one text, verifies the destination, creates an unscheduled Buffer draft using saveToDraft: true, and checks the returned draft status. Review it in Buffer's Drafts tab. It is not automatically queued or published.
+4. The repository and its Actions logs are public. Use only public project facts. Recent Buffer posts are supplied to the AI as reference data; avoid confidential drafts. The history includes up to 50 recent sent/scheduled posts and 50 drafts plus manually recorded local history. It cannot guarantee coverage of every X post or older posts.
+5. Check your Workers AI and Buffer usage; no paid resources are provisioned by this code, but account plan and other activity affect quotas. If a draft write times out or returns unexpected status, inspect Buffer before retrying.
 
 ## Editorial design
 
-English, four rotating topics: ArbStrategy, ASTY, arbitrage, Unlockr. No ASTY Tools. No price promises or made-up live figures. No long dashes. Maximum four hashtags. One optional approved link. The bot skips a draft when the local checks reject it. These checks are lexical, not a guarantee of factual accuracy or compliance with X rules; review drafts before use.
+English, four rotating topics: ArbStrategy, ASTY, arbitrage, Unlockr. No ASTY Tools. Short, readable, varied hooks and formats. No price promises or made-up live figures. No long dashes. Maximum four hashtags. Unlockr always includes its official link. Other topics use links when relevant. The model uses editorial examples as guidance; it is not fine-tuned. Local lexical duplicate checks include drafts, but are not semantic guarantees. Always review before publication.
 
-`config.json` contains public project facts and optional future media slots. Keep it current. Allocation percentages are intentionally omitted until the latest tokenomics are confirmed.
+`config.json` contains project facts, content angles, writing examples, official links and empty future media slots. Keep it current. Allocation percentages are omitted until the latest tokenomics are verified.
 
 ## Local validation
 
@@ -25,10 +27,9 @@ python3 marketing-bot/bot.py --self-test
 
 ## Next stages (not enabled)
 
-- Verify Cloudflare Workers AI preview and Buffer account access.
+- Live-test the unscheduled Buffer draft creation and inspect draft quality.
 - Add live, verified dashboard data, plus a semantic duplication check.
-- Add owned images/videos and verify Buffer asset support.
-- Add a separate, explicitly enabled publishing step and scheduled workflow only after reviewing draft quality. Start with one post per day, skip rather than repeat, and monitor the X account.
-- Confirm free-tier limits on both accounts. No paid resources are provisioned by this branch.
+- Select actual owned images/videos for each topic and test Buffer asset upload. No media attached in V1.1.
+- Add a separate, explicitly enabled publishing step and scheduled workflow only after reviewing draft quality. Start with one post per day and skip rather than repeat.
 
-Official APIs: https://developers.cloudflare.com/workers-ai/configuration/open-ai-compatibility/ and https://developers.buffer.com/guides/introduction.html.
+Official APIs: https://developers.cloudflare.com/workers-ai/configuration/open-ai-compatibility/ and https://developers.buffer.com/examples/create-draft-post.html.
