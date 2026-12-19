@@ -47,6 +47,7 @@ jobs:
           BUFFER_ORGANIZATION_ID: ${{ vars.BUFFER_ORGANIZATION_ID }}
           BUFFER_CHANNEL_ID: ${{ vars.BUFFER_CHANNEL_ID }}
           MARKETING_AUTOPUBLISH: ${{ vars.MARKETING_AUTOPUBLISH }}
+          MARKETING_MEDIA_ENABLED: ${{ vars.MARKETING_MEDIA_ENABLED }}
           EVENT_CRON: ${{ github.event.schedule }}
           TEST_SLOT: ${{ inputs.slot }}
           TEST_MODE: ${{ inputs.mode }}
