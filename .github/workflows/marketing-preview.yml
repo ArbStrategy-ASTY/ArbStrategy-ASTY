@@ -1,0 +1,35 @@
+name: ArbStrategy Marketing Preview
+on:
+  workflow_dispatch:
+    inputs:
+      topic:
+        description: Topic for the draft
+        type: choice
+        default: auto
+        options:
+          - auto
+          - arbstrategy
+          - asty
+          - arbitrage
+          - unlockr
+permissions:
+  contents: read
+concurrency:
+  group: marketing-preview
+  cancel-in-progress: false
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate bot
+        run: python3 marketing-bot/bot.py --self-test
+      - name: Generate preview only
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
+          BUFFER_ORGANIZATION_ID: ${{ vars.BUFFER_ORGANIZATION_ID }}
+          BUFFER_CHANNEL_ID: ${{ vars.BUFFER_CHANNEL_ID }}
+          TOPIC: ${{ inputs.topic }}
+        run: python3 marketing-bot/bot.py --topic "$TOPIC"
