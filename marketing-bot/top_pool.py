@@ -142,7 +142,7 @@ def fetch(config):
             print(f"Single pool {address}: {type(err).__name__}; unknown values retained.")
     return items, symbols
 
-def select(config, items, symbols):
+def select_fees(config, items, symbols):
     if set(items) != set(config):
         print(f"Top pool skipped: complete coverage required ({len(items)}/{len(config)} pools).")
         return None
@@ -170,14 +170,36 @@ def select(config, items, symbols):
     if not symbol or not re.fullmatch(SYMBOL, symbol) or symbol.upper() != winner["symbol"].upper():
         print("Top pool skipped: counter-token symbol not verified against registry.")
         return None
-    return dict(winner, symbol=symbol.upper())
+    return dict(winner, symbol=symbol.upper(), metric="fees")
+
+def select(config, items, symbols):
+    winner = select_fees(config, items, symbols)
+    if winner is not None:
+        return winner
+    if set(items) != set(config) or any(p["liquidity"] is None for p in items.values()):
+        return None
+    if not any(p["liquidity"] > 0 and p["fees"] is None for p in items.values()):
+        return None
+    ranked = sorted(items.values(), key=lambda p: p["liquidity"], reverse=True)
+    if not ranked or ranked[0]["liquidity"] <= 0:
+        return None
+    if len(ranked) > 1 and ranked[0]["liquidity"] == ranked[1]["liquidity"]:
+        return None
+    winner = ranked[0]
+    symbol = symbols.get(winner["mint"])
+    if not symbol or not re.fullmatch(SYMBOL, symbol) or symbol.upper() != winner["symbol"].upper():
+        return None
+    print("Fee ranking unavailable; complete liquidity ranking verified instead.")
+    return dict(winner, symbol=symbol.upper(), metric="liquidity")
 
 def rate_text(rate):
     return format(rate.normalize(), "f")
 
 def render(winner, stamp):
+    metric = ("Leading by estimated pool fees over the last 24h." if winner["metric"] == "fees"
+              else "Leading by current USD pool liquidity.")
     return (f"{HEADER}\n\n$ASTY / \u0024{winner['symbol']} ({rate_text(winner['rate'])}% pool fee)\n\n"
-            "Leading by estimated pool fees over the last 24h. Explore our dashboard.\n\n"
+            f"{metric} Explore our dashboard.\n\n"
             f"Snapshot: {stamp:%Y-%m-%d %H:%M} UTC\n\n#SOL #DeFi")
 
 def is_report(text):
@@ -197,7 +219,7 @@ def repeated(winner, stamp, previous):
             return True
         if age <= dt.timedelta(days=3) and pair.casefold() in post.casefold():
             fee = re.search(r"Est\. 24h pool fees: \u0024([\d,.]+)", post)
-            if not fee:
+            if not fee or winner.get("metric") != "fees" or winner["fees"] is None:
                 # Compact reports do not publish fee amounts: keep the three-day cooldown.
                 return True
             old = decimal(fee.group(1).replace(",", ""))
@@ -222,7 +244,7 @@ def get_report(previous):
         if repeated(winner, stamp, previous):
             print("Top pool skipped: recent report or no material change.")
             return None
-        print(f"Top pool verified from {len(items)} dashboard pools (estimated 24h fees).")
+        print(f"Top pool verified from {len(items)} dashboard pools (metric: {winner['metric']}).")
         return render(winner, stamp)
     except (OSError, ValueError, TypeError, KeyError, AttributeError, InvalidOperation) as err:
         print(f"Top pool skipped: {type(err).__name__}: {str(err)[:200]}; no ranking asserted.")
@@ -252,6 +274,10 @@ def self_test():
     assert not select(config, {a:items[a], b:dict(unknown_reserve, fees=None)}, symbols)
     assert not select(config, {a:items[a], b:dict(unknown_reserve, fees=Decimal("25"))}, symbols)
     assert select(config, {a:items[a], b:dict(items[b], liquidity=Decimal(0), fees=None)}, symbols)["symbol"] == "JUP"
+    fallback = select(config, {a:items[a], b:dict(items[b], liquidity=Decimal("2000"), fees=None)}, symbols)
+    assert fallback["symbol"] == "SOL" and fallback["metric"] == "liquidity"
+    assert "Leading by current USD pool liquidity." in render(fallback, stamp)
+    assert not select(config, {a:items[a], b:dict(items[b], fees=None)}, symbols)
     assert optional_decimal(None) is None and optional_decimal("") is None and optional_decimal("0") == 0
     assert not select(config, {a:items[a]}, symbols)
     assert not select(config, items, {a:"OTHER",b:"SOL"})
