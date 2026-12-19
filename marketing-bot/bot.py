@@ -89,15 +89,19 @@ def generate(topic, previous):
                "format": ["practical tip", "short explanation", "thoughtful question", "myth versus fact"][dt.date.today().toordinal()%4],
                "link_policy": "Link optional; avoid a link in most posts." if dt.date.today().toordinal()%3 else "One relevant link allowed.",
                "recent_posts": [p[:300] for p in previous[:35]]}
+    account = os.environ.get("CLOUDFLARE_ACCOUNT_ID", "").strip()
+    if not re.fullmatch(r"[a-fA-F0-9]{32}", account):
+        raise RuntimeError("CLOUDFLARE_ACCOUNT_ID is missing or invalid.")
+    endpoint = f"https://api.cloudflare.com/client/v4/accounts/{account}/ai/v1/chat/completions"
     for _ in range(3):
-        data = request("https://api.groq.com/openai/v1/chat/completions",
-            os.environ.get("GROQ_API_KEY"), {"model":CONFIG["model"],
+        data = request(endpoint,
+            os.environ.get("CLOUDFLARE_API_TOKEN"), {"model":CONFIG["model"],
             "messages":[{"role":"system","content":system},{"role":"user","content":json.dumps(context)}],
             "response_format":{"type":"json_object"}, "reasoning_effort":"low",
-            "max_completion_tokens":1200})
+            "max_tokens":1200})
         try:
             candidate = json.loads(data["choices"][0]["message"]["content"])["text"].strip()
-        except (ValueError, KeyError, TypeError, AttributeError):
+        except (ValueError, KeyError, TypeError, AttributeError, IndexError):
             continue
         if valid(candidate, previous, link):
             return candidate
