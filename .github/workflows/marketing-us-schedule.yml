@@ -1,0 +1,55 @@
+name: ArbStrategy Marketing US Schedule
+on:
+  schedule:
+    - cron: '30 8 * * *'
+      timezone: America/New_York
+    - cron: '30 14 * * *'
+      timezone: America/New_York
+  workflow_dispatch:
+    inputs:
+      slot:
+        description: Test a US time slot without publishing
+        type: choice
+        default: morning
+        options:
+          - morning
+          - afternoon
+permissions:
+  contents: read
+concurrency:
+  group: marketing-preview
+  cancel-in-progress: false
+jobs:
+  marketing:
+    if: github.event_name == 'workflow_dispatch' || vars.MARKETING_AUTOPUBLISH == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 80
+      - name: Validate bot and scheduling rules
+        run: |
+          python3 marketing-bot/bot.py --self-test
+          python3 marketing-bot/scheduled_posts.py --self-test
+      - name: Prepare one US time slot
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
+          BUFFER_ORGANIZATION_ID: ${{ vars.BUFFER_ORGANIZATION_ID }}
+          BUFFER_CHANNEL_ID: ${{ vars.BUFFER_CHANNEL_ID }}
+          MARKETING_AUTOPUBLISH: ${{ vars.MARKETING_AUTOPUBLISH }}
+          EVENT_CRON: ${{ github.event.schedule }}
+          TEST_SLOT: ${{ inputs.slot }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = "schedule" ]; then
+            case "$EVENT_CRON" in
+              '30 8 * * *') SLOT=morning ;;
+              '30 14 * * *') SLOT=afternoon ;;
+              *) echo "Unexpected schedule; skipping."; exit 0 ;;
+            esac
+            python3 marketing-bot/scheduled_posts.py --slot "$SLOT" --live
+          else
+            python3 marketing-bot/scheduled_posts.py --slot "$TEST_SLOT"
+          fi
