@@ -53,7 +53,9 @@
       ],
       "examples": [
         "What happens when $ASTY moves?\n\nA fixed 1% fee funds burns, future liquidity expansion and strategic reserves.",
-        "Burns change total supply, not the number of tokens in your wallet.\n\nA fixed balance represents a larger share when supply falls."
+        "Burns change total supply, not the number of tokens in your wallet.\n\nA fixed balance represents a larger share when supply falls.",
+        "Built for activity, not just attention.\n\nThe ASTY-Effect links eligible transactions to burns, growth capital and strategic reserves.",
+        "A system that grows its liquidity reserve through activity.\n\nPart of the $ASTY fee builds capital for future pool expansion."
       ]
     },
     "arbitrage": {
@@ -73,17 +75,17 @@
     },
     "unlockr": {
       "angles": [
-        "Explain that eligible unused token accounts can hold reclaimable rent.",
-        "Explain the difference between wallet balance and account rent deposits.",
-        "Highlight user control and reviewing transactions.",
-        "Explain why not every account can be closed.",
-        "Encourage checking a wallet for eligible accounts without promising a recovery amount.",
-        "Explain why reclaimed rent is existing SOL, not a reward.",
-        "Explain why users should review each account and transaction before approval."
+        "Check your wallet for SOL tied up in eligible unused token accounts.",
+        "Explain how reclaiming eligible rent can return existing SOL to a wallet.",
+        "Explain why cleaning up unused token accounts can make a wallet easier to manage.",
+        "Explain the benefit of finding eligible accounts before choosing what to close.",
+        "Highlight wallet owner control while focusing on the practical benefit.",
+        "Explain the difference between reclaiming existing SOL and earning a reward."
       ],
       "examples": [
-        "🟣 Your Solana wallet may hold SOL you forgot about.\n\nUnused token accounts can contain reclaimable rent deposits. Check with Unlockr.",
-        "When did you last check your Solana wallet for unused token accounts?\n\nUnlockr helps you identify eligible accounts."
+        "Put unused token accounts to better use.\n\nUnlockr helps you find eligible accounts with reclaimable SOL.",
+        "When did you last check your Solana wallet?\n\nDiscover eligible unused accounts and reclaim their rent deposits with Unlockr.",
+        "A cleaner wallet can start with one check.\n\nUnlockr helps you identify token accounts eligible for SOL recovery."
       ]
     }
   },
@@ -100,7 +102,9 @@
       "Never present historical examples as live facts. For current figures use only the deterministic milestone pipeline.",
       "Do not discuss unreleased features, other tokens, partnerships or ASTY Tools.",
       "Natural US English; short memorable hook and one supporting paragraph; no invented testimonials, hype or calls to buy.",
-      "No generic risk disclaimer required in every educational post; instead make the actual claims accurate and appropriately conditional."
+      "No generic risk disclaimer required in every educational post; instead make the actual claims accurate and appropriately conditional.",
+      "Positive, grounded project voice: show the appeal of a transparent fee mechanism, supply reduction and performance-based liquidity allocation without claiming these make ASTY a good investment or guarantee gains. Let readers form their own conclusions.",
+      "For Unlockr, lead with a clear practical benefit: check a Solana wallet for reclaimable SOL, understand eligible unused token accounts, or tidy up a wallet. Prefer plain English and an invitation to explore over warnings or protocol jargon. No invented amounts, universal eligibility or unverified features."
     ],
     "rejection_examples": [
       {
