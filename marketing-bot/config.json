@@ -19,10 +19,10 @@
     "unlockr": []
   },
   "knowledge": {
-    "arbstrategy": "ArbStrategy is a performance-based liquidity system on Solana. It pairs selected tokens with ASTY in liquidity pools. Price differences can attract arbitrage activity. The ASTY-Effect connects activity, fees, burns, liquidity growth and reserves; no price or return guarantee.",
-    "asty": "ASTY is the main token. The published website describes a fixed 1% fee on buys, sells and wallet-to-wallet transfers. Only a portion of that fee builds strategic reserves held in SOL or USDC outside ASTY; other portions fund burns and liquidity growth. Reserve assets are not described as a development budget. Burns reduce supply; they do not guarantee appreciation. Do not state allocation percentages without updated verification.",
-    "arbitrage": "Price differences across venues can create arbitrage opportunities. ArbStrategy uses dedicated ASTY liquidity pools and performance-based liquidity allocation. No claims about current pools, fees, volumes or returns without verified current data.",
-    "unlockr": "Unlockr is a Solana wallet cleanup and SOL recovery utility. Eligible unused token accounts can be closed to reclaim rent deposits. Not all accounts are eligible; users must inspect and approve transactions in their wallet. Never ask for a seed phrase or promise a recovery amount."
+    "arbstrategy": "ArbStrategy is a performance-based liquidity system on Solana, not an arbitrage trading bot or an investment fund. It evaluates selected coins by liquidity, volume, activity, price movement and potential capital efficiency and pairs suitable coins with $ASTY in dedicated pools. External arbitrage bots may trade across pools when price differences offer opportunities. ASTY trades trigger the fixed 1% ASTY transaction fee. Activity can fund burns, future liquidity expansion and strategic reserves. This is the ASTY-Effect. Market movements do not automatically generate revenue; actual eligible transactions are necessary. Pool performance is compared to direct growth capital toward efficient pools. No guaranteed activity, growth, price stability or return.",
+    "asty": "$ASTY is the main token of ArbStrategy on Solana. The fixed 1% system fee applies to buys, sells and wallet-to-wallet transfers of ASTY. Different portions of this fee fund permanent ASTY burns, accumulation of ASTY growth capital for future liquidity pool expansion, and treasury reserves converted into SOL or USDC outside ASTY. LP reserve capital is not active pool liquidity; accumulating it does not immediately deepen a pool. Treasury is not a development budget. Burns reduce total supply, not the number of tokens in a holder's unchanged wallet. A fixed token balance represents a larger fraction of total supply if supply decreases. No automatic holder rewards, distributions, yield, price appreciation, price stability or profit. Do not state allocation percentages beyond the fixed 1% fee without explicit updated team confirmation.",
+    "arbitrage": "Arbitrage means attempting to exploit temporary price differences for the same asset across trading venues. External arbitrage bots may trade in ASTY liquidity pairs when price differences are economically attractive after fees and costs; profitability is not guaranteed. ArbStrategy is the liquidity system, not the operator of those external arbitrage bots. ASTY transactions generate the separate fixed 1% ASTY system fee; pool trading fees are distinct. Pool selection and future growth capital allocation consider measured liquidity, volume, activity and income. More liquidity may reduce slippage all else equal, but reserve accumulation does not immediately add active liquidity. Do not invent pool counts, fee income, APYs, trading volumes, current performance or reinvestment percentages.",
+    "unlockr": "Unlockr is a Solana wallet cleanup and SOL recovery utility. Eligible unused token accounts can be closed to reclaim their rent-exempt deposits. This is existing recoverable SOL, not a reward or newly earned SOL. Empty or unused accounts are not automatically eligible; account state and authority matter. Users inspect and approve transactions in their wallet. Never ask for a seed phrase or private key. Do not promise that any wallet contains recoverable SOL, claim recovery is free, risk-free or automatic, or invent recovery amounts, savings, fees or supported features. Do not suggest closing accounts without reviewing them."
   },
   "editorial": {
     "arbstrategy": {
@@ -31,7 +31,9 @@
         "Explain why activity rather than hype is central to the design.",
         "Connect fees, burns, liquidity and reserves without promising returns.",
         "Explain the difference between a structural system and a price prediction.",
-        "Explain why selected token pairs matter."
+        "Explain why selected token pairs matter.",
+        "Explain how pools are selected based on measured activity and liquidity.",
+        "Explain why market volatility is an opportunity, not guaranteed income."
       ],
       "examples": [
         "Markets move. ArbStrategy puts that movement to work.\n\nThe ASTY-Effect connects trading activity with the system behind $ASTY.",
@@ -44,11 +46,14 @@
         "Explain what a token burn changes and what it does not.",
         "Explain the role of liquidity growth.",
         "Explain the role of strategic reserves.",
-        "Explain the relationship between trading activity and ASTY-Effect."
+        "Explain the relationship between trading activity and ASTY-Effect.",
+        "Distinguish accumulated LP reserve from active pool liquidity.",
+        "Explain why a burn changes supply rather than guaranteeing a price outcome.",
+        "Explain why the treasury holds assets outside ASTY."
       ],
       "examples": [
-        "🟣 What happens when $ASTY moves?\n\nA fixed 1% fee helps fund burns, liquidity growth and reserves. That's the ASTY-Effect. #SOL",
-        "A burn changes supply, not your wallet balance.\n\nUnderstanding the difference matters."
+        "What happens when $ASTY moves?\n\nA fixed 1% fee funds burns, future liquidity expansion and strategic reserves.",
+        "Burns change total supply, not the number of tokens in your wallet.\n\nA fixed balance represents a larger share when supply falls."
       ]
     },
     "arbitrage": {
@@ -57,7 +62,9 @@
         "Explain why liquidity matters for trades.",
         "Explain performance-based liquidity allocation without claiming current returns.",
         "Invite readers to inspect the live dashboard instead of claiming numbers.",
-        "Explain why fees depend on activity."
+        "Explain why fees depend on activity.",
+        "Distinguish external arbitrage bots from ArbStrategy itself.",
+        "Distinguish the ASTY system fee from pool trading fees."
       ],
       "examples": [
         "Same token. Different prices.\n\nThat's where arbitrage opportunities can begin. #SOL",
@@ -70,12 +77,52 @@
         "Explain the difference between wallet balance and account rent deposits.",
         "Highlight user control and reviewing transactions.",
         "Explain why not every account can be closed.",
-        "Encourage checking a wallet for eligible accounts without promising a recovery amount."
+        "Encourage checking a wallet for eligible accounts without promising a recovery amount.",
+        "Explain why reclaimed rent is existing SOL, not a reward.",
+        "Explain why users should review each account and transaction before approval."
       ],
       "examples": [
         "🟣 Your Solana wallet may hold SOL you forgot about.\n\nUnused token accounts can contain reclaimable rent deposits. Check with Unlockr.",
         "When did you last check your Solana wallet for unused token accounts?\n\nUnlockr helps you identify eligible accounts."
       ]
     }
+  },
+  "editorial_rules": {
+    "sources": [
+      "https://arbstrategy.net (published system explanation; main/index.html)",
+      "https://arbstrategy.net/Dashboard.html (separate verified milestone pipeline)",
+      "https://unlockr.arbstrategy.net (official utility link)"
+    ],
+    "principles": [
+      "Explain one concrete mechanism or useful reader question per post. Avoid vague slogans or patronizing language.",
+      "Differentiate actual events from possible effects. Never present intended effects as achieved results.",
+      "Avoid implying the system prevents losses, stabilizes the price, creates passive income, or ensures returns.",
+      "Never present historical examples as live facts. For current figures use only the deterministic milestone pipeline.",
+      "Do not discuss unreleased features, other tokens, partnerships or ASTY Tools.",
+      "Natural US English; short memorable hook and one supporting paragraph; no invented testimonials, hype or calls to buy.",
+      "No generic risk disclaimer required in every educational post; instead make the actual claims accurate and appropriately conditional."
+    ],
+    "rejection_examples": [
+      {
+        "bad": "The 1% fee instantly adds liquidity and reduces slippage.",
+        "why": "Only a portion builds growth capital for future allocation; no immediate liquidity effect is established."
+      },
+      {
+        "bad": "ASTY's market stability is powered by burns.",
+        "why": "Burning reduces supply, not necessarily price volatility."
+      },
+      {
+        "bad": "Our arbitrage bots generate profits for every holder.",
+        "why": "External bots may trade; holders do not receive automatic profit distributions."
+      },
+      {
+        "bad": "Recover free SOL from any wallet.",
+        "why": "Only eligible accounts can return their existing deposits; no universal or free recovery claim."
+      },
+      {
+        "bad": "Strategic reserves fund development and future initiatives.",
+        "why": "Published treasury purpose is strategic reserve assets in SOL or USDC."
+      }
+    ]
   }
 }
