@@ -9,6 +9,7 @@ import re
 import secrets
 import urllib.request
 import urllib.error
+import live_signals
 
 ROOT = Path(__file__).resolve().parent
 CONFIG = json.loads((ROOT / "config.json").read_text(encoding="utf-8"))
@@ -214,6 +215,7 @@ def main():
             assert not valid(sample + "\nhttps://example.com", [], links)
             assert not valid("An educational post.", [], links)
             assert not valid(sample, [sample], links)
+        live_signals.self_test()
         print("Local validation tests passed.")
         return
     topic = args.topic
@@ -222,7 +224,19 @@ def main():
     if args.mode == "buffer-draft" and not all(os.environ.get(k) for k in ("BUFFER_API_KEY", "BUFFER_ORGANIZATION_ID", "BUFFER_CHANNEL_ID")):
         raise RuntimeError("All Buffer settings are required for draft mode.")
     previous = history()
-    text = generate(topic, previous)
+    text = None
+    if args.topic in ("auto", "asty", "arbstrategy"):
+        for event_topic, body, marker in live_signals.get_events(previous):
+            if args.topic != "auto" and event_topic != topic:
+                continue
+            links = required_links(event_topic)
+            candidate = body + "\n\n" + "\n".join(links)
+            if valid(candidate, previous, links):
+                topic, text = event_topic, candidate
+                print(f"Verified dashboard milestone selected: {marker}")
+                break
+    if text is None:
+        text = generate(topic, previous)
     if args.mode == "buffer-draft":
         save_buffer_draft(text)
         print("BUFFER DRAFT ONLY. No post has been scheduled.")
