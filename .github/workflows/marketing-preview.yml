@@ -30,6 +30,8 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 80
       - name: Validate bot
         run: python3 marketing-bot/bot.py --self-test
       - name: Generate preview or save Buffer draft
