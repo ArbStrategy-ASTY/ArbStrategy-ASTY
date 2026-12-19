@@ -1,0 +1,167 @@
+"""Schedule at most one text post per US time slot, explicitly opt-in."""
+import argparse
+import datetime as dt
+import json
+import os
+from zoneinfo import ZoneInfo
+import bot
+import live_signals
+
+NY = ZoneInfo("America/New_York")
+UTC = dt.timezone.utc
+HOURS = {"morning": 9, "afternoon": 15}
+
+def time_for(now, slot):
+    return now.astimezone(NY).replace(hour=HOURS[slot], minute=0, second=0, microsecond=0)
+
+def parse_time(value):
+    return dt.datetime.fromisoformat(value.replace("Z", "+00:00")).astimezone(NY)
+
+def api(query):
+    response = bot.request("https://api.buffer.com", os.environ.get("BUFFER_API_KEY"), {"query": query})
+    if response.get("errors") or not response.get("data"):
+        raise RuntimeError("Buffer GraphQL request failed; inspect Buffer before retrying.")
+    return response["data"]
+
+def settings():
+    org, channel = (os.environ.get(k) for k in ("BUFFER_ORGANIZATION_ID", "BUFFER_CHANNEL_ID"))
+    if not org or not channel or not os.environ.get("BUFFER_API_KEY"):
+        raise RuntimeError("Buffer configuration incomplete.")
+    return org, channel
+
+def check_channel(org, channel):
+    query = """query { channels(input: {organizationId: %s}) {
+        id name service isQueuePaused isDisconnected isLocked } }""" % json.dumps(org)
+    targets = [c for c in api(query)["channels"] if c.get("id") == channel
+               and c.get("service") == "twitter"
+               and str(c.get("name", "")).lstrip("@").lower() == "arbstrategyasty"]
+    if len(targets) != 1:
+        raise RuntimeError("Unexpected Buffer destination.")
+    if any(targets[0].get(k) is not False for k in ("isQueuePaused", "isDisconnected", "isLocked")):
+        print("Channel paused, disconnected or locked. No scheduling.")
+        return False
+    return True
+
+def read_posts(org, channel):
+    posts = []
+    for statuses in ("scheduled, sending", "sent, error"):
+        query = """query { posts(first: 50, input: {organizationId: %s,
+           filter: {status: [%s], channelIds: [%s]},
+           sort: [{field: createdAt, direction: desc}]}) {
+           edges { node { id status text dueAt sentAt } } } }""" % (
+               json.dumps(org), statuses, json.dumps(channel))
+        posts.extend(edge["node"] for edge in api(query)["posts"]["edges"])
+    return list({p["id"]: p for p in posts}.values())
+
+def allowed(posts, due):
+    if sum(p["status"] in ("scheduled", "sending") for p in posts) >= 8:
+        return False, "queue safety limit"
+    today = 0
+    for p in posts:
+        times = [parse_time(p[k]) for k in ("dueAt", "sentAt") if p.get(k)]
+        if any(abs(t-due) < dt.timedelta(hours=2) for t in times):
+            return False, "another post near this slot"
+        if any(t.date() == due.date() for t in times):
+            today += 1
+    if today >= 2:
+        return False, "daily limit already reached"
+    return True, "available"
+
+def choose(now, slot, previous):
+    topics = bot.CONFIG["topics"]
+    # Two distinct subjects each day; all four rotate across successive days.
+    topic = topics[(now.astimezone(NY).date().toordinal() + (2 if slot == "afternoon" else 0)) % len(topics)]
+    for event_topic, body, marker in live_signals.get_events(previous):
+        links = bot.required_links(event_topic)
+        text = body + "\n\n" + "\n".join(links)
+        if bot.valid(text, previous, links):
+            print(f"Dashboard milestone selected: {marker}")
+            return event_topic, text
+    return topic, bot.generate(topic, previous)
+
+def schedule(text, due, channel):
+    stamp = due.astimezone(UTC).isoformat().replace("+00:00", "Z")
+    mutation = """mutation CreateScheduledPost { createPost(input: {
+        text: %s, channelId: %s, schedulingType: automatic,
+        mode: customScheduled, dueAt: %s, saveToDraft: false, aiAssisted: true
+      }) {
+        ... on PostActionSuccess { post { id status dueAt } }
+        ... on MutationError { message }
+      } }""" % (json.dumps(text, ensure_ascii=False), json.dumps(channel), json.dumps(stamp))
+    action = api(mutation).get("createPost") or {}
+    post = action.get("post") or {}
+    if post.get("status") != "scheduled" or not post.get("id") or not post.get("dueAt"):
+        raise RuntimeError("Buffer did not confirm scheduling; inspect Buffer before retrying.")
+    if parse_time(post["dueAt"]) != due:
+        raise RuntimeError("Buffer returned unexpected time; inspect and correct the queued post manually.")
+    print("Buffer confirmed scheduling for", due.isoformat())
+
+def self_test():
+    winter = dt.datetime(2026, 12, 19, 13, 30, tzinfo=UTC)
+    summer = dt.datetime(2026, 7, 19, 12, 30, tzinfo=UTC)
+    assert time_for(winter, "morning").astimezone(UTC).hour == 14
+    assert time_for(summer, "morning").astimezone(UTC).hour == 13
+    due = time_for(winter, "afternoon")
+    assert allowed([], due)[0]
+    assert not allowed([{"status": "scheduled", "dueAt": due.isoformat()}], due)[0]
+    assert allowed([{"status": "sent", "sentAt": time_for(winter, "morning").isoformat()}], due)[0]
+    assert not allowed([{"status": "sent", "sentAt": time_for(winter, "morning").isoformat()},
+                        {"status": "sent", "sentAt": time_for(winter, "morning").replace(hour=11).isoformat()}], due)[0]
+    print("US scheduling tests passed.")
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--slot", choices=HOURS, default="morning")
+    parser.add_argument("--self-test", action="store_true")
+    parser.add_argument("--live", action="store_true")
+    args = parser.parse_args()
+    if args.self_test:
+        self_test()
+        return
+    now = dt.datetime.now(UTC)
+    due = time_for(now, args.slot)
+    if args.live:
+        if os.environ.get("MARKETING_AUTOPUBLISH") != "true" or os.environ.get("GITHUB_EVENT_NAME") != "schedule":
+            raise RuntimeError("Automatic publishing not enabled or not a scheduled workflow.")
+        if os.environ.get("GITHUB_RUN_ATTEMPT", "1") != "1":
+            print("Automatic reruns skipped to avoid duplicate writes.")
+            return
+        if not dt.timedelta(minutes=5) <= due-now <= dt.timedelta(minutes=40):
+            print("Outside safe scheduling window; skipping rather than catching up.")
+            return
+    org, channel = settings()
+    if not check_channel(org, channel):
+        return
+    posts = read_posts(org, channel)
+    ok, reason = allowed(posts, due)
+    print("Slot check:", reason)
+    if args.live and not ok:
+        return
+    previous = list(dict.fromkeys(bot.history() + [p["text"] for p in posts if p.get("text")]))
+    try:
+        topic, text = choose(now, args.slot, previous)
+    except RuntimeError as err:
+        if str(err) == "No suitable distinct draft; skipped.":
+            print("No suitable post; skipping.")
+            return
+        raise
+    print("Topic:", topic)
+    print(text)
+    if args.live:
+        if due-dt.datetime.now(UTC) < dt.timedelta(minutes=5):
+            print("Too late to schedule safely. Skipped.")
+            return
+        if not check_channel(org, channel) or not allowed(read_posts(org, channel), due)[0]:
+            print("Queue or channel changed; skipping.")
+            return
+        schedule(text, due, channel)
+    else:
+        print("DRY RUN ONLY. No post scheduled. Target slot:", due.isoformat())
+    summary = os.environ.get("GITHUB_STEP_SUMMARY")
+    if summary:
+        with open(summary, "a", encoding="utf-8") as f:
+            f.write("## " + ("Scheduled by Buffer" if args.live else "Dry run only") + "\n\n"
+                    + due.isoformat() + "\n\n" + text + "\n")
+
+if __name__ == "__main__":
+    main()
