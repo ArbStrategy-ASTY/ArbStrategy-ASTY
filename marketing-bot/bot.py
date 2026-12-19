@@ -355,7 +355,7 @@ def main():
         return
     topic = args.topic
     if topic == "auto":
-        topic = CONFIG["topics"][dt.date.today().toordinal() % len(CONFIG["topics"])]
+        topic = secrets.choice(CONFIG["topics"] + ["top-pool"])
     if args.mode == "buffer-draft" and not all(os.environ.get(k) for k in ("BUFFER_API_KEY", "BUFFER_ORGANIZATION_ID", "BUFFER_CHANNEL_ID")):
         raise RuntimeError("All Buffer settings are required for draft mode.")
     previous = history()
@@ -375,6 +375,10 @@ def main():
                 topic, text = event_topic, candidate
                 print(f"Verified dashboard milestone selected: {marker}")
                 break
+    if text is None and topic == "top-pool":
+        text = top_pool_candidate(previous)
+        if text is None:
+            topic = secrets.choice(CONFIG["topics"])
     if text is None:
         text = generate(topic, previous)
     if args.mode == "buffer-draft":
