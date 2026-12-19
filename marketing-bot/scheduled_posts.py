@@ -7,6 +7,7 @@ import random
 from zoneinfo import ZoneInfo
 import bot
 import live_signals
+import media_library
 
 NY = ZoneInfo("America/New_York")
 UTC = dt.timezone.utc
@@ -93,38 +94,42 @@ def choose(now, slot, previous):
         topic = topics[2]
     return topic, bot.generate(topic, previous)
 
-def schedule(text, due, channel):
+def schedule(text, due, channel, assets="[]", asset_id=None):
     stamp = due.astimezone(UTC).isoformat().replace("+00:00", "Z")
     mutation = """mutation CreateScheduledPost { createPost(input: {
         text: %s, channelId: %s, schedulingType: automatic,
         mode: customScheduled, dueAt: %s, saveToDraft: false, aiAssisted: true,
-        assets: [], needsApproval: false
+        assets: %s, needsApproval: false
       }) {
-        ... on PostActionSuccess { post { id status dueAt } }
+        ... on PostActionSuccess { post { id status dueAt assets { id } } }
         ... on MutationError { message }
-      } }""" % (json.dumps(text, ensure_ascii=False), json.dumps(channel), json.dumps(stamp))
+      } }""" % (json.dumps(text, ensure_ascii=False), json.dumps(channel), json.dumps(stamp), assets)
     action = api(mutation).get("createPost") or {}
     post = action.get("post") or {}
     if post.get("status") != "scheduled" or not post.get("id") or not post.get("dueAt"):
         raise RuntimeError("Buffer did not confirm scheduling; inspect Buffer before retrying.")
     if parse_time(post["dueAt"]) != due:
         raise RuntimeError("Buffer returned unexpected time; inspect and correct the queued post manually.")
+    if not media_library.confirmed(post, asset_id):
+        raise RuntimeError("Scheduled post image unconfirmed; inspect Buffer before retrying.")
     print("Buffer confirmed scheduling for", due.isoformat())
 
-def publish_now(text, channel):
+def publish_now(text, channel, assets="[]", asset_id=None):
     # Explicit manual action only. Never retry a write with an uncertain result.
     mutation = """mutation CreateImmediatePost { createPost(input: {
         text: %s, channelId: %s, schedulingType: automatic,
         mode: shareNow, saveToDraft: false, aiAssisted: true,
-        assets: [], needsApproval: false
+        assets: %s, needsApproval: false
       }) {
-        ... on PostActionSuccess { post { id status dueAt } }
+        ... on PostActionSuccess { post { id status dueAt assets { id } } }
         ... on MutationError { message }
-      } }""" % (json.dumps(text, ensure_ascii=False), json.dumps(channel))
+      } }""" % (json.dumps(text, ensure_ascii=False), json.dumps(channel), assets)
     action = api(mutation).get("createPost") or {}
     post = action.get("post") or {}
     if not post.get("id") or post.get("status") not in ("scheduled", "sending", "sent"):
         raise RuntimeError("Immediate post not confirmed; inspect Buffer before retrying.")
+    if not media_library.confirmed(post, asset_id):
+        raise RuntimeError("Immediate post image unconfirmed; inspect Buffer before retrying.")
     print("Buffer accepted immediate post:", post["id"], "status:", post["status"])
     return post["status"]
 
@@ -208,6 +213,19 @@ def main():
         raise
     print("Topic:", topic)
     print(text)
+    assets, asset_id = "[]", None
+    if topic == "unlockr":
+        try:
+            image = media_library.select(topic)
+            if image:
+                print("Selected image:", image["filename"])
+                if (args.live or args.publish_now) and os.environ.get("MARKETING_MEDIA_ENABLED") == "true":
+                    assets, asset_id = media_library.attachment(image, org, os.environ.get("BUFFER_API_KEY"))
+        except (OSError, ValueError, RuntimeError, KeyError, TypeError, AttributeError) as err:
+            print("Optional media unavailable; continuing with text only:", type(err).__name__)
+        except Exception as err:
+            # Optional media must not disable the validated text-only pipeline.
+            print("Optional media unavailable; continuing with text only:", type(err).__name__)
     if args.live:
         if due-dt.datetime.now(UTC) < dt.timedelta(minutes=5):
             print("Too late to schedule safely. Skipped.")
@@ -215,12 +233,12 @@ def main():
         if not check_channel(org, channel) or not allowed(read_posts(org, channel), due)[0]:
             print("Queue or channel changed; skipping.")
             return
-        schedule(text, due, channel)
+        schedule(text, due, channel, assets, asset_id)
     elif args.publish_now:
         if not check_channel(org, channel) or not allowed(read_posts(org, channel), dt.datetime.now(NY))[0]:
             print("Queue or channel changed; skipping immediate publication.")
             return
-        status = publish_now(text, channel)
+        status = publish_now(text, channel, assets, asset_id)
     else:
         print("DRY RUN ONLY. No post scheduled. Target slot:", due.isoformat())
     summary = os.environ.get("GITHUB_STEP_SUMMARY")
@@ -230,6 +248,8 @@ def main():
                        "Immediate post accepted by Buffer (status: " + status + ")" if args.publish_now else "Dry run only")
             f.write("## " + heading + "\n\n"
                     + due.isoformat() + "\n\n" + text + "\n")
+            if asset_id:
+                f.write("\nImage attachment confirmed by Buffer.\n")
 
 if __name__ == "__main__":
     main()
