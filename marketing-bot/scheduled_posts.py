@@ -97,7 +97,8 @@ def schedule(text, due, channel):
     stamp = due.astimezone(UTC).isoformat().replace("+00:00", "Z")
     mutation = """mutation CreateScheduledPost { createPost(input: {
         text: %s, channelId: %s, schedulingType: automatic,
-        mode: customScheduled, dueAt: %s, saveToDraft: false, aiAssisted: true
+        mode: customScheduled, dueAt: %s, saveToDraft: false, aiAssisted: true,
+        assets: [], needsApproval: false
       }) {
         ... on PostActionSuccess { post { id status dueAt } }
         ... on MutationError { message }
@@ -109,6 +110,23 @@ def schedule(text, due, channel):
     if parse_time(post["dueAt"]) != due:
         raise RuntimeError("Buffer returned unexpected time; inspect and correct the queued post manually.")
     print("Buffer confirmed scheduling for", due.isoformat())
+
+def publish_now(text, channel):
+    # Explicit manual action only. Never retry a write with an uncertain result.
+    mutation = """mutation CreateImmediatePost { createPost(input: {
+        text: %s, channelId: %s, schedulingType: automatic,
+        mode: shareNow, saveToDraft: false, aiAssisted: true,
+        assets: [], needsApproval: false
+      }) {
+        ... on PostActionSuccess { post { id status dueAt } }
+        ... on MutationError { message }
+      } }""" % (json.dumps(text, ensure_ascii=False), json.dumps(channel))
+    action = api(mutation).get("createPost") or {}
+    post = action.get("post") or {}
+    if not post.get("id") or post.get("status") not in ("scheduled", "sending", "sent"):
+        raise RuntimeError("Immediate post not confirmed; inspect Buffer before retrying.")
+    print("Buffer accepted immediate post:", post["id"], "status:", post["status"])
+    return post["status"]
 
 def self_test():
     winter = dt.datetime(2026, 12, 19, 13, 30, tzinfo=UTC)
@@ -133,13 +151,23 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--slot", choices=HOURS, default="morning")
     parser.add_argument("--self-test", action="store_true")
-    parser.add_argument("--live", action="store_true")
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--live", action="store_true")
+    modes.add_argument("--publish-now", action="store_true")
     args = parser.parse_args()
     if args.self_test:
         self_test()
         return
     now = dt.datetime.now(UTC)
-    due = time_for(now, args.slot)
+    due = now.astimezone(NY) if args.publish_now else time_for(now, args.slot)
+    if args.publish_now:
+        if os.environ.get("MARKETING_AUTOPUBLISH") != "true" or os.environ.get("GITHUB_EVENT_NAME") != "workflow_dispatch":
+            raise RuntimeError("Immediate publication requires enabled publishing and manual workflow dispatch.")
+        if os.environ.get("GITHUB_REF") != "refs/heads/main":
+            raise RuntimeError("Immediate publication is restricted to main.")
+        if os.environ.get("GITHUB_RUN_ATTEMPT", "1") != "1":
+            print("Manual publication reruns skipped.")
+            return
     if args.live:
         if os.environ.get("MARKETING_AUTOPUBLISH") != "true" or os.environ.get("GITHUB_EVENT_NAME") != "schedule":
             raise RuntimeError("Automatic publishing not enabled or not a scheduled workflow.")
@@ -155,7 +183,7 @@ def main():
     posts = read_posts(org, channel)
     ok, reason = allowed(posts, due)
     print("Slot check:", reason)
-    if args.live and not ok:
+    if (args.live or args.publish_now) and not ok:
         return
     previous = list(dict.fromkeys(bot.history() + [p["text"] for p in posts if p.get("text")]))
     try:
@@ -175,12 +203,19 @@ def main():
             print("Queue or channel changed; skipping.")
             return
         schedule(text, due, channel)
+    elif args.publish_now:
+        if not check_channel(org, channel) or not allowed(read_posts(org, channel), dt.datetime.now(NY))[0]:
+            print("Queue or channel changed; skipping immediate publication.")
+            return
+        status = publish_now(text, channel)
     else:
         print("DRY RUN ONLY. No post scheduled. Target slot:", due.isoformat())
     summary = os.environ.get("GITHUB_STEP_SUMMARY")
     if summary:
         with open(summary, "a", encoding="utf-8") as f:
-            f.write("## " + ("Scheduled by Buffer" if args.live else "Dry run only") + "\n\n"
+            heading = ("Scheduled by Buffer" if args.live else
+                       "Immediate post accepted by Buffer (status: " + status + ")" if args.publish_now else "Dry run only")
+            f.write("## " + heading + "\n\n"
                     + due.isoformat() + "\n\n" + text + "\n")
 
 if __name__ == "__main__":
