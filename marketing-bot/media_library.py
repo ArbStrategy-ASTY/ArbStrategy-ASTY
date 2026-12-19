@@ -13,11 +13,12 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parent / "media"
 MAX_IMAGE = 5 * 1024 * 1024
+LIBRARIES = {"unlockr": "unlockr-library.zip", "arbstrategy": "arbstrategy-library.zip"}
 
 def candidates(topic, root=ROOT):
-    if topic != "unlockr":
+    if topic not in LIBRARIES:
         return []
-    path = root / "unlockr-library.zip"
+    path = root / LIBRARIES[topic]
     if not path.is_file():
         return []
     with zipfile.ZipFile(path) as archive:
@@ -129,6 +130,14 @@ def self_test():
             archive.writestr("manifest.json", json.dumps({"schemaVersion":1,"images":[item]}))
             archive.writestr("images/test.jpg", image)
         assert select("asty", root) is None
+        assert select("arbstrategy", root) is None
+        arb_item = dict(item, topic="arbstrategy", category="arbstrategy", filename="arb-test.jpg")
+        with zipfile.ZipFile(root / "arbstrategy-library.zip", "w") as archive:
+            archive.writestr("manifest.json", json.dumps({"schemaVersion":1,"images":[arb_item, item]}))
+            archive.writestr("images/arb-test.jpg", image)
+        assert len(candidates("arbstrategy", root)) == 1
+        assert select("arbstrategy", root)["filename"] == "arb-test.jpg"
+        assert select("unlockr", root)["filename"] == "test.jpg"
         selected = select("unlockr", root)
         assert selected["data"] == image
         # Exercise actual request construction, without any real Buffer call.
