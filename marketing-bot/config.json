@@ -23,5 +23,59 @@
     "asty": "ASTY is the main token. The published website describes a fixed 1% fee on buys, sells and wallet-to-wallet transfers. The system uses fees for burns, liquidity growth and reserves. Burns reduce supply; they do not guarantee appreciation. Do not state allocation percentages without updated verification.",
     "arbitrage": "Price differences across venues can create arbitrage opportunities. ArbStrategy uses dedicated ASTY liquidity pools and performance-based liquidity allocation. No claims about current pools, fees, volumes or returns without verified current data.",
     "unlockr": "Unlockr is a Solana wallet cleanup and SOL recovery utility. Eligible unused token accounts can be closed to reclaim rent deposits. Not all accounts are eligible; users must inspect and approve transactions in their wallet. Never ask for a seed phrase or promise a recovery amount."
+  },
+  "editorial": {
+    "arbstrategy": {
+      "angles": [
+        "Explain how volatility creates opportunities for arbitrage.",
+        "Explain why activity rather than hype is central to the design.",
+        "Connect fees, burns, liquidity and reserves without promising returns.",
+        "Explain the difference between a structural system and a price prediction.",
+        "Explain why selected token pairs matter."
+      ],
+      "examples": [
+        "Markets move. ArbStrategy puts that movement to work.\n\nThe ASTY-Effect connects trading activity with the system behind $ASTY.",
+        "Volatility is not just noise. Price differences can create opportunities for arbitrage."
+      ]
+    },
+    "asty": {
+      "angles": [
+        "Explain the fixed 1% fee on ASTY transactions.",
+        "Explain what a token burn changes and what it does not.",
+        "Explain the role of liquidity growth.",
+        "Explain the role of strategic reserves.",
+        "Explain the relationship between trading activity and ASTY-Effect."
+      ],
+      "examples": [
+        "🟣 What happens when $ASTY moves?\n\nA fixed 1% fee helps fund burns, liquidity growth and reserves. That's the ASTY-Effect. #SOL",
+        "A burn changes supply, not your wallet balance.\n\nUnderstanding the difference matters."
+      ]
+    },
+    "arbitrage": {
+      "angles": [
+        "Explain price differences across pools in plain language.",
+        "Explain why liquidity matters for trades.",
+        "Explain performance-based liquidity allocation without claiming current returns.",
+        "Invite readers to inspect the live dashboard instead of claiming numbers.",
+        "Explain why fees depend on activity."
+      ],
+      "examples": [
+        "Same token. Different prices.\n\nThat's where arbitrage opportunities can begin. #SOL",
+        "Curious how our pools are performing? Explore the live dashboard and see the numbers for yourself."
+      ]
+    },
+    "unlockr": {
+      "angles": [
+        "Explain that eligible unused token accounts can hold reclaimable rent.",
+        "Explain the difference between wallet balance and account rent deposits.",
+        "Highlight user control and reviewing transactions.",
+        "Explain why not every account can be closed.",
+        "Encourage checking a wallet for eligible accounts without promising a recovery amount."
+      ],
+      "examples": [
+        "🟣 Your Solana wallet may hold SOL you forgot about.\n\nUnused token accounts can contain reclaimable rent deposits. Check with Unlockr.",
+        "When did you last check your Solana wallet for unused token accounts?\n\nUnlockr helps you identify eligible accounts."
+      ]
+    }
   }
 }
