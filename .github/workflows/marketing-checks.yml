@@ -1,0 +1,22 @@
+name: ArbStrategy Marketing Checks
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'marketing-bot/**'
+      - '.github/workflows/marketing-checks.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run offline self-tests
+        run: |
+          python3 marketing-bot/bot.py --self-test
+          python3 marketing-bot/scheduled_posts.py --self-test
+      - name: Check public top-pool source (no Buffer or AI credentials)
+        run: python3 marketing-bot/bot.py --topic top-pool --mode preview
