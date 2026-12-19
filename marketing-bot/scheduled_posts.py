@@ -74,7 +74,7 @@ def choose(now, slot, previous):
     for event_topic, body, marker in live_signals.get_events(previous):
         links = bot.required_links(event_topic)
         text = body + "\n\n" + "\n".join(links)
-        if bot.valid(text, previous, links):
+        if bot.branded(text) and bot.valid(text, previous, links):
             print(f"Dashboard milestone selected: {marker}")
             return event_topic, text
     return topic, bot.generate(topic, previous)
