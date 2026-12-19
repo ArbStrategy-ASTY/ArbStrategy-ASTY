@@ -145,6 +145,19 @@ def self_test():
     samples = [daily_topics(winter + dt.timedelta(days=i)) for i in range(365)]
     for i in (0, 1):
         assert 40 < sum(order[i] == "top-pool" for order in samples) < 110
+    from unittest.mock import patch
+    with patch(__name__ + ".api", return_value={"createPost": {"post": {"id": "test-id", "status": "sending"}}}) as mock_api:
+        assert publish_now("Offline test only", "test-channel") == "sending"
+        query = mock_api.call_args.args[0]
+        assert "mode: shareNow" in query and "saveToDraft: false" in query
+        assert mock_api.call_count == 1
+    with patch(__name__ + ".api", return_value={"createPost": {"post": {"id": "test-id", "status": "draft"}}}):
+        try:
+            publish_now("Offline test only", "test-channel")
+        except RuntimeError:
+            pass
+        else:
+            raise AssertionError("Unexpected draft status must fail")
     print("US scheduling tests passed.")
 
 def main():
