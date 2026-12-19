@@ -6,6 +6,8 @@ from pathlib import Path
 import re
 import urllib.request
 import urllib.parse
+import urllib.error
+import time
 
 ROOT = Path(__file__).resolve().parent.parent
 MINT = "ASTYqeaoK83Zs1pTFEXZUB6BM8cG8YLTsN852NUkt7ZR"
@@ -53,9 +55,30 @@ def row(item, config):
         raise ValueError("Unexpected token pair")
     counter = quote if base == MINT else base
     liquidity = decimal(attrs["reserve_in_usd"])
-    volume = decimal(attrs["volume_usd"]["h24"])
+    volume_value = attrs.get("volume_usd", {}).get("h24") if isinstance(attrs.get("volume_usd"), dict) else None
+    # A confirmed zero-liquidity pool cannot be ranked as active. Do not invent volume for active pools.
+    volume = Decimal(0) if liquidity == 0 and volume_value is None else decimal(volume_value)
     return {"address": address, "symbol": symbol, "mint": counter, "rate": rate,
             "liquidity": liquidity, "volume": volume, "fees": volume * rate / 100}
+
+def fetch_json(req, batch):
+    for attempt in range(2):
+        try:
+            with urllib.request.urlopen(req, timeout=15) as response:
+                return json.load(response)
+        except urllib.error.HTTPError as err:
+            print(f"GeckoTerminal batch {batch}: HTTP {err.code} (attempt {attempt+1}/2).")
+            if attempt == 0 and (err.code == 429 or 500 <= err.code < 600):
+                time.sleep(8)
+                continue
+            raise
+        except (urllib.error.URLError, TimeoutError) as err:
+            print(f"GeckoTerminal batch {batch}: {type(err).__name__} (attempt {attempt+1}/2).")
+            if attempt == 0:
+                time.sleep(3)
+                continue
+            raise
+    raise RuntimeError("Unexpected retry exhaustion")
 
 def fetch(config):
     addresses = list(config)
@@ -63,17 +86,25 @@ def fetch(config):
     for start in range(0, len(addresses), 25):
         chunk = addresses[start:start+25]
         url = ("https://api.geckoterminal.com/api/v2/networks/solana/pools/multi/"
-               + urllib.parse.quote(",".join(chunk), safe=",")
+               + urllib.parse.quote(",".join(chunk), safe="")
                + "?include=base_token,quote_token&include_volume_breakdown=false&include_composition=false")
         req = urllib.request.Request(url, headers={"Accept": "application/json;version=20230203",
                                                    "Cache-Control": "no-cache", "User-Agent": "ArbStrategy-Marketing/1.5"})
-        with urllib.request.urlopen(req, timeout=15) as response:
-            payload = json.load(response)
+        batch = start // 25 + 1
+        payload = fetch_json(req, batch)
+        if not isinstance(payload.get("data"), list):
+            raise ValueError(f"GeckoTerminal batch {batch}: invalid data list")
+        print(f"GeckoTerminal batch {batch}: {len(payload['data'])}/{len(chunk)} pools returned.")
         for item in payload["data"]:
-            address = item["attributes"]["address"]
+            address = item.get("attributes", {}).get("address")
             if address not in chunk or address in items:
-                raise ValueError("Unexpected or duplicate pool")
-            items[address] = row(item, config)
+                raise ValueError(f"GeckoTerminal batch {batch}: unexpected or duplicate pool")
+            try:
+                items[address] = row(item, config)
+            except (ValueError, KeyError, TypeError, AttributeError, InvalidOperation) as err:
+                print(f"GeckoTerminal invalid pool {address}: {type(err).__name__}: {str(err)[:160]}.")
+                # Continue collecting diagnostics; completeness check still prevents an incomplete ranking.
+                continue
         for token in payload.get("included", []):
             if token.get("type") == "token" and token.get("id", "").startswith("solana_"):
                 symbol = token.get("attributes", {}).get("symbol")
@@ -154,8 +185,8 @@ def get_report(previous):
             return None
         print(f"Top pool verified from {len(items)} dashboard pools (estimated 24h fees).")
         return render(winner, stamp)
-    except (OSError, ValueError, TypeError, KeyError, AttributeError, InvalidOperation):
-        print("Top pool skipped: source unavailable or invalid; no ranking asserted.")
+    except (OSError, ValueError, TypeError, KeyError, AttributeError, InvalidOperation) as err:
+        print(f"Top pool skipped: {type(err).__name__}: {str(err)[:200]}; no ranking asserted.")
         return None
 
 def self_test():
