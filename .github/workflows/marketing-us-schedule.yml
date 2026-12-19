@@ -1,10 +1,9 @@
 name: ArbStrategy Marketing US Schedule
 on:
   schedule:
-    - cron: '30 8 * * *'
-      timezone: America/New_York
-    - cron: '30 14 * * *'
-      timezone: America/New_York
+    # UTC, redundant checks; Python resolves US local time and DST.
+    - cron: '17 11,12,17,18 * * *'
+    - cron: '47 12,13,18,19 * * *'
   workflow_dispatch:
     inputs:
       slot:
@@ -48,17 +47,11 @@ jobs:
           BUFFER_CHANNEL_ID: ${{ vars.BUFFER_CHANNEL_ID }}
           MARKETING_AUTOPUBLISH: ${{ vars.MARKETING_AUTOPUBLISH }}
           MARKETING_MEDIA_ENABLED: ${{ vars.MARKETING_MEDIA_ENABLED }}
-          EVENT_CRON: ${{ github.event.schedule }}
           TEST_SLOT: ${{ inputs.slot }}
           TEST_MODE: ${{ inputs.mode }}
         run: |
           if [ "$GITHUB_EVENT_NAME" = "schedule" ]; then
-            case "$EVENT_CRON" in
-              '30 8 * * *') SLOT=morning ;;
-              '30 14 * * *') SLOT=afternoon ;;
-              *) echo "Unexpected schedule; skipping."; exit 0 ;;
-            esac
-            python3 marketing-bot/scheduled_posts.py --slot "$SLOT" --live
+            python3 marketing-bot/scheduled_posts.py --slot auto --live
           elif [ "$TEST_MODE" = "publish-now" ]; then
             python3 marketing-bot/scheduled_posts.py --slot "$TEST_SLOT" --publish-now
           else
