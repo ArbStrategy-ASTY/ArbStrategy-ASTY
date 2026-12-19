@@ -12,6 +12,7 @@ import urllib.error
 import unicodedata
 import live_signals
 import top_pool
+import media_library
 
 ROOT = Path(__file__).resolve().parent
 CONFIG = json.loads((ROOT / "config.json").read_text(encoding="utf-8"))
@@ -67,7 +68,7 @@ def history():
         remote.extend(posts)
     return list(dict.fromkeys(remote + result))
 
-def save_buffer_draft(text):
+def save_buffer_draft(text, image=None):
     token = os.environ.get("BUFFER_API_KEY")
     org = os.environ.get("BUFFER_ORGANIZATION_ID")
     channel = os.environ.get("BUFFER_CHANNEL_ID")
@@ -84,13 +85,14 @@ def save_buffer_draft(text):
     if len(targets) != 1:
         raise RuntimeError("Target is not the expected ArbStrategyASTY X channel.")
     # No publish or scheduling path is implemented. Do not retry mutations.
+    assets, asset_id = media_library.attachment(image, org, token)
     mutation = """mutation CreateDraftPost { createPost(input: {
         text: %s, channelId: %s, schedulingType: automatic,
         mode: addToQueue, saveToDraft: true, aiAssisted: true,
-        assets: [], needsApproval: false }) {
-        ... on PostActionSuccess { post { id status text } }
+        assets: %s, needsApproval: false }) {
+        ... on PostActionSuccess { post { id status text assets { id } } }
         ... on MutationError { message }
-    } }""" % (json.dumps(text, ensure_ascii=False), json.dumps(channel))
+    } }""" % (json.dumps(text, ensure_ascii=False), json.dumps(channel), assets)
     result = request("https://api.buffer.com", token, {"query": mutation})
     if result.get("errors"):
         raise RuntimeError("Buffer draft request returned GraphQL errors; inspect Buffer before retrying.")
@@ -98,6 +100,8 @@ def save_buffer_draft(text):
     post = action.get("post") or {}
     if post.get("status") != "draft" or not post.get("id"):
         raise RuntimeError("Buffer did not confirm draft status; inspect Buffer before retrying.")
+    if not media_library.confirmed(post, asset_id):
+        raise RuntimeError("Draft created but image attachment unconfirmed; inspect Buffer before retrying.")
     print("Buffer confirmed draft status. No X publication requested.")
     return post["id"]
 
@@ -393,6 +397,7 @@ def main():
         assert review_decision({"approved": False, "code": ["bad"]}) is not None
         live_signals.self_test()
         top_pool.self_test()
+        media_library.self_test()
         print("Local validation tests passed.")
         return
     topic = args.topic
@@ -437,8 +442,11 @@ def main():
                 with open(summary, "a", encoding="utf-8") as file:
                     file.write("## No draft generated\n\nAll candidates were rejected by validation. See job logs. Nothing saved or published.\n")
             return
+    image = media_library.select(topic)
+    if image:
+        print("Selected image:", image["filename"])
     if args.mode == "buffer-draft":
-        save_buffer_draft(text)
+        save_buffer_draft(text, image)
         print("BUFFER DRAFT ONLY. No post has been scheduled.")
     else:
         print("PREVIEW ONLY. No post has been scheduled.")
@@ -449,6 +457,8 @@ def main():
         with open(summary, "a", encoding="utf-8") as file:
             heading = "Buffer draft saved (not published)" if args.mode == "buffer-draft" else "X draft (not published)"
             file.write("## " + heading + "\n\n" + topic + "\n\n" + text + "\n")
+            if image:
+                file.write("\nSelected image: " + image["filename"] + "\n")
 
 if __name__ == "__main__":
     main()
