@@ -3,6 +3,7 @@ import argparse
 import datetime as dt
 import json
 import os
+import random
 from zoneinfo import ZoneInfo
 import bot
 import live_signals
@@ -67,20 +68,29 @@ def allowed(posts, due):
         return False, "daily limit already reached"
     return True, "available"
 
+def daily_topics(now):
+    # A stable random draw without replacement for the two slots on each US date.
+    # Both independent runs obtain the same ordering, avoiding duplicate planned topics.
+    topics = list(bot.CONFIG["topics"]) + ["top-pool"]
+    rng = random.Random("ArbStrategy-topic-v2:" + now.astimezone(NY).date().isoformat())
+    rng.shuffle(topics)
+    return topics
+
 def choose(now, slot, previous):
-    topics = bot.CONFIG["topics"]
-    # Two distinct subjects each day; all four rotate across successive days.
-    topic = topics[(now.astimezone(NY).date().toordinal() + (2 if slot == "afternoon" else 0)) % len(topics)]
+    topics = daily_topics(now)
+    topic = topics[0 if slot == "morning" else 1]
     for event_topic, body, marker in live_signals.get_events(previous):
         links = bot.required_links(event_topic)
         text = body + "\n\n" + bot.link_footer(links)
         if bot.branded(text) and bot.valid(text, previous, links):
             print(f"Dashboard milestone selected: {marker}")
             return event_topic, text
-    if slot == "afternoon":
+    if topic == "top-pool":
         report = bot.top_pool_candidate(previous)
         if report is not None:
-            return "top-pool", report
+            return topic, report
+        # The other slot's planned subject is avoided when choosing a fallback.
+        topic = topics[2]
     return topic, bot.generate(topic, previous)
 
 def schedule(text, due, channel):
@@ -111,6 +121,12 @@ def self_test():
     assert allowed([{"status": "sent", "sentAt": time_for(winter, "morning").isoformat()}], due)[0]
     assert not allowed([{"status": "sent", "sentAt": time_for(winter, "morning").isoformat()},
                         {"status": "sent", "sentAt": time_for(winter, "morning").replace(hour=11).isoformat()}], due)[0]
+    assert daily_topics(winter) == daily_topics(winter.replace(hour=19))
+    assert set(daily_topics(winter)) == set(bot.CONFIG["topics"]) | {"top-pool"}
+    assert daily_topics(winter)[0] != daily_topics(winter)[1]
+    samples = [daily_topics(winter + dt.timedelta(days=i)) for i in range(365)]
+    for i in (0, 1):
+        assert 40 < sum(order[i] == "top-pool" for order in samples) < 110
     print("US scheduling tests passed.")
 
 def main():
