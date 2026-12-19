@@ -239,7 +239,7 @@ def main():
     print("Topic:", topic)
     print(text)
     assets, asset_id = "[]", None
-    if topic == "unlockr":
+    if topic in media_library.LIBRARIES:
         try:
             image = media_library.select(topic)
             if image:
