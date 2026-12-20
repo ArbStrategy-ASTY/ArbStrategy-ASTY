@@ -94,7 +94,8 @@ def choose(now, slot, previous, due=None):
     due = due or now
     advance = lead_time(now, due) > FRESH_LEAD or due.astimezone(NY).date() != now.astimezone(NY).date()
     topics = daily_topics(due)
-    topic = topics[0 if slot == "morning" else 1]
+    index = 0 if slot == "morning" else 1
+    topic, other_topic = topics[index], topics[1-index]
     for event_topic, body, marker in ([] if advance else live_signals.get_events(previous)):
         links = bot.required_links(event_topic)
         text = bot.with_hashtags(body, event_topic, previous, links)
@@ -107,7 +108,19 @@ def choose(now, slot, previous, due=None):
             return topic, report
         # The other slot's planned subject is avoided when choosing a fallback.
         topic = topics[2]
-    return topic, bot.generate(topic, previous)
+    try:
+        return topic, bot.generate(topic, previous)
+    except RuntimeError as err:
+        if str(err) != "No suitable distinct draft; skipped.":
+            raise
+        # A reviewed batch can fail on any topic. Try one other evergreen
+        # topic, avoiding the other slot's planned topic and keeping every
+        # formatting, duplication and editorial check intact.
+        fallback = next((t for t in topics if t not in (topic, other_topic, "top-pool")), None)
+        if fallback is None:
+            raise
+        print("No suitable post for", topic, "- trying alternate topic:", fallback)
+        return fallback, bot.generate(fallback, previous)
 
 def schedule(text, due, channel, assets="[]", asset_id=None):
     stamp = due.astimezone(UTC).isoformat().replace("+00:00", "Z")
@@ -213,6 +226,19 @@ def self_test():
         assert choose(winter, "morning", [], time_for(winter, "morning", 1)) == ("top-pool", "verified snapshot")
         report.assert_called_once_with([], advance=True)
         milestones.assert_not_called()
+    with patch(__name__ + ".daily_topics", return_value=["asty", "arbitrage", "unlockr", "top-pool", "arbstrategy"]), \
+         patch("bot.generate", side_effect=[RuntimeError("No suitable distinct draft; skipped."), "new draft"]) as generate:
+        assert choose(winter, "morning", [], time_for(winter, "morning", 1)) == ("unlockr", "new draft")
+        assert [call.args[0] for call in generate.call_args_list] == ["asty", "unlockr"]
+    with patch(__name__ + ".daily_topics", return_value=["asty", "arbitrage", "unlockr", "top-pool", "arbstrategy"]), \
+         patch("bot.generate", side_effect=RuntimeError("Service unavailable")) as generate:
+        try:
+            choose(winter, "morning", [], time_for(winter, "morning", 1))
+        except RuntimeError as err:
+            assert str(err) == "Service unavailable"
+        else:
+            raise AssertionError("Unexpected service errors must not be retried")
+        assert generate.call_count == 1
     # Manual catch-up is restricted to the missed slot and hands confirmed
     # immediate posts to the queue fill so they count against today's limit.
     import sys
