@@ -155,6 +155,14 @@
       {
         "bad": "Trading activity ensures future pools get all the support they need.",
         "why": "Actual allocation and future performance are conditional, not guaranteed."
+      },
+      {
+        "bad": "You will only see activity in ASTY pools when arbitrage is profitable.",
+        "why": "Arbitrage is one possible source of trading activity, not all activity."
+      },
+      {
+        "bad": "The ASTY-Effect rewards successful arbitrage trades.",
+        "why": "The ASTY-Effect describes fee-funded system mechanisms, not automatic rewards for traders or holders."
       }
     ]
   }
