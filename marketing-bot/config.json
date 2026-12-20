@@ -36,9 +36,9 @@
         "Explain why a selectively built liquidity system is different from chasing the loudest token."
       ],
       "examples": [
-        "Markets move every day. We're building a system around the trading activity those moves can create, not trying to predict the next price move.",
-        "Not every pool deserves the same share of future growth capital. We look at liquidity, volume and activity before deciding where to allocate it.",
-        "Want to see what the system is actually doing? Our dashboard lets you explore pool activity, liquidity and estimated pool fees.",
+        "Markets move every day. At ArbStrategy, we're building around the trading activity those moves can create, not trying to predict the next price move.",
+        "Not every $ASTY pool deserves the same share of future growth capital. We look at liquidity, volume and activity before deciding where to allocate it.",
+        "Want to see ArbStrategy in action? Our dashboard lets you explore pool activity, liquidity and estimated pool fees.",
         "One ecosystem, different token pairs. Each $ASTY pool adds another venue where external traders may find price differences worth exploring."
       ]
     },
@@ -69,10 +69,10 @@
         "Explain why measured activity and liquidity guide future allocations."
       ],
       "examples": [
-        "Same token, two prices. That's where arbitrage starts. External traders may act when a price gap is large enough to make trading worthwhile.",
+        "Same token, two prices. That's where arbitrage starts. External traders may trade across $ASTY pools when a price gap makes trading worthwhile.",
         "Price differences can bring activity to $ASTY pools. When external traders make eligible $ASTY transactions, the ASTY-Effect comes into play.",
-        "A price gap isn't always an opportunity. External arbitrage traders have to consider trading fees and costs before a trade makes sense.",
-        "Curious which pools see activity? Our live dashboard shows liquidity, volume and estimated fees so you can follow the system for yourself."
+        "A price gap isn't always an opportunity. External traders in $ASTY pools have to consider trading fees and costs before a trade makes sense.",
+        "Curious which $ASTY pools see activity? Our live dashboard shows liquidity, volume and estimated fees so you can follow the system for yourself."
       ]
     },
     "unlockr": {
@@ -86,9 +86,9 @@
       ],
       "examples": [
         "Your wallet might be holding more SOL than you think.\n\nUnlockr helps you find unused token accounts with reclaimable SOL. You decide what to close.",
-        "Traded a few tokens and moved on? It's worth checking your wallet for eligible unused token accounts that may still have reclaimable SOL.",
+        "Traded a few tokens and moved on? Unlockr helps you check for eligible unused token accounts that may still have reclaimable SOL.",
         "It's your wallet and your decision. Unlockr helps you find eligible accounts, then you can review what you want to close.",
-        "Recovering SOL isn't about earning a new reward. Eligible unused token accounts can hold deposits that already belong to you."
+        "With Unlockr, recovering SOL isn't about earning a new reward. Eligible unused token accounts can hold deposits that already belong to you."
       ]
     }
   },
@@ -104,13 +104,15 @@
       "Avoid implying the system prevents losses, stabilizes the price, creates passive income, or ensures returns.",
       "Never present historical examples as live facts. For current figures use only the deterministic milestone pipeline.",
       "Do not discuss unreleased features, other tokens, partnerships or ASTY Tools.",
-      "Natural US English like a project team member speaking to people; contractions, occasional first/second person, variable sentence rhythm, one or two compact paragraphs. No mandatory title, invented testimonials, hype or calls to buy.",
+      "Natural US English like a project team member speaking to people; contractions, occasional first/second person, variable sentence rhythm, one to three compact paragraphs. No mandatory title, invented testimonials, hype or calls to buy.",
       "No generic risk disclaimer required in every educational post; instead make the actual claims accurate and appropriately conditional.",
       "Positive, grounded project voice: show the appeal of a transparent fee mechanism, supply reduction and performance-based liquidity allocation without claiming these make ASTY a good investment or guarantee gains. Let readers form their own conclusions.",
       "For Unlockr, lead with a clear practical benefit: check a Solana wallet for reclaimable SOL, understand eligible unused token accounts, or tidy up a wallet. Prefer plain English and an invitation to explore over warnings or protocol jargon. No invented amounts, universal eligibility or unverified features.",
       "Explain arbitrage opportunities as a general market mechanism for external traders. Never describe the ArbStrategy dashboard as an arbitrage scanner or trading tool. Describe it only as a transparent overview of pool activity and system performance.",
       "Vary openings, sentence structure and perspective. Treat examples as style inspiration rather than templates. Technical context is useful when it clarifies a meaningful takeaway, not as a glossary entry or a negative claim for its own sake.",
-      "Do not consider different takeaways repetitive simply because they share ASTY project terminology. Reject actual repeated substantive messages and near-paraphrases without requiring a new project fact every day."
+      "Do not consider different takeaways repetitive simply because they share ASTY project terminology. Reject actual repeated substantive messages and near-paraphrases without requiring a new project fact every day.",
+      "Explicitly connect every redactional post to ArbStrategy, $ASTY, ASTY-Effect or Unlockr in the actual copy; no generic crypto lessons that merely link to our project.",
+      "Use extra length only when it improves understanding or makes the message more human. Do not compress every post into 280 characters or pad to an artificial target."
     ],
     "rejection_examples": [
       {
