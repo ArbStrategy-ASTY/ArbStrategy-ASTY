@@ -335,10 +335,12 @@ def generate(topic, previous):
         context["revision"] = "Previous draft rejected: " + reason + ". Choose a different angle and fix this issue; follow all editorial constraints."
     raise RuntimeError("No suitable distinct draft; skipped.")
 
-def top_pool_candidate(previous):
+def top_pool_candidate(previous, advance=False):
     body = top_pool.get_report(previous)
     if body is None:
         return None
+    if advance:
+        body = top_pool.dated_report(body)
     links = required_links("arbitrage")
     text = with_hashtags(body, "top-pool", previous, links)
     # Recurring factual reports have their own date, winner and material-change check.

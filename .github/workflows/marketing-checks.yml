@@ -5,6 +5,7 @@ on:
     paths:
       - 'marketing-bot/**'
       - '.github/workflows/marketing-checks.yml'
+      - '.github/workflows/marketing-us-schedule.yml'
   workflow_dispatch:
 permissions:
   contents: read

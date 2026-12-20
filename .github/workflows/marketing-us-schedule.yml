@@ -1,9 +1,8 @@
 name: ArbStrategy Marketing US Schedule
 on:
   schedule:
-    # UTC, redundant checks; Python resolves US local time and DST.
-    - cron: '17 11,12,17,18 * * *'
-    - cron: '47 12,13,18,19 * * *'
+    # UTC rolling queue checks; Python resolves both US dates and DST.
+    - cron: '17 */2 * * *'
   workflow_dispatch:
     inputs:
       slot:
@@ -14,12 +13,14 @@ on:
           - morning
           - afternoon
       mode:
-        description: Dry run or publish one real post immediately (requires enabled publishing)
+        description: Select dry-run or an explicitly enabled Buffer write mode
         type: choice
         default: dry-run
         options:
           - dry-run
           - publish-now
+          - fill-queue
+          - catch-up-and-fill
 permissions:
   contents: read
 concurrency:
@@ -29,7 +30,7 @@ jobs:
   marketing:
     if: github.event_name == 'workflow_dispatch' || vars.MARKETING_AUTOPUBLISH == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
@@ -38,7 +39,7 @@ jobs:
         run: |
           python3 marketing-bot/bot.py --self-test
           python3 marketing-bot/scheduled_posts.py --self-test
-      - name: Prepare one US time slot
+      - name: Prefill Buffer or run selected manual action
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -54,6 +55,10 @@ jobs:
             python3 marketing-bot/scheduled_posts.py --slot auto --live
           elif [ "$TEST_MODE" = "publish-now" ]; then
             python3 marketing-bot/scheduled_posts.py --slot "$TEST_SLOT" --publish-now
+          elif [ "$TEST_MODE" = "fill-queue" ]; then
+            python3 marketing-bot/scheduled_posts.py --slot auto --fill-queue
+          elif [ "$TEST_MODE" = "catch-up-and-fill" ]; then
+            python3 marketing-bot/scheduled_posts.py --slot "$TEST_SLOT" --catch-up-and-fill
           else
             python3 marketing-bot/scheduled_posts.py --slot "$TEST_SLOT"
           fi

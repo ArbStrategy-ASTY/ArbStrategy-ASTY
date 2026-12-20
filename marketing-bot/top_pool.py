@@ -14,6 +14,7 @@ MINT = "ASTYqeaoK83Zs1pTFEXZUB6BM8cG8YLTsN852NUkt7ZR"
 ADDRESS = r"[1-9A-HJ-NP-Za-km-z]{32,44}"
 SYMBOL = r"[A-Za-z0-9]{1,16}"
 HEADER = "🟣 Today's Top Pool"
+ADVANCE_HEADER = "🟣 Top Pool Snapshot"
 MIN_FEES = Decimal("1.00")
 
 def registry():
@@ -202,8 +203,14 @@ def render(winner, stamp):
             f"{metric} Explore our dashboard.\n\n"
             f"Snapshot: {stamp:%Y-%m-%d %H:%M} UTC\n\n#SOL #DeFi")
 
+def dated_report(body):
+    """Convert a verified report to past-tense, suitable for pre-scheduling."""
+    return (body.replace(HEADER, ADVANCE_HEADER, 1)
+            .replace("Leading by estimated pool fees over the last 24h.", "Led by estimated pool fees (24h).")
+            .replace("Leading by current USD pool liquidity.", "Led by USD pool liquidity."))
+
 def is_report(text):
-    return isinstance(text, str) and text.startswith(HEADER + "\n\n")
+    return isinstance(text, str) and text.startswith((HEADER + "\n\n", ADVANCE_HEADER + "\n\n"))
 
 def repeated(winner, stamp, previous):
     pair = f"$ASTY / \u0024{winner['symbol']} ({rate_text(winner['rate'])}% pool fee)"
@@ -264,6 +271,10 @@ def self_test():
     post = render(winner, stamp)
     assert "$ASTY / $JUP (1% pool fee)" in post and "Leading by estimated pool fees" in post
     assert "$20.00" not in post
+    advance = dated_report(post)
+    assert is_report(advance) and "Led by estimated pool fees (24h)." in advance
+    assert "Today's Top Pool" not in advance
+    assert repeated(winner, stamp, [advance])
     assert repeated(winner, stamp, [post])
     assert repeated(winner, stamp+dt.timedelta(days=1), [post])
     changed = dict(winner, fees=Decimal("27"))
