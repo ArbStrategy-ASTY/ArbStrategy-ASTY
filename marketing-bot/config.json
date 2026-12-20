@@ -111,8 +111,9 @@
       "Explain arbitrage opportunities as a general market mechanism for external traders. Never describe the ArbStrategy dashboard as an arbitrage scanner or trading tool. Describe it only as a transparent overview of pool activity and system performance.",
       "Vary openings, sentence structure and perspective. Treat examples as style inspiration rather than templates. Technical context is useful when it clarifies a meaningful takeaway, not as a glossary entry or a negative claim for its own sake.",
       "Do not consider different takeaways repetitive simply because they share ASTY project terminology. Reject actual repeated substantive messages and near-paraphrases without requiring a new project fact every day.",
-      "Explicitly connect every redactional post to ArbStrategy, $ASTY, ASTY-Effect or Unlockr in the actual copy; no generic crypto lessons that merely link to our project.",
-      "Use extra length only when it improves understanding or makes the message more human. Do not compress every post into 280 characters or pad to an artificial target."
+      "Explicitly connect every editorial post to ArbStrategy, $ASTY, ASTY-Effect or Unlockr in the actual copy; no generic crypto lessons that merely link to our project.",
+      "Use extra length only when it improves understanding or makes the message more human. Do not compress every post into 280 characters or pad to an artificial target.",
+      "Do not invent hypothetical numerical examples or prices, even with imaginary framing. The approved 1% system fee and 24-hour reporting period are the only numerical facts allowed in AI-written editorial copy; verified live data is handled separately."
     ],
     "rejection_examples": [
       {
@@ -146,6 +147,14 @@
       {
         "bad": "ArbStrategy is a performance-based liquidity system.",
         "why": "A bare product definition sounds like a glossary. Ground the message in a specific design choice and its relevance."
+      },
+      {
+        "bad": "Imagine ASTY trading at two made-up dollar prices. Those successful trades show growing liquidity.",
+        "why": "Invented hypothetical prices can mislead readers; increased trading volume does not automatically increase active liquidity."
+      },
+      {
+        "bad": "Trading activity ensures future pools get all the support they need.",
+        "why": "Actual allocation and future performance are conditional, not guaranteed."
       }
     ]
   }
