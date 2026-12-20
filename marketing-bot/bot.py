@@ -513,6 +513,24 @@ def main():
         assert review_decision({"approved": "true", "code": "ok"}) is not None
         assert review_decision({"approved": True, "code": "unsupported_fact"}) is not None
         assert review_decision({"approved": False, "code": ["bad"]}) is not None
+        # Auto previews must only draw from the evergreen rotation. Explicit
+        # top-pool previews remain available without ever selecting it automatically.
+        from unittest.mock import patch
+        import sys
+        from io import StringIO
+        with patch.object(sys, "argv", ["bot.py", "--topic", "auto", "--mode", "preview"]), \
+             patch.object(sys, "stdout", StringIO()), \
+             patch.dict(os.environ, {"GITHUB_STEP_SUMMARY": ""}), \
+             patch(__name__ + ".secrets.choice", return_value="arbitrage") as choose_topic, \
+             patch(__name__ + ".history", return_value=[]), \
+             patch(__name__ + ".live_signals.get_events", return_value=[]), \
+             patch(__name__ + ".top_pool_candidate") as pool_report, \
+             patch(__name__ + ".generate", return_value="offline test") as generate_post, \
+             patch(__name__ + ".media_library.select", return_value=None):
+            main()
+            choose_topic.assert_called_once_with(CONFIG["topics"])
+            generate_post.assert_called_once_with("arbitrage", [])
+            pool_report.assert_not_called()
         live_signals.self_test()
         top_pool.self_test()
         media_library.self_test()
@@ -520,7 +538,7 @@ def main():
         return
     topic = args.topic
     if topic == "auto":
-        topic = secrets.choice(CONFIG["topics"] + ["top-pool"])
+        topic = secrets.choice(CONFIG["topics"])
     if args.mode == "buffer-draft" and not all(os.environ.get(k) for k in ("BUFFER_API_KEY", "BUFFER_ORGANIZATION_ID", "BUFFER_CHANNEL_ID")):
         raise RuntimeError("All Buffer settings are required for draft mode.")
     previous = history()
@@ -544,10 +562,6 @@ def main():
                 topic, text = event_topic, candidate
                 print(f"Verified dashboard milestone selected: {marker}")
                 break
-    if text is None and topic == "top-pool":
-        text = top_pool_candidate(previous)
-        if text is None:
-            topic = secrets.choice(CONFIG["topics"])
     if text is None:
         try:
             text = generate(topic, previous)

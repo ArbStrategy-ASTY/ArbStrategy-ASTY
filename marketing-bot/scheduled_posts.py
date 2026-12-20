@@ -85,7 +85,7 @@ def allowed(posts, due):
 def daily_topics(now):
     # A stable random draw without replacement for the two slots on each US date.
     # Both independent runs obtain the same ordering, avoiding duplicate planned topics.
-    topics = list(bot.CONFIG["topics"]) + ["top-pool"]
+    topics = list(bot.CONFIG["topics"])
     rng = random.Random("ArbStrategy-topic-v2:" + now.astimezone(NY).date().isoformat())
     rng.shuffle(topics)
     return topics
@@ -102,12 +102,6 @@ def choose(now, slot, previous, due=None):
         if bot.branded(text) and bot.valid(text, previous, links):
             print(f"Dashboard milestone selected: {marker}")
             return event_topic, text
-    if topic == "top-pool":
-        report = bot.top_pool_candidate(previous, advance=advance)
-        if report is not None:
-            return topic, report
-        # The other slot's planned subject is avoided when choosing a fallback.
-        topic = topics[2]
     try:
         return topic, bot.generate(topic, previous)
     except RuntimeError as err:
@@ -116,7 +110,7 @@ def choose(now, slot, previous, due=None):
         # A reviewed batch can fail on any topic. Try one other evergreen
         # topic, avoiding the other slot's planned topic and keeping every
         # formatting, duplication and editorial check intact.
-        fallback = next((t for t in topics if t not in (topic, other_topic, "top-pool")), None)
+        fallback = next((t for t in topics if t not in (topic, other_topic)), None)
         if fallback is None:
             raise
         print("No suitable post for", topic, "- trying alternate topic:", fallback)
@@ -183,11 +177,13 @@ def self_test():
     assert not allowed([{"status": "sent", "sentAt": time_for(winter, "morning").isoformat()},
                         {"status": "sent", "sentAt": time_for(winter, "morning").replace(hour=11).isoformat()}], due)[0]
     assert daily_topics(winter) == daily_topics(winter.replace(hour=19))
-    assert set(daily_topics(winter)) == set(bot.CONFIG["topics"]) | {"top-pool"}
-    assert daily_topics(winter)[0] != daily_topics(winter)[1]
+    expected_topics = {"arbstrategy", "asty", "arbitrage", "unlockr"}
+    assert set(bot.CONFIG["topics"]) == expected_topics
     samples = [daily_topics(winter + dt.timedelta(days=i)) for i in range(365)]
+    assert all(len(order) == 4 and set(order) == expected_topics and order[0] != order[1] for order in samples)
     for i in (0, 1):
-        assert 40 < sum(order[i] == "top-pool" for order in samples) < 110
+        for topic in expected_topics:
+            assert 60 < sum(order[i] == topic for order in samples) < 130
     from unittest.mock import patch
     with patch(__name__ + ".api", return_value={"createPost": {"post": {"id": "test-id", "status": "sending"}}}) as mock_api:
         assert publish_now("Offline test only", "test-channel")["status"] == "sending"
@@ -220,17 +216,25 @@ def self_test():
         assert {parse_time(p["dueAt"]).date() for p in known} == {due.date(), due.date() + dt.timedelta(days=1)}
         assert len(fill_queue(winter, "org", "channel", known)) == 3
         assert len(accepted) == 3
-    with patch(__name__ + ".daily_topics", return_value=["top-pool", "asty", "unlockr", "arbitrage", "arbstrategy"]), \
+    with patch(__name__ + ".daily_topics", return_value=["arbitrage", "asty", "unlockr", "arbstrategy"]), \
          patch("live_signals.get_events") as milestones, \
-         patch("bot.top_pool_candidate", return_value="verified snapshot") as report:
-        assert choose(winter, "morning", [], time_for(winter, "morning", 1)) == ("top-pool", "verified snapshot")
-        report.assert_called_once_with([], advance=True)
+         patch("bot.top_pool_candidate") as report, \
+         patch("bot.generate", return_value="evergreen post") as generate:
+        assert choose(winter, "morning", [], time_for(winter, "morning", 1)) == ("arbitrage", "evergreen post")
         milestones.assert_not_called()
-    with patch(__name__ + ".daily_topics", return_value=["asty", "arbitrage", "unlockr", "top-pool", "arbstrategy"]), \
+        report.assert_not_called()
+        generate.assert_called_once_with("arbitrage", [])
+    with patch("live_signals.get_events", return_value=[("asty", "🟣 Verified milestone", "test-marker")]), \
+         patch("bot.with_hashtags", return_value="verified milestone"), \
+         patch("bot.branded", return_value=True), patch("bot.valid", return_value=True), \
+         patch("bot.generate") as generate:
+        assert choose(winter, "morning", [], time_for(winter, "morning")) == ("asty", "verified milestone")
+        generate.assert_not_called()
+    with patch(__name__ + ".daily_topics", return_value=["asty", "arbitrage", "unlockr", "arbstrategy"]), \
          patch("bot.generate", side_effect=[RuntimeError("No suitable distinct draft; skipped."), "new draft"]) as generate:
         assert choose(winter, "morning", [], time_for(winter, "morning", 1)) == ("unlockr", "new draft")
         assert [call.args[0] for call in generate.call_args_list] == ["asty", "unlockr"]
-    with patch(__name__ + ".daily_topics", return_value=["asty", "arbitrage", "unlockr", "top-pool", "arbstrategy"]), \
+    with patch(__name__ + ".daily_topics", return_value=["asty", "arbitrage", "unlockr", "arbstrategy"]), \
          patch("bot.generate", side_effect=RuntimeError("Service unavailable")) as generate:
         try:
             choose(winter, "morning", [], time_for(winter, "morning", 1))
