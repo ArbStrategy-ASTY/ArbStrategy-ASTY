@@ -159,6 +159,31 @@ def clean_brand_text(value):
                     and ch not in ("\ufe0e", "\ufe0f", "\u20e3"))
     return " ".join(value.replace("\u2014", "-").replace("\u2013", "-").split())
 
+def readable_paragraphs(paragraphs):
+    # Reflow long paragraphs only at existing sentence boundaries, preserving
+    # every word and punctuation mark. Never truncate a claim to fit.
+    if all(x_weight(p) <= 285 for p in paragraphs):
+        return paragraphs
+    result = []
+    for paragraph in paragraphs:
+        if x_weight(paragraph) <= 285:
+            result.append(paragraph)
+            continue
+        sentences = re.split(r"(?<=[.!?])\s+(?=[A-Z$])", paragraph)
+        current = ""
+        for sentence in sentences:
+            if x_weight(sentence) > 285:
+                return paragraphs
+            next_part = (current + " " + sentence).strip()
+            if current and x_weight(next_part) > 285:
+                result.append(current)
+                current = sentence
+            else:
+                current = next_part
+        if current:
+            result.append(current)
+    return result if len(result) <= 3 else paragraphs
+
 def format_editorial(draft):
     if not isinstance(draft, dict):
         raise ValueError("Expected editorial object")
@@ -172,7 +197,7 @@ def format_editorial(draft):
         paragraphs = [clean_brand_text(part) for part in re.split(r"\n[ \t]*\n+", post)]
         if not 1 <= len(paragraphs) <= 3 or not all(paragraphs):
             raise ValueError("Expected one to three nonempty paragraphs")
-        return "🟣 " + "\n\n".join(paragraphs)
+        return "🟣 " + "\n\n".join(readable_paragraphs(paragraphs))
     # Accept legacy hook/body responses during the transition; all final
     # formatting, duplicate and factual checks still apply.
     hook, body = (draft.get(key) for key in ("hook", "body"))
@@ -375,13 +400,21 @@ def generate(topic, previous):
     rng.shuffle(angles)
     for attempt in range(5):
         context["format"] = formats[attempt]
-        context["character_budget"] = {"post_max": budget, "usual_post_copy": "aim for 100-280 characters in the message itself; use extra length only for a meaningful detail, with each paragraph under 300 characters", "hashtags_max": 0}
+        # The model previously ignored advisory budgets. Put explicit limits
+        # in the system instruction; later retries request compact copy rather
+        # than repeatedly generating overlong drafts. The hard 700 stays.
+        attempt_budget = budget if attempt < 2 else min(budget, 260)
+        context["character_budget"] = {"post_max": attempt_budget, "usual_post_copy": "aim for 100-280 characters; use extra length only for meaningful detail, with each paragraph under 250 characters", "hashtags_max": 0}
         context["focus"] = angles[attempt % len(angles)]
-        if attempt >= 2:
-            context["length_hint"] = f"One distinct idea, up to {budget} characters. Don't pad or shorten unnaturally. No links or hashtags."
+        length_rule = (
+            f" HARD OUTPUT REQUIREMENT: The post string must contain at most {attempt_budget} characters including whitespace. "
+            "Use at most three paragraphs, each at most 250 characters, separated with two newline characters. "
+            "Do not repeat or expand the central idea. Do not output an explanation of the writing process. "
+            + ("For this retry, write just two short sentences, not a long explanation." if attempt >= 2 else "")
+        )
         data = request(endpoint,
             os.environ.get("CLOUDFLARE_API_TOKEN"), {"model":CONFIG["model"],
-            "messages":[{"role":"system","content":system},{"role":"user","content":json.dumps(context)}],
+            "messages":[{"role":"system","content":system+length_rule},{"role":"user","content":json.dumps(context)}],
             "response_format":{"type":"json_object"}, "reasoning_effort":"low",
             "max_tokens":1200})
         try:
@@ -475,6 +508,11 @@ def main():
         assert branded(styled)
         # New format accepts natural inline prose or two paragraphs; the
         # footer and hashtags are still appended and validated independently.
+        sentence = "The market moves and we assess where our liquidity can be used effectively. "
+        dense = (sentence * 5).strip()
+        formatted = format_editorial({"post": dense})
+        assert formatted.removeprefix("🟣 ").replace("\n\n", " ") == dense
+        assert editorial_readability(formatted, "arbitrage") is None
         assert format_editorial({"post": "🟣 Markets move. We watch where activity happens."}) == "🟣 Markets move. We watch where activity happens."
         assert format_editorial({"post": "Your wallet might be holding recoverable SOL.\n\nUnlockr helps you find eligible accounts."}).count("\n\n") == 1
         for bad in ({"post": ""}, {"post": "A #tag"}, {"post": "A\n\nB\n\nC\n\nD"}, {"post": "Hi", "hashtags": ["#SOL"]}):
