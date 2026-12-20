@@ -1,0 +1,106 @@
+name: One-time Marketing Live Test
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: Publish one real X post with an approved image
+        type: boolean
+        default: false
+        required: true
+permissions:
+  contents: read
+concurrency:
+  group: marketing-preview
+  cancel-in-progress: false
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 80
+      - name: Validate bot before live test
+        run: |
+          python3 marketing-bot/bot.py --self-test
+          python3 marketing-bot/scheduled_posts.py --self-test
+      - name: One-time immediate live post with required image
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
+          BUFFER_ORGANIZATION_ID: ${{ vars.BUFFER_ORGANIZATION_ID }}
+          BUFFER_CHANNEL_ID: ${{ vars.BUFFER_CHANNEL_ID }}
+          MARKETING_AUTOPUBLISH: ${{ vars.MARKETING_AUTOPUBLISH }}
+          MARKETING_MEDIA_ENABLED: ${{ vars.MARKETING_MEDIA_ENABLED }}
+          CONFIRM_TEST: ${{ inputs.confirm }}
+        run: |
+          python3 - <<'PY'
+          import os, sys, time
+          sys.path.insert(0, "marketing-bot")
+          import bot
+          import scheduled_posts as schedule
+          import media_library
+          
+          if not (os.environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch"
+                  and os.environ.get("GITHUB_REF") == "refs/heads/main"
+                  and os.environ.get("GITHUB_RUN_ATTEMPT") == "1"
+                  and os.environ.get("CONFIRM_TEST") == "true"
+                  and os.environ.get("MARKETING_AUTOPUBLISH") == "true"
+                  and os.environ.get("MARKETING_MEDIA_ENABLED") == "true"):
+              raise RuntimeError("One-time confirmed manual live test with media required.")
+          org, channel = schedule.settings()
+          if not schedule.check_channel(org, channel):
+              raise RuntimeError("Channel is not ready.")
+          posts = schedule.read_posts(org, channel)
+          if sum(p["status"] in ("scheduled", "sending") for p in posts) >= 8:
+              raise RuntimeError("Queue safety limit.")
+          previous = list(dict.fromkeys(bot.history() + [p["text"] for p in posts if p.get("text")]))
+          topic = "arbitrage"
+          try:
+              text = bot.generate(topic, previous)
+          except RuntimeError as err:
+              if str(err) != "No suitable distinct draft; skipped.":
+                  raise
+              topic = "asty"
+              print("Arbitrage editorial review exhausted; trying ASTY instead.")
+              text = bot.generate(topic, previous)
+          image = media_library.select(topic)
+          if image is None:
+              raise RuntimeError("No approved image, no live publication.")
+          print("Topic:", topic)
+          print(text)
+          print("Selected image:", image["filename"])
+          assets, asset_id = media_library.attachment(image, org, os.environ["BUFFER_API_KEY"])
+          if not asset_id:
+              raise RuntimeError("Image attachment required.")
+          if not schedule.check_channel(org, channel):
+              raise RuntimeError("Channel changed; no publication.")
+          fresh = schedule.read_posts(org, channel)
+          if sum(p["status"] in ("scheduled", "sending") for p in fresh) >= 8:
+              raise RuntimeError("Queue safety limit.")
+          if not bot.valid(text, [p["text"] for p in fresh if p.get("text")], bot.required_links(topic)):
+              raise RuntimeError("Post no longer distinct; no publication.")
+          # One authorized exception to slot/daily cadence limits only. Single mutation.
+          post = schedule.publish_now(text, channel, assets, asset_id)
+          status = post["status"]
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
+              f.write("## One-time live test accepted by Buffer\n\n" + text + "\n\nImage: " + image["filename"] + "\n\n")
+              f.write("Buffer post ID: " + post["id"] + "\n\n")
+          for _ in range(10):
+              if status in ("sent", "error"):
+                  break
+              time.sleep(5)
+              try:
+                  matching = next((p for p in schedule.read_posts(org, channel) if p["id"] == post["id"]), None)
+                  if matching:
+                      status = matching["status"]
+              except Exception as err:
+                  print("Read-only verification unavailable:", type(err).__name__)
+                  break
+          print("Final Buffer post status:", status)
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
+              f.write("Final Buffer status: " + status + "\n")
+          if status == "error":
+              raise RuntimeError("Buffer reported delivery error; do not retry automatically.")
+          PY
