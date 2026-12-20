@@ -27,65 +27,68 @@
   "editorial": {
     "arbstrategy": {
       "angles": [
-        "Explain how volatility creates opportunities for arbitrage.",
-        "Explain why activity rather than hype is central to the design.",
-        "Connect fees, burns, liquidity and reserves without promising returns.",
-        "Explain the difference between a structural system and a price prediction.",
-        "Explain why selected token pairs matter.",
-        "Explain how pools are selected based on measured activity and liquidity.",
-        "Explain why market volatility is an opportunity, not guaranteed income."
+        "Show how real activity in liquidity pools is the starting point for the ASTY-Effect.",
+        "Explain in a relatable way why different token pairs create more venues for possible external arbitrage.",
+        "Make the reader understand why performance, not hype, guides our future pool allocation.",
+        "Explain how parts of the transaction fee support burns, future liquidity expansion and strategic reserves.",
+        "Share a concrete reason for readers to explore our public dashboard: see where activity takes place.",
+        "Explain how market moves can create opportunities for external traders, without implying guaranteed activity or revenue.",
+        "Explain why a selectively built liquidity system is different from chasing the loudest token."
       ],
       "examples": [
-        "Markets move. ArbStrategy puts that movement to work.\n\nThe ASTY-Effect connects trading activity with the system behind $ASTY.",
-        "Volatility is not just noise. Price differences can create opportunities for arbitrage."
+        "Markets move every day. We're building a system around the trading activity those moves can create, not trying to predict the next price move.",
+        "Not every pool deserves the same share of future growth capital. We look at liquidity, volume and activity before deciding where to allocate it.",
+        "Want to see what the system is actually doing? Our dashboard lets you explore pool activity, liquidity and estimated pool fees.",
+        "One ecosystem, different token pairs. Each $ASTY pool adds another venue where external traders may find price differences worth exploring."
       ]
     },
     "asty": {
       "angles": [
-        "Explain the fixed 1% fee on ASTY transactions.",
-        "Explain what a token burn changes and what it does not.",
-        "Explain the role of liquidity growth.",
-        "Explain the role of strategic reserves.",
-        "Explain the relationship between trading activity and ASTY-Effect.",
-        "Distinguish accumulated LP reserve from active pool liquidity.",
-        "Explain why a burn changes supply rather than guaranteeing a price outcome.",
-        "Explain why the treasury holds assets outside ASTY."
+        "Show what the 1% transaction fee is designed to support, not just that it exists.",
+        "Explain how a smaller total supply changes the share represented by an unchanged balance, without price predictions.",
+        "Explain the value of setting aside capital for future liquidity pool expansion.",
+        "Show why the system builds reserves outside ASTY as a separate part of its design.",
+        "Connect eligible transaction activity to the ASTY-Effect using ordinary language.",
+        "Explain the difference between planning future liquidity and already active liquidity in a way that helps readers understand the dashboard.",
+        "Describe how burns permanently reduce supply, without promising holder rewards or financial gains."
       ],
       "examples": [
-        "What happens when $ASTY moves?\n\nA fixed 1% fee funds burns, future liquidity expansion and strategic reserves.",
-        "Burns change total supply, not the number of tokens in your wallet.\n\nA fixed balance represents a larger share when supply falls.",
-        "Built for activity, not just attention.\n\nThe ASTY-Effect links eligible transactions to burns, growth capital and strategic reserves.",
-        "A system that grows its liquidity reserve through activity.\n\nPart of the $ASTY fee builds capital for future pool expansion."
+        "$ASTY is designed to do more than change hands.\n\nPart of its 1% transaction fee funds token burns, while another portion builds capital for future liquidity expansion.",
+        "Your token balance doesn't shrink when $ASTY is burned. What changes is the total supply and the fraction your unchanged balance represents.",
+        "We're not measuring liquidity growth by reserves alone. Part of the $ASTY fee builds capital for future pool expansion, not instant liquidity.",
+        "A closer look at the ASTY-Effect: eligible $ASTY transactions help fund burns, future liquidity growth and strategic reserves."
       ]
     },
     "arbitrage": {
       "angles": [
-        "Explain price differences across pools in plain language.",
-        "Explain why liquidity matters for trades.",
-        "Explain performance-based liquidity allocation without claiming current returns.",
-        "Invite readers to explore pool liquidity, 24-hour volume and estimated fees on the live dashboard for transparency, not trading signals.",
-        "Explain why fees depend on activity.",
-        "Distinguish external arbitrage bots from ArbStrategy itself.",
-        "Distinguish the ASTY system fee from pool trading fees."
+        "Open with a relatable example of one token trading at different prices in different pools.",
+        "Connect external arbitrage activity on ASTY pairs to eligible transactions and the ASTY-Effect.",
+        "Explain in everyday language why liquidity matters when a trade is executed.",
+        "Connect the role of fees or costs to why external arbitrage traders don't act on every small price difference.",
+        "Show what public pool performance data tells us about how the system is used; not a trade signal.",
+        "Explain why measured activity and liquidity guide future allocations."
       ],
       "examples": [
-        "Same token. Different prices.\n\nExternal arbitrage traders can act on price differences across pools, while eligible $ASTY trades support the ASTY-Effect.",
-        "Explore the system behind $ASTY.\n\nOur live dashboard makes pool activity, liquidity and estimated fees visible."
+        "Same token, two prices. That's where arbitrage starts. External traders may act when a price gap is large enough to make trading worthwhile.",
+        "Price differences can bring activity to $ASTY pools. When external traders make eligible $ASTY transactions, the ASTY-Effect comes into play.",
+        "A price gap isn't always an opportunity. External arbitrage traders have to consider trading fees and costs before a trade makes sense.",
+        "Curious which pools see activity? Our live dashboard shows liquidity, volume and estimated fees so you can follow the system for yourself."
       ]
     },
     "unlockr": {
       "angles": [
-        "Check your wallet for SOL tied up in eligible unused token accounts.",
-        "Explain how reclaiming eligible rent can return existing SOL to a wallet.",
-        "Explain why cleaning up unused token accounts can make a wallet easier to manage.",
-        "Explain the benefit of finding eligible accounts before choosing what to close.",
-        "Highlight wallet owner control while focusing on the practical benefit.",
-        "Explain the difference between reclaiming existing SOL and earning a reward."
+        "Invite readers to check if older or unused token accounts have eligible reclaimable SOL.",
+        "Show the practical benefit of locating eligible unused accounts, without promising a recovery.",
+        "Help a wallet owner understand that reclaimed SOL is their existing deposit, not a reward.",
+        "Describe wallet cleanup as something the wallet owner chooses and reviews.",
+        "Start with a reader situation: many tokens come and go, and eligible unused accounts can remain.",
+        "Explain in plain language why a wallet may have recoverable SOL even if token accounts look unused."
       ],
       "examples": [
-        "Put unused token accounts to better use.\n\nUnlockr helps you find eligible accounts with reclaimable SOL.",
-        "When did you last check your Solana wallet?\n\nDiscover eligible unused accounts and reclaim their rent deposits with Unlockr.",
-        "A cleaner wallet can start with one check.\n\nUnlockr helps you identify token accounts eligible for SOL recovery."
+        "Your wallet might be holding more SOL than you think.\n\nUnlockr helps you find unused token accounts with reclaimable SOL. You decide what to close.",
+        "Traded a few tokens and moved on? It's worth checking your wallet for eligible unused token accounts that may still have reclaimable SOL.",
+        "It's your wallet and your decision. Unlockr helps you find eligible accounts, then you can review what you want to close.",
+        "Recovering SOL isn't about earning a new reward. Eligible unused token accounts can hold deposits that already belong to you."
       ]
     }
   },
@@ -96,16 +99,18 @@
       "https://unlockr.arbstrategy.net (official utility link)"
     ],
     "principles": [
-      "Explain one concrete mechanism or useful reader question per post. Avoid vague slogans or patronizing language.",
+      "Make one concrete reader-first point: explain why a true project fact matters, what it helps readers understand, or which practical feature they can explore. A dry technical definition or distinction alone is not enough.",
       "Differentiate actual events from possible effects. Never present intended effects as achieved results.",
       "Avoid implying the system prevents losses, stabilizes the price, creates passive income, or ensures returns.",
       "Never present historical examples as live facts. For current figures use only the deterministic milestone pipeline.",
       "Do not discuss unreleased features, other tokens, partnerships or ASTY Tools.",
-      "Natural US English; short memorable hook and one supporting paragraph; no invented testimonials, hype or calls to buy.",
+      "Natural US English like a project team member speaking to people; contractions, occasional first/second person, variable sentence rhythm, one or two compact paragraphs. No mandatory title, invented testimonials, hype or calls to buy.",
       "No generic risk disclaimer required in every educational post; instead make the actual claims accurate and appropriately conditional.",
       "Positive, grounded project voice: show the appeal of a transparent fee mechanism, supply reduction and performance-based liquidity allocation without claiming these make ASTY a good investment or guarantee gains. Let readers form their own conclusions.",
       "For Unlockr, lead with a clear practical benefit: check a Solana wallet for reclaimable SOL, understand eligible unused token accounts, or tidy up a wallet. Prefer plain English and an invitation to explore over warnings or protocol jargon. No invented amounts, universal eligibility or unverified features.",
-      "Explain arbitrage opportunities as a general market mechanism for external traders. Never describe the ArbStrategy dashboard as an arbitrage scanner or trading tool. Describe it only as a transparent overview of pool activity and system performance."
+      "Explain arbitrage opportunities as a general market mechanism for external traders. Never describe the ArbStrategy dashboard as an arbitrage scanner or trading tool. Describe it only as a transparent overview of pool activity and system performance.",
+      "Vary openings, sentence structure and perspective. Treat examples as style inspiration rather than templates. Technical context is useful when it clarifies a meaningful takeaway, not as a glossary entry or a negative claim for its own sake.",
+      "Do not consider different takeaways repetitive simply because they share ASTY project terminology. Reject actual repeated substantive messages and near-paraphrases without requiring a new project fact every day."
     ],
     "rejection_examples": [
       {
@@ -131,6 +136,14 @@
       {
         "bad": "Our live dashboard displays price gaps and fees, letting you identify arbitrage chances yourself.",
         "why": "The dashboard monitors system and pool performance, including liquidity, 24-hour volume and estimated fees. It does not show cross-pool price gaps or actionable arbitrage opportunities."
+      },
+      {
+        "bad": "The 1% fee isn't a trading fee. It's a flat ASTY system charge, separate from any pool's trading fees.",
+        "why": "Accurate distinction, but flat technical copy with no reader takeaway; explain what part of the fee is designed to support or why the distinction is relevant."
+      },
+      {
+        "bad": "ArbStrategy is a performance-based liquidity system.",
+        "why": "A bare product definition sounds like a glossary. Ground the message in a specific design choice and its relevance."
       }
     ]
   }
