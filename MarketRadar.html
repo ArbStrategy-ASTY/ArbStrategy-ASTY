@@ -471,6 +471,20 @@ h1{
   .btn{width:100%}
 }
 .chartLinks{display:flex;flex-wrap:wrap;gap:7px;margin-top:16px}.chartLinks .pill{font-size:12px;padding:8px 10px}.score>div:last-child{min-width:0;overflow-wrap:anywhere}.metric{min-width:0}.metric b{overflow-wrap:anywhere}
+
+/* Keep existing cards still during scans and history requests. */
+.card{animation:none}
+.historyActivity{margin-top:13px;min-width:0}
+.historyActivity[hidden],.historyNote[hidden]{display:none}
+.historyProgress{padding:12px;border:1px solid var(--line);border-radius:14px;background:rgba(168,85,247,.055)}
+.historyProgressHead{font-size:12px;font-weight:800;color:#e6d5ff;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.historyProgressHead span:last-child{font-weight:500;color:var(--muted)}
+.historyTrack{height:7px;position:relative;overflow:hidden;border-radius:999px;background:rgba(192,132,252,.14);margin:10px 0}
+.historyTrack::before{content:"";position:absolute;inset:0 auto 0 0;width:38%;border-radius:999px;background:linear-gradient(90deg,#7c3aed,#c084fc,#22d3ee);animation:historySweep 1.8s linear infinite;will-change:transform}
+@keyframes historySweep{from{transform:translateX(-105%)}to{transform:translateX(265%)}}
+.historyNote{font-size:12px;line-height:1.5;color:var(--muted);overflow-wrap:anywhere;min-height:18px}
+.historyActivity:not(.historyProgress) .historyNote{color:#d9c8f5}
+@media(prefers-reduced-motion:reduce){.historyTrack::before{animation:none;width:100%;opacity:.6}}
 </style>
 </head>
 
@@ -664,7 +678,7 @@ function getJson(url,notify=()=>{}){
         if(!wait)break;notify('API cooldown · '+Math.ceil(wait/1000)+'s');await sleep(Math.min(wait,1000));
       }
       calls.push(Date.now());
-      try{return await requestJson(url,true);}
+      try{notify(i===0?'Requesting data from GeckoTerminal…':'Retrying GeckoTerminal…');return await requestJson(url,true);}
       catch(e){if(e.status===429)blockedUntil=Date.now()+e.retryMs;if(i===1||(e.status&&e.status!==429&&e.status<500))throw e;if(e.status!==429){notify('Retrying data source…');await sleep(1500);}}
     }
   });
@@ -762,7 +776,7 @@ async function fetchPools(onUpdate){
 
 async function fetchPoolOHLCV(address,side='base',notify=()=>{}){
   const today=Math.floor(Date.now()/1000/DAY)*DAY,key='ohlcv:'+address+':'+side+':'+today;
-  const cached=readCache(key,6*3600000);if(cached)return cached;
+  const cached=readCache(key,6*3600000);if(cached){notify('Loading saved daily candles…');return cached;}
   const j=await getJson(API+'/networks/solana/pools/'+encodeURIComponent(address)+'/ohlcv/day?aggregate=1&limit=90&currency=usd&token='+side+'&include_empty_intervals=true&before_timestamp='+(today-1),notify);
   const list=j?.data?.attributes?.ohlcv_list;if(!Array.isArray(list))throw Error('Invalid historical response');
   if(analyzeCandles(list)?.candles===90)writeCache(key,list);return list;
@@ -770,16 +784,18 @@ async function fetchPoolOHLCV(address,side='base',notify=()=>{}){
 
 async function historicalFor(item,notify){
   const base=mint(item.p),primary=item.a.address;let best=null,errors=[];
-  async function attempt(address,side){
-    try{const h=analyzeCandles(await fetchPoolOHLCV(address,side,notify));if(h&&(!best||h.candles>best.candles))best={...h,poolAddress:address,side};}catch(e){errors.push(e.message||'Network error');}
+  async function attempt(address,side,stage='Selected pool'){
+    try{const h=analyzeCandles(await fetchPoolOHLCV(address,side,t=>notify(stage+' · '+t)));if(h&&(!best||h.candles>best.candles))best={...h,poolAddress:address,side};}catch(e){errors.push(e.message||'Network error');}
   }
+  notify('Checking the selected pool…');
   await attempt(primary,'base');if(best?.candles===90)return best;
   if(validAddress(base)){
+    notify('Searching other markets for this token…');
     let alt=[...markets.values()];
     try{const j=await requestJson(DEX+'/token-pairs/v1/solana/'+base);if(Array.isArray(j))alt.push(...j.map(fromDex).filter(Boolean));}catch(e){errors.push(e.message);}
     const seen=new Set([primary]);
     alt=alt.filter(p=>{const a=attrs(p);if(seen.has(a.address)||!validAddress(a.address)||(mint(p)!==base&&mint(p,'quote')!==base)||daysAgo(a.pool_created_at)<89)return false;seen.add(a.address);return true;}).sort((a,b)=>num(attrs(b).reserve_in_usd)-num(attrs(a).reserve_in_usd));
-    for(const p of alt.slice(0,2)){notify('Checking another market for the same token…');await attempt(attrs(p).address,mint(p)===base?'base':'quote');if(best?.candles===90)break;}
+    for(const [i,p] of alt.slice(0,2).entries()){const stage='Alternative market '+(i+1)+'/'+Math.min(alt.length,2);notify(stage+' · preparing request…');await attempt(attrs(p).address,mint(p)===base?'base':'quote',stage);if(best?.candles===90)break;}
   }
   if(best)return best;if(errors.length)throw Error(errors.at(-1));return null;
 }
@@ -913,35 +929,52 @@ function formatStructure(v){
 
 function chartLinks(x){
   const addr=encodeURIComponent(x.a.address),base=mint(x.p);
-  const links=[['CoinGecko / GeckoTerminal','https://www.geckoterminal.com/solana/pools/'+addr],['DEX Screener','https://dexscreener.com/solana/'+addr],['DEXTools','https://www.dextools.io/app/en/solana/pair-explorer/'+addr]];
+  const links=[['GeckoTerminal','https://www.geckoterminal.com/solana/pools/'+addr],['DEX Screener','https://dexscreener.com/solana/'+addr],['DEXTools','https://www.dextools.io/app/en/solana/pair-explorer/'+addr]];
   if(validAddress(base))links.push(['Birdeye','https://birdeye.so/solana/token/'+encodeURIComponent(base)]);
   return links.map(([label,url])=>`<a class="pill" href="${url}" target="_blank" rel="noopener noreferrer">${label} 🟣</a>`).join('');
 }
 
 function render(){
-  const grid=$('grid');grid.innerHTML='';$('empty').style.display=!results.length&&!scanning?'block':'none';results.sort((a,b)=>b.score-a.score);
+  const grid=$('grid');$('empty').style.display=!results.length&&!scanning?'block':'none';results.sort((a,b)=>b.score-a.score);
+  const cards=new Map(Array.from(grid.children).map(card=>[card.dataset.pool,card]));
+  const wanted=new Set(results.map(x=>x.a.address));
+  for(const [address,card] of cards)if(!wanted.has(address)){card.remove();cards.delete(address);}
   results.forEach((x,i)=>{
     const a=x.a,h=x.history,state=x.historyStatus,ready=state==='ready',[label,cls]=risk(x.score,ready);
     const tags={ready:['History Ready','green'],partial:['Partial History','yellow'],loading:['Analyzing','blue'],missing:['Insufficient History','yellow'],error:['Retry Available','red'],idle:['Live Score','blue']};
-    const [hl,hc]=tags[state]||tags.idle,card=document.createElement('article');card.className='card';
+    const [hl,hc]=tags[state]||tags.idle;
+    const card=cards.get(a.address)||document.createElement('article');card.className='card';card.dataset.pool=a.address;
     const metric=(label,value)=>`<div class="metric"><b>${escapeHtml(value)}</b><span>${escapeHtml(label)}</span></div>`;
     const v=state==='loading'?'Analyzing…':state==='error'?'Request failed':state==='missing'?'Unavailable':'Not analyzed';
-    card.innerHTML=`
-      <div class="rank">#${i+1}</div><div class="sym">${escapeHtml(symbolFromName(tokenName(x.p)))}</div><div class="name">${escapeHtml(tokenName(x.p))}</div>
+    const markup=`
+      <div class="rank"></div><div class="sym">${escapeHtml(symbolFromName(tokenName(x.p)))}</div><div class="name">${escapeHtml(tokenName(x.p))}</div>
       <div class="score"><div class="circle" style="--s:${x.score}"><span>${x.score}</span></div><div><span class="tag ${cls}">${label}</span><span class="tag ${hc}">${hl}</span><div class="why">${escapeHtml(reason(x))}</div></div></div>
       <div class="metrics">${metric('Pool age',daysAgo(a.pool_created_at)+' days')}${metric('Liquidity',money(a.reserve_in_usd))}${metric('24h volume',money(a.volume_usd?.h24))}${metric('24h TXNS',tx24(a))}${metric('24h price',pct(a.price_change_percentage?.h24))}${metric('Avg 30d volatility',h?formatVol(h.vol30):v)}${metric(h?'Avg '+h.candles+'d volatility':'Avg 90d volatility',h?formatVol(h.vol90):v)}${metric(h?h.candles+'d structure':'90d structure',h?formatStructure(h.structure90):v)}</div>
       <div class="why">Market data: ${escapeHtml(x.p.source||'GeckoTerminal')}${h?' · History: GeckoTerminal'+(h.poolAddress!==a.address?' (alternate market)':''):''}</div>
-      ${x.note?`<div class="why" role="status">${escapeHtml(x.note)}</div>`:''}
+      ${state==='loading'?'<div class="historyActivity historyProgress" aria-busy="true"><div class="historyProgressHead"><span>90d History Analysis</span><span>In progress</span></div><div class="historyTrack" role="progressbar" aria-label="Historical data analysis"></div><div class="historyNote"></div></div>':'<div class="historyActivity" hidden><div class="historyNote"></div></div>'}
       ${!ready?'<button type="button" class="btn small historyAction" '+(state==='loading'?'disabled':'')+'>'+(state==='loading'?'Analyzing history…':state==='idle'?'Analyze 90d History 🟣':'Retry 90d History 🟣')+'</button>':''}
       <div class="chartLinks">${chartLinks(x)}</div>`;
-    card.querySelector('.historyAction')?.addEventListener('click',()=>analyzeOne(a.address));grid.appendChild(card);
+    if(card._radarMarkup!==markup){card.innerHTML=markup;card._radarMarkup=markup;card.querySelector('.historyAction')?.addEventListener('click',()=>analyzeOne(a.address));}
+    const rank=card.querySelector('.rank');if(rank.textContent!=='#'+(i+1))rank.textContent='#'+(i+1);
+    updateHistoryNote(x,card);
+    if(grid.children[i]!==card)grid.insertBefore(card,grid.children[i]||null);
   });
+}
+
+function updateHistoryNote(item,card){
+  const node=card||Array.from($('grid').children).find(c=>c.dataset.pool===item.a.address);
+  if(!node)return;
+  const activity=node.querySelector('.historyActivity'),note=node.querySelector('.historyNote');
+  if(!activity||!note)return;
+  const value=item.note||'';
+  if(note.textContent!==value)note.textContent=value;
+  activity.hidden=item.historyStatus!=='loading'&&!value;
 }
 
 async function analyzeOne(address){
   const item=results.find(x=>x.a.address===address);if(!item||item.historyStatus==='loading'||item.historyStatus==='ready')return;
-  item.historyStatus='loading';item.note='Request queued';render();
-  const notify=t=>{if(item.note!==t){item.note=t;render();}};
+  item.historyStatus='loading';item.note='Waiting for the next available API request…';render();
+  const notify=t=>{if(item.note!==t){item.note=t;updateHistoryNote(item);}};
   try{const h=await historicalFor(item,notify);item.history=h;item.historyStatus=h?(h.candles===90?'ready':'partial'):'missing';item.score=h?.candles===90?finalScore(item.a,h):liveScore(item.a);item.note=h?(h.poolAddress===item.a.address?'History from this pool.':'History from another market for the same token.'):'Fewer than 30 consecutive daily candles.';}
   catch(e){item.historyStatus=item.history?'partial':'error';item.note='History unavailable: '+(e.message||'Network error')+'. Retry available.';}
   finally{render();}
