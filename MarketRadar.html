@@ -313,16 +313,41 @@ h1{
   font-weight:900;
 }
 
+.tokenHeading{
+  display:flex;
+  align-items:center;
+  gap:9px;
+  margin-right:70px;
+  min-height:36px;
+}
 .sym{
   font-size:25px;
   font-weight:950;
-  margin-right:70px;
+  min-width:0;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
 }
+.tokenIcon{
+  position:relative;
+  display:grid;
+  place-items:center;
+  width:36px;
+  height:36px;
+  flex:0 0 36px;
+  border-radius:50%;
+  overflow:hidden;
+  background:rgba(168,85,247,.16);
+  border:1px solid rgba(192,132,252,.28);
+}
+.tokenInitials{font-size:12px;font-weight:900;color:#d9c8f5}
+.tokenIcon img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:50%;background:#160d25}
+.tokenIcon img[hidden]{display:none}
 
 .name{
   color:var(--muted);
   font-size:13px;
-  margin:5px 70px 14px 0;
+  margin:5px 0 14px;
   white-space:nowrap;
   overflow:hidden;
   text-overflow:ellipsis;
@@ -470,7 +495,27 @@ h1{
   .actions{flex-direction:column;align-items:stretch}
   .btn{width:100%}
 }
-.chartLinks{display:flex;flex-wrap:wrap;gap:7px;margin-top:16px}.chartLinks .pill{font-size:12px;padding:8px 10px}.score>div:last-child{min-width:0;overflow-wrap:anywhere}.metric{min-width:0}.metric b{overflow-wrap:anywhere}
+.chartLinks{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:8px;
+  margin-top:16px;
+  width:100%;
+}
+.chartLinks .pill{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:6px;
+  min-width:0;
+  min-height:44px;
+  padding:8px 6px;
+  font-size:12px;
+  text-align:center;
+}
+.chartLinks .pill span:last-child{min-width:0;overflow-wrap:anywhere}
+.chartLinks .pill[aria-disabled="true"]{opacity:.45;cursor:default;pointer-events:none}
+.score>div:last-child{min-width:0;overflow-wrap:anywhere}.metric{min-width:0}.metric b{overflow-wrap:anywhere}
 
 /* Keep existing cards still during scans and history requests. */
 .card{animation:none}
@@ -566,7 +611,7 @@ const VERSION_ACCEPT = 'application/json;version=20230203';
 const AUTO_POOL_PAGES = 5;
 const DEX='https://api.dexscreener.com', DAY=86400, ASTY='ASTYqeaoK83Zs1pTFEXZUB6BM8cG8YLTsN852NUkt7ZR';
 let geckoQueue=Promise.resolve(), calls=[], blockedUntil=0, scanning=false;
-const markets=new Map();
+const markets=new Map(), tokenImages=new Map();
 
 const ASTY_EXISTING_POOLS = new Set([
   "3UvhqPrMyf13qgRodARDi5oGJGoxHYb2ykZdCaa1TV8i",
@@ -695,8 +740,23 @@ function validAddress(x){return /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(x||'');}
 
 function escapeHtml(x){return String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 
+function rememberTokenImage(address,value,preferred=false){
+  if(!validAddress(address)||typeof value!=='string')return;
+  try{
+    const url=new URL(value);
+    if(url.protocol!=='https:'||url.username||url.password||/\/(missing|placeholder)\.(png|svg|webp)$/i.test(url.pathname))return;
+    if(preferred||!tokenImages.has(address))tokenImages.set(address,url.href);
+  }catch{}
+}
+
+function tokenIcon(p){
+  const symbol=symbolFromName(tokenName(p)).slice(1,3), url=tokenImages.get(mint(p));
+  return `<span class="tokenIcon" aria-hidden="true"><span class="tokenInitials">${escapeHtml(symbol)}</span>${url?`<img src="${escapeHtml(url)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">`:''}</span>`;
+}
+
 function fromDex(d){
   if(d.chainId!=='solana'||!validAddress(d.pairAddress)||!validAddress(d.baseToken?.address)||!validAddress(d.quoteToken?.address))return null;
+  rememberTokenImage(d.baseToken.address,d.info?.imageUrl);
   return {source:'DEX Screener',attributes:{address:d.pairAddress,name:(d.baseToken.symbol||'?')+' / '+(d.quoteToken.symbol||'?'),pool_created_at:Number.isFinite(d.pairCreatedAt)&&d.pairCreatedAt>0&&d.pairCreatedAt<=Date.now()?new Date(d.pairCreatedAt).toISOString():null,reserve_in_usd:d.liquidity?.usd,volume_usd:d.volume,transactions:d.txns,price_change_percentage:d.priceChange},relationships:{base_token:{data:{id:'solana_'+d.baseToken.address}},quote_token:{data:{id:'solana_'+d.quoteToken.address}}}};
 }
 
@@ -767,7 +827,7 @@ async function fetchPools(onUpdate){
     const paths=['trending_pools?include=base_token,quote_token,dex&page=1'];
     for(let i=1;i<=AUTO_POOL_PAGES;i++)paths.push('pools?include=base_token,quote_token,dex&page='+i);
     for(const path of paths){
-      try{const cached=readCache('list:'+path,120000),j=cached||await getJson(API+'/networks/solana/'+path,t=>setProgress(35,'Scanning markets · '+t));if(!Array.isArray(j.data))throw Error('Invalid pool list');if(!cached)writeCache('list:'+path,j);j.data.forEach(p=>merge({...p,source:'GeckoTerminal'}));successful++;onUpdate([...map.values()],successful,failed);}catch(e){failed++;console.warn('Pool source failed',e);}
+      try{const cached=readCache('list:'+path,120000),j=cached||await getJson(API+'/networks/solana/'+path,t=>setProgress(35,'Scanning markets · '+t));if(!Array.isArray(j.data))throw Error('Invalid pool list');if(!cached)writeCache('list:'+path,j);for(const token of Array.isArray(j.included)?j.included:[]){if(token.type==='token')rememberTokenImage(String(token.attributes?.address||token.id||'').replace(/^solana_/,''),token.attributes?.image_url,true);}j.data.forEach(p=>merge({...p,source:'GeckoTerminal'}));successful++;onUpdate([...map.values()],successful,failed);}catch(e){failed++;console.warn('Pool source failed',e);}
     }
   })();
   await Promise.all([dexJobs,geckoJob]);if(!successful)throw Error('All market sources unavailable. Please retry.');
@@ -930,8 +990,11 @@ function formatStructure(v){
 function chartLinks(x){
   const addr=encodeURIComponent(x.a.address),base=mint(x.p);
   const links=[['GeckoTerminal','https://www.geckoterminal.com/solana/pools/'+addr],['DEX Screener','https://dexscreener.com/solana/'+addr],['DEXTools','https://www.dextools.io/app/en/solana/pair-explorer/'+addr]];
-  if(validAddress(base))links.push(['Birdeye','https://birdeye.so/solana/token/'+encodeURIComponent(base)]);
-  return links.map(([label,url])=>`<a class="pill" href="${url}" target="_blank" rel="noopener noreferrer">${label} 🟣</a>`).join('');
+  links.push(['Birdeye',validAddress(base)?'https://birdeye.so/solana/token/'+encodeURIComponent(base):null]);
+  return links.map(([label,url])=>{
+    const content=`<span aria-hidden="true">🟣</span><span>${escapeHtml(label)}</span>`;
+    return url?`<a class="pill" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${content}</a>`:`<span class="pill" aria-disabled="true" title="Token address unavailable">${content}</span>`;
+  }).join('');
 }
 
 function render(){
@@ -947,14 +1010,22 @@ function render(){
     const metric=(label,value)=>`<div class="metric"><b>${escapeHtml(value)}</b><span>${escapeHtml(label)}</span></div>`;
     const v=state==='loading'?'Analyzing…':state==='error'?'Request failed':state==='missing'?'Unavailable':'Not analyzed';
     const markup=`
-      <div class="rank"></div><div class="sym">${escapeHtml(symbolFromName(tokenName(x.p)))}</div><div class="name">${escapeHtml(tokenName(x.p))}</div>
+      <div class="rank"></div><div class="tokenHeading"><div class="sym">${escapeHtml(symbolFromName(tokenName(x.p)))}</div>${tokenIcon(x.p)}</div><div class="name">${escapeHtml(tokenName(x.p))}</div>
       <div class="score"><div class="circle" style="--s:${x.score}"><span>${x.score}</span></div><div><span class="tag ${cls}">${label}</span><span class="tag ${hc}">${hl}</span><div class="why">${escapeHtml(reason(x))}</div></div></div>
       <div class="metrics">${metric('Pool age',daysAgo(a.pool_created_at)+' days')}${metric('Liquidity',money(a.reserve_in_usd))}${metric('24h volume',money(a.volume_usd?.h24))}${metric('24h TXNS',tx24(a))}${metric('24h price',pct(a.price_change_percentage?.h24))}${metric('Avg 30d volatility',h?formatVol(h.vol30):v)}${metric(h?'Avg '+h.candles+'d volatility':'Avg 90d volatility',h?formatVol(h.vol90):v)}${metric(h?h.candles+'d structure':'90d structure',h?formatStructure(h.structure90):v)}</div>
-      <div class="why">Market data: ${escapeHtml(x.p.source||'GeckoTerminal')}${h?' · History: GeckoTerminal'+(h.poolAddress!==a.address?' (alternate market)':''):''}</div>
       ${state==='loading'?'<div class="historyActivity historyProgress" aria-busy="true"><div class="historyProgressHead"><span>90d History Analysis</span><span>In progress</span></div><div class="historyTrack" role="progressbar" aria-label="Historical data analysis"></div><div class="historyNote"></div></div>':'<div class="historyActivity" hidden><div class="historyNote"></div></div>'}
       ${!ready?'<button type="button" class="btn small historyAction" '+(state==='loading'?'disabled':'')+'>'+(state==='loading'?'Analyzing history…':state==='idle'?'Analyze 90d History 🟣':'Retry 90d History 🟣')+'</button>':''}
       <div class="chartLinks">${chartLinks(x)}</div>`;
-    if(card._radarMarkup!==markup){card.innerHTML=markup;card._radarMarkup=markup;card.querySelector('.historyAction')?.addEventListener('click',()=>analyzeOne(a.address));}
+    if(card._radarMarkup!==markup){
+      card.innerHTML=markup;card._radarMarkup=markup;
+      card.querySelector('.historyAction')?.addEventListener('click',()=>analyzeOne(a.address));
+      const img=card.querySelector('.tokenIcon img');
+      if(img){
+        const fallback=()=>{img.hidden=true;};
+        img.addEventListener('error',fallback,{once:true});
+        if(img.complete&&!img.naturalWidth)fallback();
+      }
+    }
     const rank=card.querySelector('.rank');if(rank.textContent!=='#'+(i+1))rank.textContent='#'+(i+1);
     updateHistoryNote(x,card);
     if(grid.children[i]!==card)grid.insertBefore(card,grid.children[i]||null);
@@ -975,14 +1046,14 @@ async function analyzeOne(address){
   const item=results.find(x=>x.a.address===address);if(!item||item.historyStatus==='loading'||item.historyStatus==='ready')return;
   item.historyStatus='loading';item.note='Waiting for the next available API request…';render();
   const notify=t=>{if(item.note!==t){item.note=t;updateHistoryNote(item);}};
-  try{const h=await historicalFor(item,notify);item.history=h;item.historyStatus=h?(h.candles===90?'ready':'partial'):'missing';item.score=h?.candles===90?finalScore(item.a,h):liveScore(item.a);item.note=h?(h.poolAddress===item.a.address?'History from this pool.':'History from another market for the same token.'):'Fewer than 30 consecutive daily candles.';}
+  try{const h=await historicalFor(item,notify);item.history=h;item.historyStatus=h?(h.candles===90?'ready':'partial'):'missing';item.score=h?.candles===90?finalScore(item.a,h):liveScore(item.a);item.note=h?(h.poolAddress===item.a.address?'':'History from another market for the same token.'):'Fewer than 30 consecutive daily candles.';}
   catch(e){item.historyStatus=item.history?'partial':'error';item.note='History unavailable: '+(e.message||'Network error')+'. Retry available.';}
   finally{render();}
 }
 
 async function scan(){
   if(scanning||results.some(x=>x.historyStatus==='loading')){$('status').textContent='History analysis is active. Start a new scan after it completes.';return;}
-  scanning=true;$('scanBtn').disabled=true;$('grid').innerHTML='';$('empty').style.display='none';results=[];markets.clear();
+  scanning=true;$('scanBtn').disabled=true;$('grid').innerHTML='';$('empty').style.display='none';results=[];markets.clear();tokenImages.clear();
   const minAge=Math.max(60,num($('minAge').value)),minLiq=num($('minLiq').value),minVol=num($('minVol').value),minTx=num($('minTx').value);
   function update(pools,success,failed){
     const previous=new Map(results.map(x=>[x.a.address,x]));
