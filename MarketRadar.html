@@ -470,6 +470,7 @@ h1{
   .actions{flex-direction:column;align-items:stretch}
   .btn{width:100%}
 }
+.chartLinks{display:flex;flex-wrap:wrap;gap:7px;margin-top:16px}.chartLinks .pill{font-size:12px;padding:8px 10px}.score>div:last-child{min-width:0;overflow-wrap:anywhere}.metric{min-width:0}.metric b{overflow-wrap:anywhere}
 </style>
 </head>
 
@@ -512,7 +513,7 @@ h1{
     <div class="controls">
       <div class="control">
         <label>Minimum Pool Age</label>
-        <input id="minAge" type="number" value="60" min="1">
+        <input id="minAge" type="number" value="60" min="60">
       </div>
 
       <div class="control">
@@ -533,7 +534,7 @@ h1{
 
     <div class="actions">
       <button class="btn" id="scanBtn">SCAN SOLANA MARKET</button>
-      <span class="status" id="status">Ready. Free GeckoTerminal mode.</span>
+      <span class="status" id="status">Ready. Free multi-source mode.</span>
     </div>
 
     <div class="bar">
@@ -549,73 +550,76 @@ h1{
 const API = 'https://api.geckoterminal.com/api/v2';
 const VERSION_ACCEPT = 'application/json;version=20230203';
 const AUTO_POOL_PAGES = 5;
+const DEX='https://api.dexscreener.com', DAY=86400, ASTY='ASTYqeaoK83Zs1pTFEXZUB6BM8cG8YLTsN852NUkt7ZR';
+let geckoQueue=Promise.resolve(), calls=[], blockedUntil=0, scanning=false;
+const markets=new Map();
 
 const ASTY_EXISTING_POOLS = new Set([
-  '3uvhqprmyf13qgrodardi5ogjgoxhyb2ykzdcaa1tv8i',
-  'heuivhlqcemsgkhyh1m6mgthebthrgmzdxqscbvkstp',
-  'csd1npgwhnohbyefbp73jy6u6zckwwdfdvqvmkdrfxe',
-  'dxmfg4kn8pxuf7aokd1ffxjuhppj4a8wadgw87gym2mj',
-  'cod6klgnw2wke2utnnjsqk4rss6fmu4p2vwkqsuxk9bf',
-  '7t6hixjyufzsr88dhwc9ttajasxcdfydrkmdtuzrxgt9j',
-  'b6fq1unpmkyganaqo5d9gjfmckcanewc6q8swzafwz4m',
-  '8axv2ddrg3k5n3adtw37di4ythgj3zas2tpp1f2ew5zd',
-  '9xdafi8dnhcojhyqhu6wrm5zrehanhwy9y21aha5jyt',
-  '92rkfrjsctmauw8tym7czgd2yjmcHeZ5hDUMdnZd54zV'.toLowerCase(),
-  'gec7enkk9irtsmmwpwlhk1i4vntb4vfgrae1ette3leT3j'.toLowerCase(),
-  'izxtzmms51us5ergnviwfc8cngx5qddzp6derh25etw',
-  '29eki5ipmr9flgkypm91xrab2lvbnuu75syg8kct1nis',
-  'csiazsicmngjlwykrdhdujnwz4obf3q5znmqecnmxshv',
-  '2unbrdldemizdjneqkaapzagjwvwa3uuJ3w4trVud4ZW'.toLowerCase(),
-  'gyvyv2h2sb4fyac7c6rawnsqqnhshdznusqqwg9uuuCe'.toLowerCase(),
-  'ryztjxypcmwumfi7punwcf7q6fbxojbrtbeodz7j7gh',
-  'dfjsn7ui6ybuc25km5foqrcyrqfrvcosxpteyezvv4vt',
-  '2ufiewc5wf8gjb1a9yipkfulwrfn4zgyma1kdqrakoar',
-  '7tbbdgzfzpjrpmM7jQderyyv1x8Ebz1vhwqNhEW97osb'.toLowerCase(),
-  'haiegroddwr3nzpszyqqm39w2atuuknwnxxff6vwnpar',
-  'bbvxtutaagqgg5agmsys9pqwidc7yabrf6avt48if2u',
-  'cfcyqpye4k4pyhvposagj3baqnowpzcvhpnncxssy7qh',
-  'tdqqti8tjds88akxfvhjztqk5idtv5zg9zknyxh23mg',
-  '3hhgspnmtsg1dnv9svsfzgcqlx3zp5giavyjdquunqu9',
-  '5zcswjfoeq7jgnahnwbrvzq7rmqvh6vqhmiYv4NWkDZK'.toLowerCase(),
-  'bqdoytyoxpnazrafobqpry4ubvszye42rxjznjWoxmZP'.toLowerCase(),
-  'bwfdr72tjxjsrduyafqghv6sgxgqrzj78kdev3c74q1',
-  '2hjjn2aovduegrav4vrak94ggaaw5w9syfvbeXu4Ad5J'.toLowerCase(),
-  '7fr58khkw85xifgz8wibume7p5clzfo4a8qsqxknewae',
-  '4tgvctkzq9zzr5znyaky3tvaxg4q6hvkwezgxesqqkx',
-  '5wpszwumdxY5kB96n7U24iFzvbSNEvFd4BvERhhqYjQY'.toLowerCase(),
-  '2awcx2qrymjen1n8uw3elbznu7fcpqxjl9nkxqhgxphc',
-  '2wrrdtnkkr2eq67o4zk2vqv7dxu4pm8iz6tmn8uxvhbv',
-  '4ihvvcwhnyfdpfysosax1qgzofsdn7gxhxxkqufngq6oj',
-  '4kwt67c13svr9efxm4tgn8innqfsxeuawqhn8kbvajbs',
-  '5feodjwznutwxbtrku2kpcc4xr15fpkvmxbaph7yx7v',
-  '61htuokewhefscobcd5zsnvmaygpxdaunmrilnnyyrez',
-  '8fbys2kq9f4lm1sydt4sdhrl27niucrmpTfnldecnah'.toLowerCase(),
-  'ddk87crd7uzouwc9jznrnxpolhxeacgkfu2b49ytzrm3',
-  'dwzzhyqnzweqnp4vuczhhwfjsni6xqo57tbm7soej62u',
-  'hvmnzyopyswhruxcuti4d6yanpfwscvlsqvv9nw2xyhx',
-  'm1e9swvuoggdm2zlxzrzkrrbvwmgEP8aQy7BQigFZgK'.toLowerCase(),
-  '3pvpmeseljxe6yyb5ebj3qzrccgn6l9qa85stczh4fm',
-  'bm9w33kcca1gcdbkugondvjltqw5xkbkwxht8scxayc3',
-  'aiazxne6shtcbqhzbmpnkuuswvhfkh5rlzkeudzwu3aq',
-  'ditqc25rriamezyiqpexlngfxqrtzl2qxfhp3mhrxm6t',
-  'mwsmvxehtt2afonhjdyzwbwgpxdvm9mmfo7guyrylgk',
-  '2cbt1vgeunzmqtnfpapxpwd5uvj7kvhhjft9szz3b7',
-  'fmna4bqbthaft51vrtkr6qfghisjxzcrzcwmpcp9dmny',
-  'awmlbq3keeicdd93gtr22avcjqsxwdtgMalt25Jvyexo'.toLowerCase(),
-  '4upudzppkrc5yhdpfnfv4rx7dfhynjz8byzatcewsn5v',
-  '9dvpj67aezzzd9thhaejzkzvwxivqrvc2virv8kyggzb',
-  'dz8auktejlrveuavhbg4gbtkbenqc89wflt3fjkzk8v',
-  '28ynwbwcvnlac8h2lf8afczqzfrpkmqmynwjjmibwru',
-  '7wcaibegfhphb5idtcerSnxbzsc7bzyamqqshnxuhdyu'.toLowerCase(),
-  'ax38rdrprmturm59zkbegsnn2hje96rc9jz3wbagxtyw',
-  'dguvy79xblujrb3czwql59z5zoit7klnfwyl2t6eqccj'
+  "3UvhqPrMyf13qgRodARDi5oGJGoxHYb2ykZdCaa1TV8i",
+  "HeuivHLqCEmsgKhYhX1M6MGthEbtHrGmZdXQSCBVkstP",
+  "CSD1NpGwhnohByefBp73Jyk6u6ZCkwwDFDVqvmkDrfxE",
+  "DxMFG4kn8pxuf7AoKD1ffXjUhPpj4a8WAdgw87gyM2mj",
+  "CoD6KLgnW2wKe2UtnNjSQk4RSS6fMU4P2vwKqsUxK9Bf",
+  "7T6HixJyUfzSR88dhWC9tAjasXcdFyDrKmDtuzrXgt9j",
+  "B6fq1uNpMkyGANAQo5D9GJfMCkcaNewc6q8sWZAfWZ4M",
+  "8aXv2DDRG3k5N3ADTw37Di4ytHGJ3ZaS2tPp1f2EW5ZD",
+  "9xdaFi8dnHcoJHYqHU6wrDM5zRehanhwy9y21ahA5jYt",
+  "92RKFRJSctMAuw8Tym7cZgd2yjMcHeZ5hDUMdnZd54zV",
+  "Gec7ENkk9irtsmmwpwLHk1i4VntB4vFGRAe1ET3LeT3J",
+  "iZXTZMMS51US5erGnviWfc8CNGx5QDDzp6DERH25EtW",
+  "29eKi5ipMR9fLgkYpM91Xrab2LVBnUU75SYG8kCt1nis",
+  "CSiAzSiCMNGjLwYKRdhDUjNwz4obf3Q5ZnMQECnmxshV",
+  "2uNbRDLDeMizdJNEqKaapzAGJWVwa3uuJ3w4trVud4ZW",
+  "GyVyv2H2SB4fYaC7C6raWNSQqNhShdzNuSqQwG9uUUcE",
+  "RYztJXyPCmwUmfi7punwCf7q6FbxoJbRtBEodZ7j7GH",
+  "DfJsn7Ui6YBUC25kM5FoqrCYrqfRVCoSxpTeyEzWv4vT",
+  "2ufiEWc5wF8gJB1a9YiPkFuLwrFn4Zgyma1kdQRakoAr",
+  "7tbbdGzFZpjrPmM7jQderyyv1x8Ebz1vhwqNhEW97osb",
+  "HAieGroddWr3NZpSZYqqm39w2aTUuknWNXxfF6vWNpaR",
+  "BBVxTUtaagQgG5AgmNSYS9Pqwidc7yAbRF6avt48iF2u",
+  "CFcyQpye4K4pyhVPoSAgj3BAqNoWpZCvHpNncXssy7qH",
+  "tDqqTi8tJds88AkxFvhjZTQK5iDtV5ZG9ZkNYxh23MG",
+  "3HhGsPNMtSg1dNV9SVSfzGCQLx3Zp5giAvYJdQuuNqU9",
+  "5zCsWjFoEQ7jGNaHNwBRvZq7RMqVh6vQhmiYv4NWkDZK",
+  "BqdoyTYoXpnAzRafoBQPrY4ubVSzYE42rxJzNJwoxmZP",
+  "BWFDr72tjXJsRdUyAfqghv6sGXgQr2zJ78KdeV3c74q1",
+  "2Hjjn2aoVdUeGraV4vRak94GGAAW5w9syfVBeXU4Ad5J",
+  "7Fr58kHKW85XiFgZ8WibumE7P5CLZFo4A8qsQxKNEWaE",
+  "4TgvcTKzq9zZR5znyak2y3tvaXg4q6hvKWEZgxesQqkx",
+  "5wpSZwUmdXy5kB96n7U24iFzvbSNEvFd4BvERhhqYjQY",
+  "2aWCx2qrYmjen1N8UW3eLBzNu7fCPqxjL9NKXqHGXPHc",
+  "2WRrdtnKKr2eq67o4ZK2VQv7dXu4Pm8iz6TMN8UXvhbV",
+  "4iHVvcWHNYFDPFySosAx1qGZoFsDN7gXHxKqUFnGq6oJ",
+  "4kWT67c13svR9EfxM4TGn8inNqFsXeuAWQhn8KBVajBs",
+  "5fEodJwZNUTwXbiTRKU2KPCc4Xr15fPKVmxbAph7yX7v",
+  "61HTuoKeWhEfscoBcd5zSNvmAyGpxdaUNMriLNnyyREz",
+  "8fBYS2Kq9f4Lm1SYdt4sdHRL27Ni8UcRMPtFNLdEcnAH",
+  "DdK87cRD7uzoUWc9JZNRNxPoLHXeAcGkfU2b49YTZrm3",
+  "DwZZHyqnzWEqNP4VuczHHwfJsni6xqo57TBm7SoeJ62u",
+  "HvmNZyopYSwHRUXCUti4D6YANpfWscVLSQVv9nw2XYhx",
+  "m1e9swvUoggDm2zLXzrzKRrbVwmGEP8aQy7BQigFZgK",
+  "3PVPMEseLJxE6yyB5eBJ3qzRCzCGN6L9qa85stcZH4FM",
+  "BM9W33kccA1GCdbkuGoNDvJLTQW5xKbKwXht8sCXayc3",
+  "AiazXNe6ShtCbQHZbmpnkuuswVHFKh5rLZKeudzWU3aq",
+  "DitqC25rriaMeZyiQPeXLNgfxqRTZL2qxFHp3MHrxM6t",
+  "mwsmVXehTt2aFonhJDyZWbwgpxDVM9MMfo7GUYrYL7K",
+  "2CBT1VgEunZmkQTNfPaNPpXWD5uVJ7KVHhjfT9SZZ3B7",
+  "Fmna4bQBthaFT51VRtKR6QfgHisjxzcrzCWmPCP9dMNy",
+  "AwmLBQ3keEicdD93gTr22avcJqsXwDTGMaLt25Jvyexo",
+  "4UPuDZPPkrC5YHdpFnfv4RX7dfHYnjz8BYZaTCewSn5v",
+  "9dvPJ67AEzZZD9ThHAEJzkzVwxiVQrvC2Virv8KyGgZb",
+  "Dz8AuKtEJLrVeuAvhBg4gbTkBeNqC89wfLt3fJKZKk8v",
+  "28yNWBwCvNLaC8h2Lf8AFcZqzfRpKMQMynwjjMibRwRU",
+  "7wCaiBEGFHPhB5iDTCERsNXbzsc7bZyamqQsHNxuhdYU",
+  "Ax38rDrpRMturM59zKBEGsNn2HjE96rC9Jz3WbAgXtYw",
+  "DGuvY79xbLuJRb3CzwQL59z5zoit7KLnFwyL2t6EQCcj"
 ]);
 
 const $ = id => document.getElementById(id);
 let results = [];
 
 function num(v){ return Number(v || 0); }
-function normAddr(v){ return String(v || '').trim().toLowerCase(); }
+function normAddr(v){ return String(v || '').trim(); }
 
 function money(v){
   v = num(v);
@@ -642,10 +646,50 @@ function setProgress(p,t){
   $('status').textContent = t;
 }
 
-async function getJson(url){
-  const r = await fetch(url,{headers:{accept:VERSION_ACCEPT}});
-  if(!r.ok) throw new Error('API error ' + r.status);
-  return r.json();
+async function requestJson(url,gecko=false){
+  const c=new AbortController(), timer=setTimeout(()=>c.abort(),12000);
+  try{
+    const r=await fetch(url,{headers:{accept:gecko?VERSION_ACCEPT:'application/json'},signal:c.signal});
+    if(!r.ok){const e=new Error('HTTP '+r.status);e.status=r.status;const h=r.headers.get('Retry-After');e.retryMs=h&&Number.isFinite(+h)?Math.max(1000,+h*1000):h&&Number.isFinite(Date.parse(h))?Math.max(1000,Date.parse(h)-Date.now()):61000;throw e;}
+    return await r.json();
+  }finally{clearTimeout(timer);}
+}
+
+function getJson(url,notify=()=>{}){
+  const job=geckoQueue.then(async()=>{
+    for(let i=0;i<2;i++){
+      while(true){
+        const now=Date.now();calls=calls.filter(t=>now-t<61000);
+        const wait=Math.max(0,blockedUntil-now,calls.length>=8?61000-(now-calls[0]):0,calls.length?900-(now-calls.at(-1)):0);
+        if(!wait)break;notify('API cooldown · '+Math.ceil(wait/1000)+'s');await sleep(Math.min(wait,1000));
+      }
+      calls.push(Date.now());
+      try{return await requestJson(url,true);}
+      catch(e){if(e.status===429)blockedUntil=Date.now()+e.retryMs;if(i===1||(e.status&&e.status!==429&&e.status<500))throw e;if(e.status!==429){notify('Retrying data source…');await sleep(1500);}}
+    }
+  });
+  geckoQueue=job.catch(()=>{});return job;
+}
+
+function readCache(key,ttl){try{const x=JSON.parse(localStorage.getItem('astyRadar3:'+key)||'null');return x&&Date.now()-x.saved<ttl?x.value:null;}catch{return null;}}
+
+function writeCache(key,value){try{localStorage.setItem('astyRadar3:'+key,JSON.stringify({saved:Date.now(),value}));}catch{}}
+
+function mint(p,side='base'){return String(p.relationships?.[side+'_token']?.data?.id||'').replace(/^solana_/,'');}
+
+function validAddress(x){return /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(x||'');}
+
+function escapeHtml(x){return String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+
+function fromDex(d){
+  if(d.chainId!=='solana'||!validAddress(d.pairAddress)||!validAddress(d.baseToken?.address)||!validAddress(d.quoteToken?.address))return null;
+  return {source:'DEX Screener',attributes:{address:d.pairAddress,name:(d.baseToken.symbol||'?')+' / '+(d.quoteToken.symbol||'?'),pool_created_at:Number.isFinite(d.pairCreatedAt)&&d.pairCreatedAt>0&&d.pairCreatedAt<=Date.now()?new Date(d.pairCreatedAt).toISOString():null,reserve_in_usd:d.liquidity?.usd,volume_usd:d.volume,transactions:d.txns,price_change_percentage:d.priceChange},relationships:{base_token:{data:{id:'solana_'+d.baseToken.address}},quote_token:{data:{id:'solana_'+d.quoteToken.address}}}};
+}
+
+function excluded(p){
+  const a=attrs(p), address=normAddr(a.address);
+  const pair=String(a.name||'').split('/').map(x=>x.trim().split(/\s+/)[0].replace(/^\$/,'').toUpperCase()).sort().join('/');
+  return !validAddress(address)||ASTY_EXISTING_POOLS.has(address)||mint(p)===ASTY||mint(p,'quote')===ASTY||['SOL/USDC','SOL/USDT','USDC/USDT','SOL/WOJAK'].includes(pair);
 }
 
 function attrs(p){ return p.attributes || {}; }
@@ -693,75 +737,59 @@ function liveScore(a){
   );
 }
 
-async function fetchPools(){
-  const urls = [`${API}/networks/solana/trending_pools?include=base_token,quote_token,dex&page=1`];
-
-  for(let p = 1; p <= AUTO_POOL_PAGES; p++){
-    urls.push(`${API}/networks/solana/pools?include=base_token,quote_token,dex&page=${p}`);
+async function fetchPools(onUpdate){
+  const map=new Map();let successful=0,failed=0;
+  function merge(p){
+    if(!p||!validAddress(attrs(p).address))return;
+    const id=attrs(p).address, old=map.get(id);
+    if(!old||p.source==='GeckoTerminal')map.set(id,p);
+    markets.set(id,map.get(id));
   }
-
-  const map = new Map();
-
-  for(let i = 0; i < urls.length; i++){
-    setProgress(6 + i * 6, `Fetching pool list ${i + 1}/${urls.length}...`);
-
-    try{
-      const j = await getJson(urls[i]);
-      if(Array.isArray(j.data)){
-        j.data.forEach(pool => {
-          const a = attrs(pool);
-          const addr = normAddr(a.address);
-          if(addr && !ASTY_EXISTING_POOLS.has(addr)){
-            map.set(addr,pool);
-          }
-        });
-      }
-    }catch(e){
-      console.warn('Pool list failed:', urls[i], e);
+  async function dexSearch(q){
+    try{const j=await requestJson(DEX+'/latest/dex/search?q='+encodeURIComponent(q));if(!Array.isArray(j.pairs))throw Error('Invalid DEX response');j.pairs.map(fromDex).forEach(merge);successful++;onUpdate([...map.values()],successful,failed);}catch{failed++;}
+  }
+  const dexJobs=Promise.all(['SOL','USDC','USDT'].map(dexSearch));
+  const geckoJob=(async()=>{
+    const paths=['trending_pools?include=base_token,quote_token,dex&page=1'];
+    for(let i=1;i<=AUTO_POOL_PAGES;i++)paths.push('pools?include=base_token,quote_token,dex&page='+i);
+    for(const path of paths){
+      try{const cached=readCache('list:'+path,120000),j=cached||await getJson(API+'/networks/solana/'+path,t=>setProgress(35,'Scanning markets · '+t));if(!Array.isArray(j.data))throw Error('Invalid pool list');if(!cached)writeCache('list:'+path,j);j.data.forEach(p=>merge({...p,source:'GeckoTerminal'}));successful++;onUpdate([...map.values()],successful,failed);}catch(e){failed++;console.warn('Pool source failed',e);}
     }
-
-    if(i < urls.length - 1) await sleep(6500);
-  }
-
-  return [...map.values()];
+  })();
+  await Promise.all([dexJobs,geckoJob]);if(!successful)throw Error('All market sources unavailable. Please retry.');
+  return {pools:[...map.values()],successful,failed};
 }
 
-async function fetchPoolOHLCV(poolAddress){
-  if(!poolAddress) return [];
+async function fetchPoolOHLCV(address,side='base',notify=()=>{}){
+  const today=Math.floor(Date.now()/1000/DAY)*DAY,key='ohlcv:'+address+':'+side+':'+today;
+  const cached=readCache(key,6*3600000);if(cached)return cached;
+  const j=await getJson(API+'/networks/solana/pools/'+encodeURIComponent(address)+'/ohlcv/day?aggregate=1&limit=90&currency=usd&token='+side+'&include_empty_intervals=true&before_timestamp='+(today-1),notify);
+  const list=j?.data?.attributes?.ohlcv_list;if(!Array.isArray(list))throw Error('Invalid historical response');
+  if(analyzeCandles(list)?.candles===90)writeCache(key,list);return list;
+}
 
-  const urls = [
-    `${API}/networks/solana/pools/${poolAddress}/ohlcv/day?aggregate=1&limit=90&currency=usd&token=base`,
-    `${API}/networks/solana/pools/${poolAddress}/ohlcv/day?aggregate=1&limit=90&currency=usd`,
-    `${API}/networks/solana/pools/${poolAddress}/ohlcv/day?aggregate=1&limit=60&currency=usd&token=base`,
-    `${API}/networks/solana/pools/${poolAddress}/ohlcv/day?aggregate=1&limit=31&currency=usd&token=base`
-  ];
-
-  for(const url of urls){
-    try{
-      const j = await getJson(url);
-      const list = j?.data?.attributes?.ohlcv_list || [];
-      if(Array.isArray(list) && list.length >= 30) return list;
-    }catch(e){
-      console.warn('OHLCV failed:', url, e);
-      await sleep(500);
-    }
+async function historicalFor(item,notify){
+  const base=mint(item.p),primary=item.a.address;let best=null,errors=[];
+  async function attempt(address,side){
+    try{const h=analyzeCandles(await fetchPoolOHLCV(address,side,notify));if(h&&(!best||h.candles>best.candles))best={...h,poolAddress:address,side};}catch(e){errors.push(e.message||'Network error');}
   }
-
-  return [];
+  await attempt(primary,'base');if(best?.candles===90)return best;
+  if(validAddress(base)){
+    let alt=[...markets.values()];
+    try{const j=await requestJson(DEX+'/token-pairs/v1/solana/'+base);if(Array.isArray(j))alt.push(...j.map(fromDex).filter(Boolean));}catch(e){errors.push(e.message);}
+    const seen=new Set([primary]);
+    alt=alt.filter(p=>{const a=attrs(p);if(seen.has(a.address)||!validAddress(a.address)||(mint(p)!==base&&mint(p,'quote')!==base)||daysAgo(a.pool_created_at)<89)return false;seen.add(a.address);return true;}).sort((a,b)=>num(attrs(b).reserve_in_usd)-num(attrs(a).reserve_in_usd));
+    for(const p of alt.slice(0,2)){notify('Checking another market for the same token…');await attempt(attrs(p).address,mint(p)===base?'base':'quote');if(best?.candles===90)break;}
+  }
+  if(best)return best;if(errors.length)throw Error(errors.at(-1));return null;
 }
 
 function normalizeCandles(list){
-  return (list || [])
-    .map(x => ({
-      time:num(x[0]),
-      open:num(x[1]),
-      high:num(x[2]),
-      low:num(x[3]),
-      close:num(x[4]),
-      volume:num(x[5])
-    }))
-    .filter(x => x.time && x.close > 0)
-    .sort((a,b) => a.time - b.time);
+  const today=Math.floor(Date.now()/1000/DAY)*DAY,byDay=new Map();
+  for(const x of list||[]){if(!Array.isArray(x)||x.length<6)continue;const [time,open,high,low,close,volume]=x.map(Number);
+    if(!Number.isFinite(time)||time%DAY!==0||time<today-90*DAY||time>=today||![open,high,low,close].every(v=>Number.isFinite(v)&&v>0)||high<low||!Number.isFinite(volume)||volume<0)continue;
+    byDay.set(time,{time,open,high,low,close,volume});}
+  const out=[];for(let t=today-DAY;byDay.has(t)&&out.length<90;t-=DAY)out.unshift(byDay.get(t));return out;
 }
 
 function avgCloseMove(candles){
@@ -826,25 +854,9 @@ function structureScore(candles){
 }
 
 function analyzeCandles(list){
-  const candles = normalizeCandles(list).slice(-90);
-  if(candles.length < 30) return null;
-
-  const last30 = candles.slice(-31);
-  const last90 = candles.slice(-90);
-
-  const close30 = avgCloseMove(last30);
-  const range30 = avgRangeMove(last30);
-  const close90 = avgCloseMove(last90);
-  const range90 = avgRangeMove(last90);
-
-  return {
-    candles:candles.length,
-    vol30: close30 === null && range30 === null ? null : ((close30 ?? 0) + (range30 ?? 0)) / ((close30 !== null && range30 !== null) ? 2 : 1),
-    vol90: close90 === null && range90 === null ? null : ((close90 ?? 0) + (range90 ?? 0)) / ((close90 !== null && range90 !== null) ? 2 : 1),
-    trend30: trend(last30),
-    trend90: trend(last90),
-    structure90: structureScore(last90)
-  };
+  const candles=normalizeCandles(list);if(candles.length<30)return null;
+  function volatility(c){const close=avgCloseMove(c),r=avgRangeMove(c);return close===null||r===null?null:(close+r)/2;}
+  return {candles:candles.length,vol30:volatility(candles.slice(-30)),vol90:volatility(candles),structure90:structureScore(candles)};
 }
 
 function finalScore(a,h){
@@ -874,14 +886,16 @@ function reason(item){
   const eff = num(a.reserve_in_usd) ? num(a.volume_usd?.h24) / num(a.reserve_in_usd) : 0;
   const r = [];
 
-  if(item.historyStatus === 'ready') r.push('90d history verified');
+  if(item.historyStatus === 'ready') r.push('90 completed daily candles');
+  if(item.historyStatus === 'partial') r.push(item.history.candles+' completed daily candles; live score retained');
+  if(item.historyStatus === 'error') r.push('history request failed; retry available');
   if(item.historyStatus === 'idle') r.push('history optional');
   if(item.historyStatus === 'loading') r.push('analyzing history');
   if(item.historyStatus === 'missing') r.push('live score only');
 
   if(item.history?.vol30 > 6) r.push('strong 30d volatility');
-  if(item.history?.vol90 > 5) r.push('consistent 90d volatility');
-  if(item.history?.structure90 > 65) r.push('solid 90d structure');
+  if(item.historyStatus==='ready' && item.history?.vol90 > 5) r.push('strong 90d volatility');
+  if(item.historyStatus==='ready' && item.history?.structure90 > 65) r.push('solid 90d structure');
   if(eff > .4) r.push('efficient volume/liquidity ratio');
   if(tx24(a) > 250) r.push('active trading');
   if(daysAgo(a.pool_created_at) > 180) r.push('established pool age');
@@ -897,176 +911,57 @@ function formatStructure(v){
   return v === null || v === undefined ? 'Not analyzed' : v + '/100';
 }
 
+function chartLinks(x){
+  const addr=encodeURIComponent(x.a.address),base=mint(x.p);
+  const links=[['CoinGecko / GeckoTerminal','https://www.geckoterminal.com/solana/pools/'+addr],['DEX Screener','https://dexscreener.com/solana/'+addr],['DEXTools','https://www.dextools.io/app/en/solana/pair-explorer/'+addr]];
+  if(validAddress(base))links.push(['Birdeye','https://birdeye.so/solana/token/'+encodeURIComponent(base)]);
+  return links.map(([label,url])=>`<a class="pill" href="${url}" target="_blank" rel="noopener noreferrer">${label} 🟣</a>`).join('');
+}
+
 function render(){
-  const grid = $('grid');
-  grid.innerHTML = '';
-
-  if(!results.length){
-    $('empty').style.display = 'block';
-    return;
-  }
-
-  $('empty').style.display = 'none';
-
-  results.sort((a,b) => b.score - a.score);
-
-  results.forEach((x,i) => {
-    const a = x.a;
-    const [label,cls] = risk(x.score,x.historyStatus === 'ready');
-    const name = tokenName(x.p);
-    const sym = symbolFromName(name);
-
-    const historyTag =
-      x.historyStatus === 'ready' ? '<span class="tag green">History Ready</span>' :
-      x.historyStatus === 'loading' ? '<span class="tag blue">Analyzing</span>' :
-      x.historyStatus === 'missing' ? '<span class="tag red">No History</span>' :
-      '<span class="tag blue">Live Score</span>';
-
-    const historyButton =
-      x.historyStatus === 'ready'
-        ? ''
-        : `<button class="btn small" onclick="analyzeOne('${a.address}')">Analyze 90d History 🟣</button>`;
-
-    const card = document.createElement('article');
-    card.className = 'card';
-
-    card.innerHTML = `
-      <div class="rank">#${i + 1}</div>
-      <div class="sym">${sym}</div>
-      <div class="name">${name}</div>
-
-      <div class="score">
-        <div class="circle" style="--s:${x.score}">
-          <span>${x.score}</span>
-        </div>
-
-        <div>
-          <span class="tag ${cls}">${label}</span>
-          ${historyTag}
-          <div class="why">${reason(x)}</div>
-        </div>
-      </div>
-
-      <div class="metrics">
-        <div class="metric"><b>${daysAgo(a.pool_created_at)} days</b><span>Pool age</span></div>
-        <div class="metric"><b>${money(a.reserve_in_usd)}</b><span>Liquidity</span></div>
-        <div class="metric"><b>${money(a.volume_usd?.h24)}</b><span>24h volume</span></div>
-        <div class="metric"><b>${tx24(a)}</b><span>24h TXNS</span></div>
-        <div class="metric"><b>${pct(a.price_change_percentage?.h24)}</b><span>24h price</span></div>
-        <div class="metric"><b>${formatVol(x.history?.vol30)}</b><span>Avg 30d volatility</span></div>
-        <div class="metric"><b>${formatVol(x.history?.vol90)}</b><span>Avg 90d volatility</span></div>
-        <div class="metric"><b>${formatStructure(x.history?.structure90)}</b><span>90d structure</span></div>
-      </div>
-
-      ${historyButton}
-
-      <br>
-
-      <a class="smalllink" href="https://www.geckoterminal.com/solana/pools/${a.address}" target="_blank">
-        Open pool 🟣
-      </a>
-    `;
-
-    grid.appendChild(card);
+  const grid=$('grid');grid.innerHTML='';$('empty').style.display=!results.length&&!scanning?'block':'none';results.sort((a,b)=>b.score-a.score);
+  results.forEach((x,i)=>{
+    const a=x.a,h=x.history,state=x.historyStatus,ready=state==='ready',[label,cls]=risk(x.score,ready);
+    const tags={ready:['History Ready','green'],partial:['Partial History','yellow'],loading:['Analyzing','blue'],missing:['Insufficient History','yellow'],error:['Retry Available','red'],idle:['Live Score','blue']};
+    const [hl,hc]=tags[state]||tags.idle,card=document.createElement('article');card.className='card';
+    const metric=(label,value)=>`<div class="metric"><b>${escapeHtml(value)}</b><span>${escapeHtml(label)}</span></div>`;
+    const v=state==='loading'?'Analyzing…':state==='error'?'Request failed':state==='missing'?'Unavailable':'Not analyzed';
+    card.innerHTML=`
+      <div class="rank">#${i+1}</div><div class="sym">${escapeHtml(symbolFromName(tokenName(x.p)))}</div><div class="name">${escapeHtml(tokenName(x.p))}</div>
+      <div class="score"><div class="circle" style="--s:${x.score}"><span>${x.score}</span></div><div><span class="tag ${cls}">${label}</span><span class="tag ${hc}">${hl}</span><div class="why">${escapeHtml(reason(x))}</div></div></div>
+      <div class="metrics">${metric('Pool age',daysAgo(a.pool_created_at)+' days')}${metric('Liquidity',money(a.reserve_in_usd))}${metric('24h volume',money(a.volume_usd?.h24))}${metric('24h TXNS',tx24(a))}${metric('24h price',pct(a.price_change_percentage?.h24))}${metric('Avg 30d volatility',h?formatVol(h.vol30):v)}${metric(h?'Avg '+h.candles+'d volatility':'Avg 90d volatility',h?formatVol(h.vol90):v)}${metric(h?h.candles+'d structure':'90d structure',h?formatStructure(h.structure90):v)}</div>
+      <div class="why">Market data: ${escapeHtml(x.p.source||'GeckoTerminal')}${h?' · History: GeckoTerminal'+(h.poolAddress!==a.address?' (alternate market)':''):''}</div>
+      ${x.note?`<div class="why" role="status">${escapeHtml(x.note)}</div>`:''}
+      ${!ready?'<button type="button" class="btn small historyAction" '+(state==='loading'?'disabled':'')+'>'+(state==='loading'?'Analyzing history…':state==='idle'?'Analyze 90d History 🟣':'Retry 90d History 🟣')+'</button>':''}
+      <div class="chartLinks">${chartLinks(x)}</div>`;
+    card.querySelector('.historyAction')?.addEventListener('click',()=>analyzeOne(a.address));grid.appendChild(card);
   });
 }
 
-async function analyzeOne(poolAddress){
-  const item = results.find(x => x.a.address === poolAddress);
-  if(!item || item.historyStatus === 'loading') return;
-
-  item.historyStatus = 'loading';
-  render();
-
-  setProgress(80, `Analyzing 90d history for ${symbolFromName(tokenName(item.p))}...`);
-
-  const list = await fetchPoolOHLCV(item.a.address);
-  const h = analyzeCandles(list);
-
-  if(h){
-    item.history = h;
-    item.historyStatus = 'ready';
-    item.score = finalScore(item.a,h);
-    setProgress(100, `90d history loaded for ${symbolFromName(tokenName(item.p))}.`);
-  }else{
-    item.history = null;
-    item.historyStatus = 'missing';
-    item.score = Math.max(0,item.score - 7);
-    setProgress(100, `No 90d history available for ${symbolFromName(tokenName(item.p))}.`);
-  }
-
-  render();
+async function analyzeOne(address){
+  const item=results.find(x=>x.a.address===address);if(!item||item.historyStatus==='loading'||item.historyStatus==='ready')return;
+  item.historyStatus='loading';item.note='Request queued';render();
+  const notify=t=>{if(item.note!==t){item.note=t;render();}};
+  try{const h=await historicalFor(item,notify);item.history=h;item.historyStatus=h?(h.candles===90?'ready':'partial'):'missing';item.score=h?.candles===90?finalScore(item.a,h):liveScore(item.a);item.note=h?(h.poolAddress===item.a.address?'History from this pool.':'History from another market for the same token.'):'Fewer than 30 consecutive daily candles.';}
+  catch(e){item.historyStatus=item.history?'partial':'error';item.note='History unavailable: '+(e.message||'Network error')+'. Retry available.';}
+  finally{render();}
 }
 
 async function scan(){
-  $('scanBtn').disabled = true;
-  $('grid').innerHTML = '';
-  $('empty').style.display = 'none';
-  results = [];
-
-  try{
-    setProgress(5,'Starting free GeckoTerminal scan...');
-    const pools = await fetchPools();
-
-    const minAge = num($('minAge').value);
-    const minLiq = num($('minLiq').value);
-    const minVol = num($('minVol').value);
-    const minTx = num($('minTx').value);
-
-    setProgress(46,`Filtering ${pools.length} pools. Existing ASTY pools excluded...`);
-
-    results = pools
-      .map(p => ({p,a:attrs(p)}))
-      .filter(x => {
-  const addr = normAddr(x.a.address);
-  const name = (x.a.name || '').toUpperCase();
-
-  const excludedPairs = [
-    'SOL / USDC',
-    'USDC / SOL',
-    'SOL / USDT',
-    'USDT / SOL',
-    'USDC / USDT',
-    'USDT / USDC',
-    'WOJAK / SOL',
-    'SOL / WOJAK'
-  ];
-
-  const isExcludedPair = excludedPairs.some(p => name.includes(p));
-
-  return (
-    x.a.address &&
-    !ASTY_EXISTING_POOLS.has(addr) &&
-    !isExcludedPair &&
-    daysAgo(x.a.pool_created_at) >= minAge &&
-    num(x.a.reserve_in_usd) >= minLiq &&
-    num(x.a.volume_usd?.h24) >= minVol &&
-    tx24(x.a) >= minTx
-  );
-})
-      .map(x => ({
-        ...x,
-        score:liveScore(x.a),
-        history:null,
-        historyStatus:'idle'
-      }))
-      .sort((a,b) => b.score - a.score)
-      .slice(0,30);
-
-    render();
-
-    if(!results.length){
-      $('empty').style.display = 'block';
-      setProgress(100,'No live candidates found. Lower the filters and scan again.');
-      return;
-    }
-
-    setProgress(100,`${results.length} candidates found. Click Analyze 90d History on selected pools.`);
-  }catch(e){
-    setProgress(0,'Scan failed: ' + e.message);
-  }finally{
-    $('scanBtn').disabled = false;
+  if(scanning||results.some(x=>x.historyStatus==='loading')){$('status').textContent='History analysis is active. Start a new scan after it completes.';return;}
+  scanning=true;$('scanBtn').disabled=true;$('grid').innerHTML='';$('empty').style.display='none';results=[];markets.clear();
+  const minAge=Math.max(60,num($('minAge').value)),minLiq=num($('minLiq').value),minVol=num($('minVol').value),minTx=num($('minTx').value);
+  function update(pools,success,failed){
+    const previous=new Map(results.map(x=>[x.a.address,x]));
+    results=pools.filter(p=>{const a=attrs(p);return !excluded(p)&&daysAgo(a.pool_created_at)>=minAge&&num(a.reserve_in_usd)>=minLiq&&num(a.volume_usd?.h24)>=minVol&&tx24(a)>=minTx;}).map(p=>{const a=attrs(p),old=previous.get(a.address);if(old){old.p=p;old.a=a;old.score=old.historyStatus==='ready'?finalScore(a,old.history):liveScore(a);return old;}return {p,a,score:liveScore(a),history:null,historyStatus:'idle'};}).sort((a,b)=>b.score-a.score);
+    render();setProgress(Math.min(94,8+success*10),`${pools.length} unique pools discovered · ${results.length} candidates${failed?' · '+failed+' source requests failed':''}`);
   }
+  try{
+    setProgress(5,'Scanning Solana with GeckoTerminal + DEX Screener…');const data=await fetchPools(update);update(data.pools,data.successful,data.failed);
+    scanning=false;render();setProgress(100,`${data.pools.length} pools scanned · ${results.length} candidates${data.failed?' · partial source coverage':''}. Top history checks start automatically.`);
+    const top=results.filter(x=>x.historyStatus==='idle').slice(0,2).map(x=>x.a.address);for(const address of top)void analyzeOne(address);
+  }catch(e){setProgress(0,'Scan incomplete: '+e.message);}
+  finally{scanning=false;$('scanBtn').disabled=false;render();}
 }
 
 window.analyzeOne = analyzeOne;
