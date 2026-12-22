@@ -2426,9 +2426,9 @@ body.embed-mode .passport-foot{padding:12px 16px}
     ctx.textAlign = "left";
 
     const plotX = x + 22;
-    const plotY = y + 70;
+    const plotY = y + 82;
     const plotW = w - 44;
-    const plotH = h - 80;
+    const plotH = h - 96;
 
     const values = valid.map(p => p.value);
     let min = Math.min(...values);
@@ -2699,26 +2699,28 @@ body.embed-mode .passport-foot{padding:12px 16px}
     ctx.font = "700 21px Inter, Arial, sans-serif";
     ctx.fillText(dexText.slice(0,58),72,394);
 
-    cardMetric(ctx,"Price",priceMoney(current.price),72,430,292,140,"cyan");
+    // Keep metric typography unchanged, but make the cards more compact
+    // so the 7D chart can become the dominant visual element.
+    cardMetric(ctx,"Price",priceMoney(current.price),72,430,292,116,"cyan");
 
     const changeNum = Number(current.change24);
     const changeText = Number.isFinite(changeNum) ? pct(changeNum) : "—";
     const changeAccent = Number.isFinite(changeNum)
       ? (changeNum >= 0 ? "positive" : "negative")
       : "default";
-    cardMetric(ctx,"24h Change",changeText,394,430,292,140,changeAccent);
+    cardMetric(ctx,"24h Change",changeText,394,430,292,116,changeAccent);
 
-    cardMetric(ctx,"Liquidity",compactMoney(current.liquidity),716,430,292,140);
-    cardMetric(ctx,"24h Volume",compactMoney(current.volume24),72,600,452,142);
-    cardMetric(ctx,"Market Cap",current.marketCap ? compactMoney(current.marketCap) : "$—",556,600,452,142);
+    cardMetric(ctx,"Liquidity",compactMoney(current.liquidity),716,430,292,116);
+    cardMetric(ctx,"24h Volume",compactMoney(current.volume24),72,566,452,116);
+    cardMetric(ctx,"Market Cap",current.marketCap ? compactMoney(current.marketCap) : "$—",556,566,452,116);
 
-    // Larger 7D Birdeye price chart.
-    drawSevenDayPriceChart(ctx,history7d,72,772,936,168);
+    // Give the 7D Birdeye chart substantially more vertical room.
+    drawSevenDayPriceChart(ctx,history7d,72,704,936,236);
 
     if (current.marketCapEstimated) {
       ctx.fillStyle = "#797f98";
       ctx.font = "500 12px Inter, Arial, sans-serif";
-      ctx.fillText("Market Cap uses FDV fallback",556,728);
+      ctx.fillText("Market Cap uses FDV fallback",578,674);
     }
 
     // Compact one-line ASTY footer to leave more room for the 7D chart.
