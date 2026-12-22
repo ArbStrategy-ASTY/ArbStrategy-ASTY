@@ -1,0 +1,11 @@
+name = "asty-unlockr-community-scan"
+main = "worker.mjs"
+compatibility_date = "2026-12-22"
+[triggers]
+crons = ["* * * * *"]
+[vars]
+MONTHLY_SCAN_CREDITS = "200000"
+[[d1_databases]]
+binding = "DB"
+database_name = "asty-unlockr-community-scan"
+database_id = "REPLACE_WITH_D1_DATABASE_ID"
