@@ -183,3 +183,44 @@ test('$25 filter counts accounts separately from deduplicated holders, selects q
  assert.deepEqual(publicJob(job()).discovery,{tokenAccounts:4,uniqueOwners:3,qualifiedOwners:2,minimumUsd:25,complete:true,pages:2});
  assert.equal(publicJob(job()).holderFilter.minimumUsd,25);
 });
+
+test('reported -32000 on an owner RPC falls back to paginated RPC and keeps a verified result',async()=>{
+ const calls=[];const rpc=async(m,p)=>{
+  calls.push(m);
+  if(m==='getTokenAccountsByOwner')throw rpcFailure(m,0,-32000);
+  if(m==='getTokenAccountsByOwnerV2')return {value:p[1].programId===spl?[binaryWallet()]:[],paginationKey:null};
+  throw new Error('unexpected method');
+ };
+ assert.deepEqual(await readWallet(rpc,owner),{lamports:2039280,accounts:1});
+ assert.deepEqual(calls,['getTokenAccountsByOwner','getTokenAccountsByOwnerV2','getTokenAccountsByOwnerV2']);
+});
+test('persistent -32000 defers only the affected wallet, scans others and never counts missing data as zero',async()=>{
+ const {db,env}=mockDB();db.prepare("INSERT INTO jobs(id,mint,target,status,selected,created) VALUES('test',?,2,'scanning',2,1)").run(owner);
+ const add=db.prepare("INSERT INTO holders(job_id,owner) VALUES('test',?)");add.run(owner);add.run(other);
+ const rpc=async(m,p)=>{
+  if(m==='getMultipleAccounts')return {value:p[0].map(()=>({owner:'11111111111111111111111111111111',executable:false}))};
+  if(m==='getTokenAccounts'||p[0]===owner)throw rpcFailure(m,0,-32000);
+  return {value:p[1].programId===spl?[binaryWallet({who:p[0]})]:[]};
+ };
+ const job=()=>db.prepare("SELECT * FROM jobs WHERE id='test'").get(),status=o=>db.prepare("SELECT status FROM holders WHERE job_id='test' AND owner=?").get(o).status;
+ await scanGroup(env,job(),rpc);
+ assert.equal(status(owner),'retry1');assert.equal(status(other),'done');assert.equal(job().scanned,1);assert.equal(job().lamports,2039280);assert.equal(job().retry_count,0);
+ await scanGroup(env,job(),rpc);assert.equal(status(owner),'retry2');
+ await scanGroup(env,job(),rpc);assert.equal(status(owner),'failed');assert.equal(job().failed,1);assert.equal(job().scanned,1);assert.equal(job().lamports,2039280);
+});
+test('rate/credit/auth hints in ambiguous upstream errors remain global and never use fallbacks',async()=>{
+ for(const [msg,kind] of [['rate limit exceeded','temporary'],['out of credits','system'],['invalid API key','system']]){
+  let calls=0;
+  await assert.rejects(readWallet(async m=>{calls++;throw rpcFailure(m,0,-32000,msg)},owner),e=>e.kind===kind);
+  assert.equal(calls,1);
+ }
+});
+test('repeated terminal upstream errors pause rather than exhaust credits for all remaining wallets',async()=>{
+ const {db,env}=mockDB();db.prepare("INSERT INTO jobs(id,mint,target,status,selected,created) VALUES('test',?,6,'scanning',6,1)").run(owner);
+ const add=db.prepare("INSERT INTO holders(job_id,owner) VALUES('test',?)");for(const ch of ['2','3','4','5','6','7'])add.run('1'.repeat(31)+ch);
+ const rpc=async(m,p)=>{if(m==='getMultipleAccounts')return {value:p[0].map(()=>({owner:'11111111111111111111111111111111',executable:false}))};throw rpcFailure(m,0,-32000);};
+ const job=()=>db.prepare("SELECT * FROM jobs WHERE id='test'").get();
+ await scanGroup(env,job(),rpc);
+ assert.equal(job().status,'paused');assert.equal(job().retry_count,5);assert.equal(job().resume_phase,'scanning');assert.equal(job().failed,0);
+ assert.equal(db.prepare("SELECT COUNT(*) AS n FROM holders WHERE status='pending'").get().n,1);
+});
