@@ -1,4 +1,4 @@
-# ASTY Unlockr Community Scan · V2.1
+# ASTY Unlockr Community Scan · V2.2
 Standalone team console with credential-protected scans. Existing Unlockr and ASTY services are unchanged.
 
 - Team page: https://arbstrategy.net/UnlockrCommunityScan.html (requires ADMIN_TOKEN to scan or see private results). No public reports, wallet-connection CTA, or publication step in the team UI. The legacy published-report API remains available only for previously published reports; new scans stay private.
@@ -11,3 +11,5 @@ Standalone team console with credential-protected scans. Existing Unlockr and AS
 - Local tests: `node --test community-scan/worker.test.mjs`, including binary validation, fallback, 429 behavior and D1-style SQLite persistence across outages. Real provider behavior needs a new 100-wallet test via the team console.
 
 Deployment: existing D1 tables are compatible; no destructive migration. Worker source is `worker.mjs`; deploy only the named scanner with existing binding, secrets, cron and custom domain. Automatic Cloudflare builds were disabled during initial rollout; deploy deliberately when changing Worker source.
+
+V2.2: malformed or timed-out owner requests try the Helius cursor-paginated RPC (100 accounts per page), then small DAS pages (50) with on-chain verification in groups of 30. A wallet-local failure is deferred up to twice while other holders continue; after three failed attempts it remains explicitly unresolved, never counted as zero. Authentication, provider rate-limit and budget problems still pause/retry globally. Every wallet is time-bounded; very large wallets can be unresolved, making reports partial. V2 RPC availability must be confirmed on the configured Helius plan; reserve 10 credits conservatively per V2 request. No database or frontend migration.
