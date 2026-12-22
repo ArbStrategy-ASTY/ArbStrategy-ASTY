@@ -1,0 +1,13 @@
+name = "asty-unlockr-community-scan"
+main = "worker.mjs"
+compatibility_date = "2026-12-22"
+workers_dev = true
+routes = [{ pattern = "communityscan.arbstrategy.net", custom_domain = true }]
+[triggers]
+crons = ["* * * * *"]
+[vars]
+MONTHLY_SCAN_CREDITS = "200000"
+[[d1_databases]]
+binding = "DB"
+database_name = "asty-unlockr-community-scan"
+database_id = "deaae059-3e33-47cc-beab-794f2bd97c24"
