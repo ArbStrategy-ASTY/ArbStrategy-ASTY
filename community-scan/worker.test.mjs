@@ -10,3 +10,42 @@ test('price equivalent calculated from SOL and token USD quote; absent quote sta
  const r=publicJob(j);assert.equal(r.sol,1.5);assert.equal(r.usd,150);assert.equal(r.equivalent,15000);assert.equal(r.unprocessed,13);
  assert.equal(publicJob({...j,market:null}).equivalent,null);
 });
+import {DatabaseSync} from 'node:sqlite';
+import {readFileSync} from 'node:fs';
+import {countBinary,decodePubkey,readWallet,scanGroup,rpcFailure} from './worker.mjs';
+const owner='11111111111111111111111111111112',other='11111111111111111111111111111113';
+function binaryWallet({program=spl,who=owner,amount=0n,authority=null,native=false,extension=null}={}){
+ const b=new Uint8Array(extension===null?165:170),d=new DataView(b.buffer);
+ b.set(decodePubkey(who),32);d.setBigUint64(64,amount,true);b[108]=1;
+ if(native)d.setUint32(109,1,true);
+ if(authority){d.setUint32(129,1,true);b.set(decodePubkey(authority),133);}
+ if(extension!==null){b[165]=2;d.setUint16(166,extension,true);}
+ return {account:{owner:program,lamports:2039280,data:[Buffer.from(b).toString('base64'),'base64']}};
+}
+test('base64 verifies ownership, zero balance, native status and close authority',()=>{
+ assert.deepEqual(countBinary([binaryWallet(),binaryWallet({amount:1n}),binaryWallet({native:true}),binaryWallet({authority:other}),binaryWallet({authority:owner}),binaryWallet({who:other})],owner,spl),{lamports:4078560,accounts:2});
+ assert.deepEqual(countBinary([binaryWallet({program:t22,extension:7}),binaryWallet({program:t22,extension:2}),binaryWallet({program:t22})],owner,t22),{lamports:4078560,accounts:2});
+});
+test('unsupported RPC uses indexed candidates verified on-chain; 429 does not use another path',async()=>{
+ const calls=[];const rpc=async(method,params)=>{calls.push(method);if(method==='getTokenAccountsByOwner')throw rpcFailure(method,400);if(method==='getTokenAccounts')return {token_accounts:[{owner,address:other,amount:0}]};return {value:[binaryWallet().account]};};
+ assert.deepEqual(await readWallet(rpc,owner),{lamports:2039280,accounts:1});
+ assert.deepEqual(calls,['getTokenAccountsByOwner','getTokenAccounts','getMultipleAccounts']);
+ let n=0;await assert.rejects(readWallet(async(m)=>{n++;throw rpcFailure(m,429);},owner),/rate limited/);assert.equal(n,1);
+});
+function mockDB(){
+ const db=new DatabaseSync(':memory:');db.exec(readFileSync(new URL('./schema.sql',import.meta.url),'utf8'));
+ const bind=(sql,args)=>({async run(){return {meta:{changes:Number(db.prepare(sql).run(...args).changes)}}},async all(){return {results:db.prepare(sql).all(...args)}},async first(){return db.prepare(sql).get(...args)||null}});
+ return {db,env:{DB:{prepare:sql=>({bind:(...args)=>bind(sql,args)}),batch:async xs=>{db.exec('BEGIN');try{for(const x of xs)await x.run();db.exec('COMMIT');}catch(e){db.exec('ROLLBACK');throw e;}}}}};
+}
+test('successful wallet persists even if next wallet hits RPC outage, then resumes without double counting',async()=>{
+ const {db,env}=mockDB();db.prepare("INSERT INTO jobs(id,mint,target,status,selected,created) VALUES('test',?,2,'scanning',2,1)").run(owner);
+ const add=db.prepare("INSERT INTO holders(job_id,owner) VALUES('test',?)");add.run(owner);add.run(other);
+ let outage=true,firstCalls=0;
+ const rpc=async(m,p)=>{if(m==='getMultipleAccounts')return {value:p[0].map(()=>({owner:'11111111111111111111111111111111',executable:false}))};
+ if(p[0]===other&&outage)throw rpcFailure(m,429);
+ if(p[0]===owner)firstCalls++;
+ return {value:p[1].programId===spl?[binaryWallet({who:p[0]})]:[]};};
+ const job=()=>db.prepare("SELECT * FROM jobs WHERE id='test'").get();
+ await assert.rejects(scanGroup(env,job(),rpc),/rate limited/);assert.equal(job().scanned,1);assert.equal(job().lamports,2039280);
+ outage=false;await scanGroup(env,job(),rpc);assert.equal(job().scanned,2);assert.equal(job().lamports,4078560);assert.equal(firstCalls,2);
+});

@@ -3,7 +3,7 @@ const SPL = 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA';
 const T22 = 'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb';
 const SYSTEM = '11111111111111111111111111111111';
 const WSOL = 'So11111111111111111111111111111111111111112';
-const LIMIT = 10000, PAGE_LIMIT = 1000, MAX_PAGES = 80, CACHE_MS = 6*3600000;
+const LIMIT = 10000, PAGE_LIMIT = 1000, MAX_PAGES = 80, CACHE_MS = 6*3600000, VERSION = '2.0.0';
 const ALLOWED = new Set(['https://arbstrategy.net','https://www.arbstrategy.net','https://arbstrategy-asty.github.io']);
 const keyRE = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 const uuidRE = /^[a-f0-9-]{36}$/;
@@ -13,7 +13,17 @@ const now = () => Date.now();
 const safeText = (s,n=70)=>String(s||'').replace(/[\x00-\x1f\x7f]/g,'').trim().slice(0,n);
 const validPrice = n => Number.isFinite(n) && n>0;
 class BudgetError extends Error {}
-class RpcError extends Error {}
+class RpcError extends Error {
+ constructor(message,kind='temporary'){super(message);this.kind=kind;}
+}
+function rpcFailure(method,status,code){
+ const label = method==='getTokenAccounts'?'Helius DAS':method;
+ if(status===401||status===403)return new RpcError(label+' authorization/availability error ('+(status||code)+').','system');
+ if(status===429||code===-32429||code===-32029||code===429)return new RpcError(label+' rate limited. Retrying later.','temporary');
+ if(status===402)return new RpcError(label+' credit limit reached.','system');
+ if([400,413,422].includes(status)||[-32601,-32602,-32010,-32012].includes(code))return new RpcError(label+' unsupported/oversized wallet query ('+(status||code)+').','fallback');
+ return new RpcError(label+' upstream error ('+(status||code||'invalid response')+').','temporary');
+}
 function response(request,data,status=200){
  const origin=request.headers.get('Origin');
  const h={'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','Vary':'Origin','X-Content-Type-Options':'nosniff'};
@@ -35,20 +45,99 @@ async function reserve(env,cost){
  if(!r.meta.changes) throw new BudgetError('Community Scan monthly budget reached. Existing reports remain available.');
 }
 function rpcClient(env){
- let last=0;
+ let last=0,lastDAS=0;
  return async (method,params,cost=1)=>{
-  if(!env.HELIUS_API_KEY)throw new RpcError('Helius not configured.');
-  await sleep(Math.max(0,250-(now()-last))); // Max 4 RPS from this isolated scanner.
-  await reserve(env,cost);last=now();
+  if(!env.HELIUS_API_KEY)throw new RpcError('Helius not configured.','system');
+  const das=method==='getTokenAccounts';
+  await sleep(Math.max(0,350-(now()-last),das?650-(now()-lastDAS):0));
+  await reserve(env,cost);last=now();if(das)lastDAS=last;
   let r;
   try{r=await fetch('https://mainnet.helius-rpc.com/?api-key='+encodeURIComponent(env.HELIUS_API_KEY),{
    method:'POST',headers:{'Content-Type':'application/json'},
    body:JSON.stringify({jsonrpc:'2.0',id:crypto.randomUUID(),method,params}),signal:AbortSignal.timeout(12000)
-  });}catch{throw new RpcError('RPC timed out or unavailable.');}
-  if(!r.ok)throw new RpcError('RPC returned HTTP '+r.status+'.');
-  const j=await r.json();if(j.error||j.result==null)throw new RpcError('RPC returned an incomplete result.');
+  });}catch{throw new RpcError(method+' network timeout. Retrying later.');}
+  if(!r.ok)throw rpcFailure(method,r.status);
+  let j;try{j=await r.json();}catch{throw new RpcError(method+' returned invalid JSON.');}
+  if(j.error||j.result==null)throw rpcFailure(method,0,Number(j.error?.code)||0);
   return j.result;
  };
+}
+function decodePubkey(s){
+ let n=0n;for(const c of s){const i='123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz'.indexOf(c);if(i<0)throw new Error('Invalid public key');n=n*58n+BigInt(i);}
+ const a=new Uint8Array(32);for(let i=31;i>=0;i--){a[i]=Number(n&255n);n>>=8n;}
+ if(n)throw new Error('Invalid public key');return a;
+}
+function equalBytes(a,b){return a.length===b.length&&a.every((v,i)=>v===b[i]);}
+function bytes64(v){if(!Array.isArray(v)||v[1]!=='base64'||typeof v[0]!=='string')throw new Error('Missing binary data');return Uint8Array.from(atob(v[0]),c=>c.charCodeAt(0));}
+function countBinary(items,owner,program){
+ const pub=decodePubkey(owner);let lamports=0,accounts=0;
+ for(const {account} of items){
+  if(!account||account.owner!==program)continue;
+  const bytes=bytes64(account.data),d=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
+  if(bytes.length<165)throw new Error('Truncated token account');
+  if(program===SPL&&bytes.length!==165)continue;
+  if(!equalBytes(bytes.subarray(32,64),pub)||d.getBigUint64(64,true)!==0n||![1,2].includes(bytes[108])||d.getUint32(109,true)!==0)continue;
+  const auth=d.getUint32(129,true);if(auth!==0&&(auth!==1||!equalBytes(bytes.subarray(133,165),pub)))continue;
+  // Token-2022: only classic layout or account type 2 with ImmutableOwner TLV.
+  if(program===T22&&bytes.length>165){
+   if(bytes[165]!==2)continue;
+   let off=166,valid=true;
+   while(off<bytes.length){
+    if(bytes.subarray(off).every(x=>x===0))break;
+    if(off+4>bytes.length){valid=false;break;}
+    const type=d.getUint16(off,true),len=d.getUint16(off+2,true);off+=4;
+    if(type!==7||len!==0||off+len>bytes.length){valid=false;break;}
+    off+=len;
+   }
+   if(!valid)continue;
+  }
+  if(!Number.isSafeInteger(account.lamports)||account.lamports<=0)continue;
+  lamports+=account.lamports;accounts++;
+ }
+ return {lamports,accounts};
+}
+async function ownerAccounts(rpc,owner,program){
+ const label=program===SPL?'SPL':'Token-2022';
+ try{
+  const a=await rpc('getTokenAccountsByOwner',[owner,{programId:program},{encoding:'base64',commitment:'finalized'}]);
+  if(!Array.isArray(a.value))throw new RpcError('Missing '+label+' token account response.','fallback');
+  return countBinary(a.value,owner,program);
+ }catch(e){
+  if(e instanceof BudgetError)throw e;
+  if(e instanceof RpcError)throw new RpcError(label+': '+e.message,e.kind);
+  throw new RpcError(label+' returned incomplete binary account data.','fallback');
+ }
+}
+async function indexedWallet(rpc,owner){
+ // DAS is used only when an ordinary RPC method is unsupported/oversized.
+ // It enumerates indexed candidates; on-chain binary data is still required.
+ const ids=new Set();
+ for(let page=1;page<=10;page++){
+  const a=await rpc('getTokenAccounts',{owner,page,limit:PAGE_LIMIT,options:{showZeroBalance:true}},10);
+  if(!Array.isArray(a.token_accounts))throw new RpcError('DAS returned incomplete wallet account data.');
+  for(const x of a.token_accounts)if(x.owner===owner&&(x.amount===0||x.amount==='0')&&keyRE.test(x.address))ids.add(x.address);
+  if(a.token_accounts.length<PAGE_LIMIT)break;
+  if(page===10)throw new RpcError('Wallet exceeds indexed pagination limit.','wallet');
+ }
+ const keys=[...ids];let lamports=0,accounts=0;
+ for(let i=0;i<keys.length;i+=100){
+  const part=keys.slice(i,i+100),r=await rpc('getMultipleAccounts',[part,{encoding:'base64',commitment:'finalized'}]);
+  if(!Array.isArray(r.value)||r.value.length!==part.length)throw new RpcError('Incomplete indexed account verification.');
+  const rows=r.value.map(account=>({account}));
+  const a=countBinary(rows,owner,SPL),b=countBinary(rows,owner,T22);
+  lamports+=a.lamports+b.lamports;accounts+=a.accounts+b.accounts;
+ }
+ return {lamports,accounts};
+}
+async function readWallet(rpc,owner){
+ try{
+  const a=await ownerAccounts(rpc,owner,SPL),b=await ownerAccounts(rpc,owner,T22);
+  return {lamports:a.lamports+b.lamports,accounts:a.accounts+b.accounts};
+ }catch(e){
+  if(!(e instanceof RpcError)||e.kind!=='fallback')throw e;
+  try{return await indexedWallet(rpc,owner);}
+  catch(f){if(f instanceof BudgetError)throw f;if(f instanceof RpcError)throw f;throw new RpcError('Indexed account verification incomplete.','wallet');}
+ }
 }
 function countClosable(items,owner,program){
  let lamports=0,accounts=0;
@@ -90,7 +179,8 @@ async function discover(env,j,rpc){
    await q(env,"UPDATE jobs SET status='failed',finished=?,message='Address is not a supported token mint.' WHERE id=?",now(),j.id).run();return;
   }
  }
- const list=await rpc('getTokenAccounts',{mint:j.mint,page:j.page,limit:PAGE_LIMIT,displayOptions:{showZeroBalance:false}},10);
+ if(j.page===1){const m=await market(j.mint);if(m)await q(env,'UPDATE jobs SET market=? WHERE id=?',JSON.stringify(m),j.id).run();}
+ const list=await rpc('getTokenAccounts',{mint:j.mint,page:j.page,limit:PAGE_LIMIT,options:{showZeroBalance:false}},10);
  if(!Array.isArray(list.token_accounts))throw new RpcError('Missing holder data.');
  const uniq=[...new Set(list.token_accounts.filter(a=>keyRE.test(a.owner)&&Number(a.amount)>0).map(a=>a.owner))].filter(o=>o!==SYSTEM);
  const statements=[];
@@ -102,38 +192,41 @@ async function discover(env,j,rpc){
  const done=limited||list.token_accounts.length<PAGE_LIMIT;
  await q(env,'UPDATE jobs SET page=page+1,selected=?,cap_hit=?,status=?,retry_count=0,message=NULL WHERE id=?',count,limited?1:0,done?'scanning':'discovering',j.id).run();
 }
-async function scanGroup(env,j,rpc){
- const rows=(await q(env,"SELECT owner FROM holders WHERE job_id=? AND status='pending' ORDER BY rowid LIMIT 16",j.id).all()).results;
+async function scanGroup(env,j,rpc,started=now()){
+ const rows=(await q(env,"SELECT owner,status FROM holders WHERE job_id=? AND status IN ('pending','retry1','retry2') ORDER BY CASE status WHEN 'pending' THEN 0 WHEN 'retry1' THEN 1 ELSE 2 END,rowid LIMIT 8",j.id).all()).results;
  if(!rows.length){
   const m=await market(j.mint);
-  await q(env,"UPDATE jobs SET status=CASE WHEN scanned=0 THEN 'failed' WHEN failed>0 THEN 'partial' ELSE 'complete' END, finished=?,market=?,message=CASE WHEN scanned=0 THEN 'No eligible wallets completed.' WHEN failed>0 THEN 'Some wallets failed; only successful scans are included.' ELSE NULL END WHERE id=?",now(),m?JSON.stringify(m):null,j.id).run();
+  await q(env,"UPDATE jobs SET status=CASE WHEN scanned=0 THEN 'failed' WHEN failed>0 THEN 'partial' ELSE 'complete' END, finished=?,market=COALESCE(?,market),message=CASE WHEN scanned=0 THEN 'No eligible wallets completed.' WHEN failed>0 THEN 'Some wallets failed; only successful scans are included.' ELSE NULL END WHERE id=?",now(),m?JSON.stringify(m):null,j.id).run();
   return;
  }
  const addresses=rows.map(r=>r.owner);
  const states=await rpc('getMultipleAccounts',[addresses,{encoding:'base64',commitment:'finalized',dataSlice:{offset:0,length:0}}]);
  if(!Array.isArray(states.value)||states.value.length!==rows.length)throw new RpcError('Missing wallet classification.');
- const changes=[];let scanned=0,skipped=0,failed=0,positive=0,accounts=0,lamports=0,oldest=Infinity;
  for(let i=0;i<rows.length;i++){
-  const owner=rows[i].owner,info=states.value[i];
-  if(!info||info.executable||info.owner!==SYSTEM){skipped++;changes.push(q(env,"UPDATE holders SET status='skipped' WHERE job_id=? AND owner=?",j.id,owner));continue;}
+  if(now()-started>40000)break;
+  const {owner,status}=rows[i],info=states.value[i];
+  if(!info||info.executable||info.owner!==SYSTEM){
+   await env.DB.batch([q(env,"UPDATE holders SET status='skipped' WHERE job_id=? AND owner=?",j.id,owner),q(env,'UPDATE jobs SET skipped=skipped+1,retry_count=0,message=NULL WHERE id=?',j.id)]);continue;
+  }
   let x=await q(env,'SELECT lamports,accounts,scanned_at FROM wallet_cache WHERE owner=? AND scanned_at>?',owner,now()-CACHE_MS).first();
+  const changes=[];
   if(!x){
    try{
-    const a=await rpc('getTokenAccountsByOwner',[owner,{programId:SPL},{encoding:'jsonParsed',commitment:'finalized'}]);
-    const b=await rpc('getTokenAccountsByOwner',[owner,{programId:T22},{encoding:'jsonParsed',commitment:'finalized'}]);
-    if(!Array.isArray(a.value)||!Array.isArray(b.value))throw new RpcError('Missing token account data.');
-    const l=countClosable(a.value,owner,SPL),r=countClosable(b.value,owner,T22);
-    x={lamports:l.lamports+r.lamports,accounts:l.accounts+r.accounts,scanned_at:now()};
+    const a=await readWallet(rpc,owner);
+    x={...a,scanned_at:now()};
     changes.push(q(env,'INSERT INTO wallet_cache(owner,lamports,accounts,scanned_at) VALUES (?,?,?,?) ON CONFLICT(owner) DO UPDATE SET lamports=excluded.lamports,accounts=excluded.accounts,scanned_at=excluded.scanned_at',owner,x.lamports,x.accounts,x.scanned_at));
-   }catch(e){if(e instanceof BudgetError)throw e; // Retry the group on provider outage instead of recording a false zero.
-    throw new RpcError('Wallet RPC incomplete; batch will retry.');
+   }catch(e){
+    // Outages pause/retry the job without throwing away already committed wallets.
+    if(e instanceof BudgetError||!(e instanceof RpcError)||!['fallback','wallet'].includes(e.kind))throw e;
+    const next=status==='pending'?'retry1':status==='retry1'?'retry2':'failed';
+    await env.DB.batch([q(env,'UPDATE holders SET status=? WHERE job_id=? AND owner=?',next,j.id,owner),q(env,'UPDATE jobs SET failed=failed+?,message=? WHERE id=?',next==='failed'?1:0,e.message,j.id)]);
+    continue;
    }
   }
-  scanned++;positive+=x.lamports>0?1:0;lamports+=x.lamports;accounts+=x.accounts;oldest=Math.min(oldest,x.scanned_at);
   changes.push(q(env,"UPDATE holders SET status='done' WHERE job_id=? AND owner=?",j.id,owner));
+  changes.push(q(env,'UPDATE jobs SET scanned=scanned+1,positive=positive+?,lamports=lamports+?,accounts=accounts+?,oldest_scan=CASE WHEN oldest_scan IS NULL THEN ? ELSE MIN(oldest_scan,?) END,retry_count=0,message=NULL WHERE id=?',x.lamports>0?1:0,x.lamports,x.accounts,x.scanned_at,x.scanned_at,j.id));
+  await env.DB.batch(changes);
  }
- changes.push(q(env,'UPDATE jobs SET scanned=scanned+?,skipped=skipped+?,failed=failed+?,positive=positive+?,lamports=lamports+?,accounts=accounts+?,oldest_scan=CASE WHEN ? IS NULL THEN oldest_scan WHEN oldest_scan IS NULL THEN ? ELSE MIN(oldest_scan,?) END,retry_count=0,message=NULL WHERE id=?',scanned,skipped,failed,positive,lamports,accounts,oldest===Infinity?null:oldest,oldest===Infinity?null:oldest,oldest===Infinity?null:oldest,j.id));
- await env.DB.batch(changes);
 }
 async function run(env){
  const j=await q(env,"SELECT * FROM jobs WHERE status IN ('discovering','scanning') ORDER BY created LIMIT 1").first();
@@ -147,11 +240,11 @@ async function run(env){
   else {
    for(let i=0;i<4&&now()-started<35000;i++){
     const current=await q(env,'SELECT * FROM jobs WHERE id=?',j.id).first();if(current.status!=='scanning')break;
-    await scanGroup(env,current,rpc);
+    await scanGroup(env,current,rpc,started);
    }
   }
  }catch(e){
-  if(e instanceof BudgetError){await q(env,"UPDATE jobs SET message=?,resume_phase=status,status='paused' WHERE id=?",e.message,j.id).run();}
+  if(e instanceof BudgetError||(e instanceof RpcError&&e.kind==='system')){await q(env,"UPDATE jobs SET message=?,resume_phase=status,status='paused' WHERE id=?",e.message,j.id).run();}
   else{
    const n=(await q(env,'SELECT retry_count FROM jobs WHERE id=?',j.id).first()).retry_count+1;
    await q(env,"UPDATE jobs SET retry_count=?,message=?,resume_phase=status,status=CASE WHEN ?>=5 THEN 'paused' ELSE status END WHERE id=?",n,e instanceof RpcError?e.message:'Scan processing error; retry scheduled.',n,j.id).run();
@@ -163,7 +256,7 @@ async function handle(req,env){
  const send=(v,s)=>response(req,v,s);
  if(req.method==='OPTIONS')return send(null,204);
  if(req.headers.get('Origin')&&!ALLOWED.has(req.headers.get('Origin')))return send({error:'Origin not allowed.'},403);
- if(req.method==='GET'&&p==='/health')return send({ok:true});
+ if(req.method==='GET'&&p==='/health')return send({ok:true,version:VERSION});
  if(req.method==='GET'&&p==='/reports'){
   const r=await q(env,"SELECT * FROM jobs WHERE published=1 AND status IN ('complete','partial') ORDER BY finished DESC LIMIT 50").all();return send({reports:r.results.map(publicJob)});
  }
@@ -203,7 +296,7 @@ async function handle(req,env){
  }
  return send({error:'Action unavailable for this scan status.'},409);
 }
-export {countClosable,publicJob};
+export {countClosable,countBinary,decodePubkey,readWallet,scanGroup,run,rpcFailure,publicJob};
 export default {
  async fetch(req,env){try{return await handle(req,env)}catch(e){return response(req,{error:'Request could not be completed.'},500)}},
  async scheduled(event,env,ctx){ctx.waitUntil(run(env));}
