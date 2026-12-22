@@ -3,7 +3,7 @@ const SPL = 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA';
 const T22 = 'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb';
 const SYSTEM = '11111111111111111111111111111111';
 const WSOL = 'So11111111111111111111111111111111111111112';
-const LIMIT = 10000, PAGE_LIMIT = 1000, MAX_PAGES = 80, CACHE_MS = 6*3600000, VERSION = '2.0.0';
+const LIMIT = 10000, PAGE_LIMIT = 1000, MAX_PAGES = 80, CACHE_MS = 6*3600000, VERSION = '2.1.0';
 const ALLOWED = new Set(['https://arbstrategy.net','https://www.arbstrategy.net','https://arbstrategy-asty.github.io']);
 const keyRE = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 const uuidRE = /^[a-f0-9-]{36}$/;
@@ -23,6 +23,10 @@ function rpcFailure(method,status,code){
  if(status===402)return new RpcError(label+' credit limit reached.','system');
  if([400,413,422].includes(status)||[-32601,-32602,-32010,-32012].includes(code))return new RpcError(label+' unsupported/oversized wallet query ('+(status||code)+').','fallback');
  return new RpcError(label+' upstream error ('+(status||code||'invalid response')+').','temporary');
+}
+function malformedRpc(method){
+ // A malformed successful owner response can come from an oversized wallet. Use the indexed, on-chain-verified path, never on a rate limit or auth error.
+ return new RpcError(method+' returned invalid JSON.',method==='getTokenAccountsByOwner'?'fallback':'temporary');
 }
 function response(request,data,status=200){
  const origin=request.headers.get('Origin');
@@ -57,7 +61,8 @@ function rpcClient(env){
    body:JSON.stringify({jsonrpc:'2.0',id:crypto.randomUUID(),method,params}),signal:AbortSignal.timeout(12000)
   });}catch{throw new RpcError(method+' network timeout. Retrying later.');}
   if(!r.ok)throw rpcFailure(method,r.status);
-  let j;try{j=await r.json();}catch{throw new RpcError(method+' returned invalid JSON.');}
+  let j;try{j=await r.json();}catch{throw malformedRpc(method);}
+  if(!j||typeof j!=='object'||Array.isArray(j))throw malformedRpc(method);
   if(j.error||j.result==null)throw rpcFailure(method,0,Number(j.error?.code)||0);
   return j.result;
  };
@@ -109,7 +114,7 @@ async function ownerAccounts(rpc,owner,program){
  }
 }
 async function indexedWallet(rpc,owner){
- // DAS is used only when an ordinary RPC method is unsupported/oversized.
+ // DAS is used when an ordinary RPC method is unsupported, oversized or malformed.
  // It enumerates indexed candidates; on-chain binary data is still required.
  const ids=new Set();
  for(let page=1;page<=10;page++){
@@ -172,6 +177,26 @@ function publicJob(j){
  return {id:j.id,mint:j.mint,target:j.target,status:j.status,selected:j.selected,scanned:j.scanned,skipped:j.skipped,failed:j.failed,unprocessed:Math.max(0,j.selected-j.scanned-j.skipped-j.failed),positive:j.positive,accounts:j.accounts,sol,usd:Number.isFinite(usd)?usd:null,equivalent:Number.isFinite(equivalent)?equivalent:null,capHit:!!j.cap_hit,created:j.created,finished:j.finished,oldestScan:j.oldest_scan,published:!!j.published,market:m,
   scope:'Empty classic SPL and conservatively filtered Token-2022 accounts. Only currently existing system-owned addresses; no dust burning, no stake, no wSOL. Provider-order subset if cap reached. Address counts are not people.'};
 }
+function adminJob(j,serverTime=now(),queueAhead=0){
+ const live=['discovering','scanning'].includes(j.status);
+ const lease=Number(j.lease_until)||0;
+ const leaseStart=lease>serverTime?lease-180000:0;
+ // The lease is stored as the last batch-end timestamp on release (still <= now, hence unlocked).
+ const lastActivity=leaseStart||lease||null;
+ let phase=j.status;
+ if(live){
+  if(leaseStart)phase=serverTime-leaseStart<=75000?'running':'recovering';
+  else if(queueAhead>0)phase='queued';
+  else if(j.retry_count>0)phase='retrying';
+  else phase='waiting';
+ }
+ return {...publicJob(j),message:j.message,activity:{phase,queueAhead,serverTime,lastActivity,leaseStart:leaseStart||null,retryCount:j.retry_count||0,nextTick:live&&!leaseStart&&queueAhead===0?Math.floor(serverTime/60000)*60000+60000:null}};
+}
+async function earlierJobs(env,j){
+ if(!['discovering','scanning'].includes(j.status))return 0;
+ const r=await q(env,"SELECT COUNT(*) AS n FROM jobs WHERE status IN ('discovering','scanning') AND (created<? OR (created=? AND id<?))",j.created,j.created,j.id).first();
+ return r?.n||0;
+}
 async function discover(env,j,rpc){
  if(j.page===1){
   const mint=await rpc('getAccountInfo',[j.mint,{encoding:'jsonParsed',commitment:'finalized'}]);
@@ -229,7 +254,7 @@ async function scanGroup(env,j,rpc,started=now()){
  }
 }
 async function run(env){
- const j=await q(env,"SELECT * FROM jobs WHERE status IN ('discovering','scanning') ORDER BY created LIMIT 1").first();
+ const j=await q(env,"SELECT * FROM jobs WHERE status IN ('discovering','scanning') ORDER BY created,id LIMIT 1").first();
  if(!j||j.lease_until>now())return;
  const lock=await q(env,'UPDATE jobs SET lease_until=? WHERE id=? AND lease_until<=?',now()+180000,j.id,now()).run();
  if(!lock.meta.changes)return;
@@ -249,7 +274,7 @@ async function run(env){
    const n=(await q(env,'SELECT retry_count FROM jobs WHERE id=?',j.id).first()).retry_count+1;
    await q(env,"UPDATE jobs SET retry_count=?,message=?,resume_phase=status,status=CASE WHEN ?>=5 THEN 'paused' ELSE status END WHERE id=?",n,e instanceof RpcError?e.message:'Scan processing error; retry scheduled.',n,j.id).run();
   }
- }finally{await q(env,'UPDATE jobs SET lease_until=0 WHERE id=?',j.id).run();}
+ }finally{await q(env,'UPDATE jobs SET lease_until=? WHERE id=?',now(),j.id).run();}
 }
 async function handle(req,env){
  const p=new URL(req.url).pathname.replace(/\/$/,'')||'/';
@@ -269,7 +294,8 @@ async function handle(req,env){
  if(req.method==='GET'&&p==='/admin/jobs'){
   const rows=await q(env,'SELECT * FROM jobs ORDER BY created DESC LIMIT 50').all();
   const used=await q(env,'SELECT used FROM credit_meter WHERE month=?',new Date().toISOString().slice(0,7)).first();
-  return send({jobs:rows.results.map(j=>({...publicJob(j),message:j.message})),credits:used?.used||0,creditCap:Math.min(900000,Math.max(1000,Number(env.MONTHLY_SCAN_CREDITS)||200000))});
+  const serverTime=now(),active=rows.results.filter(j=>['discovering','scanning'].includes(j.status)).sort((a,b)=>a.created-b.created||a.id.localeCompare(b.id));
+  return send({jobs:rows.results.map(j=>adminJob(j,serverTime,Math.max(0,active.findIndex(a=>a.id===j.id)))),credits:used?.used||0,creditCap:Math.min(900000,Math.max(1000,Number(env.MONTHLY_SCAN_CREDITS)||200000))});
  }
  if(req.method==='POST'&&p==='/admin/jobs'){
   if(Number(req.headers.get('Content-Length')||0)>4096)return send({error:'Request too large.'},413);
@@ -284,7 +310,7 @@ async function handle(req,env){
  if(!match)return send({error:'Not found.'},404);
  const [,id,action]=match,j=await q(env,'SELECT * FROM jobs WHERE id=?',id).first();
  if(!j)return send({error:'Scan not found.'},404);
- if(req.method==='GET'&&!action)return send({...publicJob(j),message:j.message});
+ if(req.method==='GET'&&!action)return send(adminJob(j,now(),await earlierJobs(env,j)));
  if(req.method!=='POST')return send({error:'Method not allowed.'},405);
  if(action==='publish'&&['complete','partial'].includes(j.status)&&j.scanned>0){await q(env,'UPDATE jobs SET published=1 WHERE id=?',id).run();return send({ok:true,id});}
  if(action==='finish'&&j.status==='paused'&&j.scanned>0){const m=await market(j.mint);await q(env,"UPDATE jobs SET status='partial',finished=?,market=?,message='Partial result; unprocessed addresses excluded.' WHERE id=? AND status='paused'",now(),m?JSON.stringify(m):null,id).run();return send({ok:true});}
@@ -296,7 +322,7 @@ async function handle(req,env){
  }
  return send({error:'Action unavailable for this scan status.'},409);
 }
-export {countClosable,countBinary,decodePubkey,readWallet,scanGroup,run,rpcFailure,publicJob};
+export {countClosable,countBinary,decodePubkey,readWallet,scanGroup,run,rpcFailure,malformedRpc,publicJob,adminJob};
 export default {
  async fetch(req,env){try{return await handle(req,env)}catch(e){return response(req,{error:'Request could not be completed.'},500)}},
  async scheduled(event,env,ctx){ctx.waitUntil(run(env));}
