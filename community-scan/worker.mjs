@@ -4,7 +4,7 @@ const T22 = 'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb';
 const SYSTEM = '11111111111111111111111111111111';
 const WSOL = 'So11111111111111111111111111111111111111112';
 const USDC = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
-const LIMIT = 10000, PAGE_LIMIT = 1000, MAX_PAGES = 80, CACHE_MS = 6*3600000, VERSION = '2.3.2', MIN_HOLDER_USD = 25;
+const LIMIT = 10000, PAGE_LIMIT = 1000, MAX_PAGES = 80, CACHE_MS = 6*3600000, VERSION = '2.3.3', MIN_HOLDER_USD = 25;
 const ALLOWED = new Set(['https://arbstrategy.net','https://www.arbstrategy.net','https://arbstrategy-asty.github.io']);
 const keyRE = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 const uuidRE = /^[a-f0-9-]{36}$/;
@@ -32,12 +32,16 @@ class BudgetError extends Error {}
 class RpcError extends Error {
  constructor(message,kind='temporary'){super(message);this.kind=kind;}
 }
-function rpcFailure(method,status,code){
+function rpcFailure(method,status,code,providerMessage=''){
  const label = method==='getTokenAccounts'?'Helius DAS':method;
- if(status===401||status===403)return new RpcError(label+' authorization/availability error ('+(status||code)+').','system');
- if(status===429||code===-32429||code===-32029||code===429)return new RpcError(label+' rate limited. Retrying later.','temporary');
- if(status===402)return new RpcError(label+' credit limit reached.','system');
+ const msg=String(providerMessage||'').toLowerCase();
+ if(status===401||status===403||code===401||code===403||/unauthori[sz]ed|invalid api[- ]?key|forbidden|access denied/.test(msg))return new RpcError(label+' authorization/availability error ('+(status||code)+').','system');
+ if(status===429||code===-32429||code===-32029||code===429||/rate limit|too many requests|request limit/.test(msg))return new RpcError(label+' rate limited. Retrying later.','temporary');
+ if(status===402||code===402||/credit limit|out of credits|insufficient credits|quota exceeded|exceeded.*quota/.test(msg))return new RpcError(label+' credit limit reached.','system');
  if([400,413,422].includes(status)||[-32601,-32602,-32010,-32012].includes(code))return new RpcError(label+' unsupported/oversized wallet query ('+(status||code)+').','fallback');
+ // -32000 is a generic upstream RPC error. Only inside a single-wallet read may
+ // we try the existing bounded fallbacks; discovery/classification still retry globally.
+ if(code===-32000&&!status)return new RpcError(label+' upstream error (-32000).','upstream');
  return new RpcError(label+' upstream error ('+(status||code||'invalid response')+').','temporary');
 }
 function timeoutRpc(method){return new RpcError(method+' network timeout.','timeout');}
@@ -80,7 +84,7 @@ function rpcClient(env){
   if(!r.ok)throw rpcFailure(method,r.status);
   let j;try{j=await r.json();}catch(e){if(e?.name==='AbortError'||e?.name==='TimeoutError')throw timeoutRpc(method);throw malformedRpc(method);}
   if(!j||typeof j!=='object'||Array.isArray(j))throw malformedRpc(method);
-  if(j.error||j.result==null)throw rpcFailure(method,0,Number(j.error?.code)||0);
+  if(j.error||j.result==null)throw rpcFailure(method,0,Number(j.error?.code)||0,j.error?.message);
   return j.result;
  };
 }
@@ -135,7 +139,7 @@ async function ownerAccounts(rpc,owner,program){
 }
 // A wallet-local failure must not block other holder addresses. Neither auth, quota nor
 // rate-limit problems are bypassed: those still pause/retry the entire job.
-const localFailure=e=>e instanceof RpcError&&['fallback','wallet','timeout','malformed'].includes(e.kind);
+const localFailure=e=>e instanceof RpcError&&['fallback','wallet','timeout','malformed','upstream'].includes(e.kind);
 async function paginatedOwner(rpc,owner,program){
  // Helius SDK's cursor-paginated RPC method; its direct and context response formats
  // both carry explicit paginationKey. Count unique verified account public keys only.
@@ -191,7 +195,7 @@ async function readWallet(baseRpc,owner,{deadline=now()+45000,retry=false}={}){
  try{const a=await paginatedOwner(rpc,owner,SPL),b=await paginatedOwner(rpc,owner,T22);return {lamports:a.lamports+b.lamports,accounts:a.accounts+b.accounts};}
  catch(e){if(!localFailure(e))throw e;firstError=e;}
  try{return await indexedWallet(rpc,owner);}
- catch(e){if(e instanceof BudgetError||e instanceof RpcError&&!localFailure(e))throw e;throw new RpcError('Wallet deferred: '+(e instanceof RpcError?e.message:'incomplete account verification')+(firstError?' (paged fallback attempted).':'.'),'wallet');}
+ catch(e){if(e instanceof BudgetError||e instanceof RpcError&&!localFailure(e))throw e;throw new RpcError('Wallet deferred: '+(e instanceof RpcError?e.message:'incomplete account verification')+(firstError?' (paged fallback attempted).':'.'),e?.kind==='upstream'?'upstream':'wallet');}
 }
 function countClosable(items,owner,program){
  let lamports=0,accounts=0;
@@ -399,7 +403,16 @@ async function scanGroup(env,j,rpc,started=now()){
     // Outages pause/retry the job without throwing away already committed wallets.
     if(!localFailure(e))throw e;
     const next=status==='pending'?'retry1':status==='retry1'?'retry2':'failed';
-    await env.DB.batch([q(env,'UPDATE holders SET status=? WHERE job_id=? AND owner=?',next,j.id,owner),q(env,'UPDATE jobs SET failed=failed+?,retry_count=0,message=? WHERE id=?',next==='failed'?1:0,(next==='failed'?'Wallet unresolved after 3 attempts. ':'Wallet deferred; other holders continue. ')+e.message,j.id)]);
+    const upstream=e.kind==='upstream';
+    await env.DB.batch([q(env,'UPDATE holders SET status=? WHERE job_id=? AND owner=?',next,j.id,owner),q(env,'UPDATE jobs SET failed=failed+?,retry_count=CASE WHEN ?=1 THEN retry_count+1 ELSE 0 END,message=? WHERE id=?',next==='failed'?1:0,upstream?1:0,(next==='failed'?'Wallet unresolved after 3 attempts. ':'Wallet deferred; other holders continue. ')+e.message,j.id)]);
+    // Stop only after repeated consecutive terminal upstream errors, not for one problematic wallet.
+    // Success or a non-upstream local failure resets the streak. Avoid spending the entire budget in an outage.
+    if(upstream){
+     const current=await q(env,'SELECT retry_count FROM jobs WHERE id=?',j.id).first();
+     if(current.retry_count>=5){
+      await q(env,"UPDATE jobs SET status='paused',resume_phase='scanning',message='Repeated upstream errors across wallet requests; paused to protect scan credits. Resume when Helius recovers.' WHERE id=?",j.id).run();return;
+     }
+    }
     continue;
    }
   }
