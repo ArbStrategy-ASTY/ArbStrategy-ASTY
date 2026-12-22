@@ -2426,9 +2426,9 @@ body.embed-mode .passport-foot{padding:12px 16px}
     ctx.textAlign = "left";
 
     const plotX = x + 22;
-    const plotY = y + 76;
+    const plotY = y + 74;
     const plotW = w - 44;
-    const plotH = h - 92;
+    const plotH = h - 88;
 
     const values = valid.map(p => p.value);
     let min = Math.min(...values);
@@ -2439,7 +2439,17 @@ body.embed-mode .passport-foot{padding:12px 16px}
       min -= pad;
       max += pad;
     } else {
-      const pad = (max - min) * .10;
+      const range = max - min;
+      const mid = Math.max((max + min) / 2, 1e-12);
+      const relativeRange = range / mid;
+
+      // Tighter dynamic zoom so meaningful 7D moves are easier to read visually.
+      let padRatio = .05;
+      if (relativeRange < .08) padRatio = .018;
+      else if (relativeRange < .18) padRatio = .028;
+      else if (relativeRange < .35) padRatio = .04;
+
+      const pad = Math.max(range * padRatio, mid * .004);
       min -= pad;
       max += pad;
     }
@@ -2449,7 +2459,7 @@ body.embed-mode .passport-foot{padding:12px 16px}
       y: plotY + plotH - ((p.value - min) / (max - min)) * plotH
     }));
 
-    ctx.strokeStyle = "rgba(255,255,255,.045)";
+    ctx.strokeStyle = "rgba(255,255,255,.05)";
     ctx.lineWidth = 1;
     [0,.5,1].forEach(t => {
       const gy = plotY + plotH * t;
@@ -2460,7 +2470,8 @@ body.embed-mode .passport-foot{padding:12px 16px}
     });
 
     const area = ctx.createLinearGradient(0,plotY,0,plotY+plotH);
-    area.addColorStop(0, positive ? "rgba(102,230,160,.16)" : "rgba(255,130,149,.15)");
+    area.addColorStop(0, positive ? "rgba(102,230,160,.24)" : "rgba(255,130,149,.22)");
+    area.addColorStop(.55, positive ? "rgba(102,230,160,.08)" : "rgba(255,130,149,.07)");
     area.addColorStop(1,"rgba(126,103,255,0)");
     ctx.fillStyle = area;
     ctx.beginPath();
@@ -2471,23 +2482,28 @@ body.embed-mode .passport-foot{padding:12px 16px}
     ctx.fill();
 
     const line = ctx.createLinearGradient(plotX,0,plotX+plotW,0);
-    line.addColorStop(0, positive ? "#a98aff" : "#ff9aaa");
-    line.addColorStop(1, positive ? "#67e8f9" : "#d88cff");
+    line.addColorStop(0, positive ? "#af90ff" : "#ff9aaa");
+    line.addColorStop(1, positive ? "#67e8f9" : "#e38bff");
+
+    ctx.save();
     ctx.strokeStyle = line;
-    ctx.lineWidth = 3;
+    ctx.lineWidth = 3.6;
     ctx.lineJoin = "round";
     ctx.lineCap = "round";
+    ctx.shadowColor = positive ? "rgba(103,232,249,.18)" : "rgba(255,130,149,.16)";
+    ctx.shadowBlur = 10;
     ctx.beginPath();
     coords.forEach((p,i) => {
       if (i === 0) ctx.moveTo(p.x,p.y);
       else ctx.lineTo(p.x,p.y);
     });
     ctx.stroke();
+    ctx.restore();
 
     const end = coords[coords.length-1];
     ctx.fillStyle = positive ? "#67e8f9" : "#ff8295";
     ctx.beginPath();
-    ctx.arc(end.x,end.y,4.2,0,Math.PI*2);
+    ctx.arc(end.x,end.y,5,0,Math.PI*2);
     ctx.fill();
 
     ctx.textAlign = "left";
