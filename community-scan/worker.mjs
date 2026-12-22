@@ -3,7 +3,8 @@ const SPL = 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA';
 const T22 = 'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb';
 const SYSTEM = '11111111111111111111111111111111';
 const WSOL = 'So11111111111111111111111111111111111111112';
-const LIMIT = 10000, PAGE_LIMIT = 1000, MAX_PAGES = 80, CACHE_MS = 6*3600000, VERSION = '2.3.0', MIN_HOLDER_USD = 50;
+const USDC = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
+const LIMIT = 10000, PAGE_LIMIT = 1000, MAX_PAGES = 80, CACHE_MS = 6*3600000, VERSION = '2.3.1', MIN_HOLDER_USD = 50;
 const ALLOWED = new Set(['https://arbstrategy.net','https://www.arbstrategy.net','https://arbstrategy-asty.github.io']);
 const keyRE = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 const uuidRE = /^[a-f0-9-]{36}$/;
@@ -24,7 +25,7 @@ async function ensureV23Schema(env){
 }
 async function refreshedMarket(j,lookup=market){
  const previous=jobMarket(j),fresh=await lookup(j.mint);
- if(!fresh)return previous;
+ if(!validPrice(fresh?.tokenUsd))return previous;
  return filteredJob(j)?{...fresh,holderFilter:previous.holderFilter}:fresh;
 }
 class BudgetError extends Error {}
@@ -207,21 +208,67 @@ function countClosable(items,owner,program){
  }
  return {lamports,accounts};
 }
-async function market(mint){
- try{
-  const res=await fetch('https://api.dexscreener.com/tokens/v1/solana/'+mint+','+WSOL,{signal:AbortSignal.timeout(8000)});
-  if(!res.ok)return null;
-  const pairs=await res.json();if(!Array.isArray(pairs))return null;
-  const best=address=>pairs.filter(p=>p.chainId==='solana'&&p.baseToken?.address===address&&validPrice(Number(p.priceUsd))&&Number(p.liquidity?.usd)>=1000).sort((a,b)=>Number(b.liquidity.usd)-Number(a.liquidity.usd))[0];
-  const token=best(mint),sol=best(WSOL);
-  const identity=token||pairs.find(p=>p.chainId==='solana'&&p.baseToken?.address===mint);
-  return {symbol:safeText(identity?.baseToken?.symbol,22),name:safeText(identity?.baseToken?.name),tokenUsd:token?Number(token.priceUsd):null,solUsd:sol?Number(sol.priceUsd):null,tokenPair:token?.pairAddress||null,solPair:sol?.pairAddress||null,quotedAt:now(),source:'DexScreener / highest-liquidity eligible base-token pair'};
- }catch{return null;}
+// Both pool orientations are valid. Ratios are normalized as quote tokens per base token.
+const positiveNumber = n => validPrice(Number(n))?Number(n):null;
+const poolUsd = (p,mint) => p.base===mint?p.baseUsd:p.quote===mint?p.quoteUsd:null;
+const poolOther = (p,mint) => p.base===mint?p.quote:p.quote===mint?p.base:null;
+const poolIdentity = (p,mint) => p.base===mint?p.baseIdentity:p.quoteIdentity;
+function dexPool(p){
+ if(p?.chainId!=='solana')return null;
+ const ratio=positiveNumber(p.priceNative),baseUsd=positiveNumber(p.priceUsd);
+ return {base:p.baseToken?.address,quote:p.quoteToken?.address,baseIdentity:p.baseToken,quoteIdentity:p.quoteToken,
+  ratio,baseUsd,quoteUsd:positiveNumber(baseUsd&&ratio?baseUsd/ratio:null),
+  liquidity:positiveNumber(p.liquidity?.usd),address:p.pairAddress,source:'DexScreener'};
+}
+function geckoPools(body){
+ const tokens=new Map((body?.included||[]).filter(t=>t.type==='token').map(t=>[t.id,t.attributes]));
+ return (Array.isArray(body?.data)?body.data:[]).map(p=>{
+  const a=p.attributes||{},b=p.relationships?.base_token?.data?.id,q=p.relationships?.quote_token?.data?.id;
+  if(!b?.startsWith('solana_')||!q?.startsWith('solana_'))return null;
+  const baseUsd=positiveNumber(a.base_token_price_usd),quoteUsd=positiveNumber(a.quote_token_price_usd);
+  const inverse=positiveNumber(a.quote_token_price_base_token);
+  const ratio=positiveNumber(a.base_token_price_quote_token)||(inverse?positiveNumber(1/inverse):null);
+  return {base:b.slice(7),quote:q.slice(7),baseIdentity:tokens.get(b),quoteIdentity:tokens.get(q),ratio,
+   baseUsd:baseUsd||(quoteUsd&&ratio?positiveNumber(quoteUsd*ratio):null),quoteUsd:quoteUsd||(baseUsd&&ratio?positiveNumber(baseUsd/ratio):null),
+   liquidity:positiveNumber(a.reserve_in_usd),address:a.address,source:'GeckoTerminal'};
+ });
+}
+async function market(mint,fetcher=fetch){
+ // Separate token and SOL queries avoid relying on the multi-token endpoint or the token's base orientation.
+ const load=async(url,parse)=>{
+  try{const r=await fetcher(url,{signal:AbortSignal.timeout(8000),headers:{Accept:'application/json'}});return r.ok?parse(await r.json()):[];}catch{return [];}
+ };
+ const dex=address=>load('https://api.dexscreener.com/token-pairs/v1/solana/'+address,body=>Array.isArray(body)?body.map(dexPool):[]);
+ const gecko=address=>load('https://api.geckoterminal.com/api/v2/networks/solana/tokens/'+address+'/pools?include=base_token,quote_token',geckoPools);
+ const rows=(await Promise.all([dex(mint),dex(WSOL),gecko(mint),gecko(WSOL)])).flat().filter(p=>p&&p.base&&p.quote&&p.base!==p.quote);
+ const deep=rows.filter(p=>p.address&&p.liquidity>=1000);
+ // Price SOL in USD independently, preferring liquid SOL/USDC markets and avoiding the project pair where possible.
+ const solCandidates=deep.filter(p=>poolOther(p,WSOL)&&validPrice(poolUsd(p,WSOL)));
+ const solRank=p=>poolOther(p,WSOL)===USDC?0:poolOther(p,WSOL)===mint?2:1;
+ const solPair=solCandidates.sort((a,b)=>solRank(a)-solRank(b)||b.liquidity-a.liquidity)[0];
+ const solUsd=solPair?poolUsd(solPair,WSOL):null;
+ const rank=p=>poolOther(p,mint)===WSOL?0:poolOther(p,mint)===USDC?1:2;
+ const quotes=deep.filter(p=>poolOther(p,mint)).map(p=>{
+  const direct=poolOther(p,mint)===WSOL;
+  const tokenSol=direct&&p.ratio?positiveNumber(p.base===mint?p.ratio:1/p.ratio):null;
+  const usd=tokenSol&&solUsd?positiveNumber(tokenSol*solUsd):poolUsd(p,mint);
+  return {p,tokenSol,usd};
+ }).filter(x=>validPrice(x.usd)).sort((a,b)=>rank(a.p)-rank(b.p)||b.p.liquidity-a.p.liquidity);
+ const selected=quotes[0],token=selected?.p;
+ if(!token&&!solPair)return null;
+ const identityPool=token||rows.find(p=>poolOther(p,mint));
+ const identity=identityPool?poolIdentity(identityPool,mint):null;
+ const tokenUsd=selected?.usd||null;
+ const tokenSol=mint===WSOL?1:selected?.tokenSol||(tokenUsd&&solUsd?positiveNumber(tokenUsd/solUsd):null);
+ return {symbol:safeText(identity?.symbol,22),name:safeText(identity?.name),tokenUsd,solUsd,tokenSol,
+  tokenPair:token?.address||null,solPair:solPair?.address||null,tokenLiquidityUsd:token?.liquidity||null,
+  pricingPairType:token?['SOL','USDC','other'][rank(token)]:null,quotedAt:now(),
+  source:token?token.source:solPair?.source,solSource:solPair?.source||null};
 }
 function publicJob(j){
  const m=jobMarket(j),sol=j.lamports/1e9;
  const usd=validPrice(m?.solUsd)?sol*m.solUsd:null;
- const equivalent=usd!==null&&validPrice(m?.tokenUsd)?usd/m.tokenUsd:null;
+ const equivalent=validPrice(m?.tokenSol)?sol/m.tokenSol:usd!==null&&validPrice(m?.tokenUsd)?usd/m.tokenUsd:null;
  return {id:j.id,mint:j.mint,target:j.target,status:j.status,selected:j.selected,scanned:j.scanned,skipped:j.skipped,failed:j.failed,unprocessed:Math.max(0,j.selected-j.scanned-j.skipped-j.failed),positive:j.positive,accounts:j.accounts,sol,usd:Number.isFinite(usd)?usd:null,equivalent:Number.isFinite(equivalent)?equivalent:null,capHit:!!j.cap_hit,created:j.created,finished:j.finished,oldestScan:j.oldest_scan,published:!!j.published,market:m,holderFilter:m?.holderFilter||null,
   scope:'Empty classic SPL and conservatively filtered Token-2022 accounts. Only currently existing system-owned addresses; no dust burning, no stake, no wSOL. Provider-order subset if cap reached. Address counts are not people.'};
 }
@@ -262,7 +309,7 @@ async function discoverQualified(env,j,rpc,lookup=market){
    if(!validPrice(quote?.tokenUsd))throw new RpcError('No reliable token USD price. The $50 holder filter cannot be applied; retry when a price is available.','system');
    const minRaw=MIN_HOLDER_USD/quote.tokenUsd*10**decimals;
    if(!Number.isFinite(minRaw)||minRaw<=0)throw new RpcError('Invalid token price or decimals for the $50 holder filter.','system');
-   f={minimumUsd:MIN_HOLDER_USD,tokenUsd:quote.tokenUsd,decimals,quotedAt:quote.quotedAt||now(),pair:quote.tokenPair||null};
+   f={minimumUsd:MIN_HOLDER_USD,tokenUsd:quote.tokenUsd,decimals,quotedAt:quote.quotedAt||now(),pair:quote.tokenPair||null,source:quote.source||null,pairType:quote.pricingPairType||null};
    m={...quote,holderFilter:f};
    await q(env,'UPDATE jobs SET market=? WHERE id=?',JSON.stringify(m),j.id).run();
   }
@@ -427,7 +474,7 @@ async function handle(req,env){
  }
  return send({error:'Action unavailable for this scan status.'},409);
 }
-export {countClosable,countBinary,decodePubkey,readWallet,scanGroup,run,rpcFailure,timeoutRpc,malformedRpc,paginatedOwner,publicJob,adminJob,discoverQualified,ensureV23Schema,refreshedMarket};
+export {countClosable,countBinary,decodePubkey,readWallet,scanGroup,run,rpcFailure,timeoutRpc,malformedRpc,paginatedOwner,publicJob,adminJob,discoverQualified,ensureV23Schema,refreshedMarket,market};
 export default {
  async fetch(req,env){try{return await handle(req,env)}catch(e){return response(req,{error:'Request could not be completed.'},500)}},
  async scheduled(event,env,ctx){ctx.waitUntil(run(env));}
