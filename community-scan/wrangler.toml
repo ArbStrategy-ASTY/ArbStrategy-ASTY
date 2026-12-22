@@ -1,7 +1,9 @@
 name = "asty-unlockr-community-scan"
 main = "worker.mjs"
 compatibility_date = "2026-12-22"
-workers_dev = true
+workers_dev = false
+preview_urls = false
+keep_vars = true
 routes = [{ pattern = "communityscan.arbstrategy.net", custom_domain = true }]
 [triggers]
 crons = ["* * * * *"]
