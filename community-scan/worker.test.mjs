@@ -14,13 +14,15 @@ import {DatabaseSync} from 'node:sqlite';
 import {readFileSync} from 'node:fs';
 import {countBinary,decodePubkey,readWallet,scanGroup,rpcFailure} from './worker.mjs';
 const owner='11111111111111111111111111111112',other='11111111111111111111111111111113';
+let testTokenAccountNo=0;
 function binaryWallet({program=spl,who=owner,amount=0n,authority=null,native=false,extension=null}={}){
  const b=new Uint8Array(extension===null?165:170),d=new DataView(b.buffer);
  b.set(decodePubkey(who),32);d.setBigUint64(64,amount,true);b[108]=1;
  if(native)d.setUint32(109,1,true);
  if(authority){d.setUint32(129,1,true);b.set(decodePubkey(authority),133);}
  if(extension!==null){b[165]=2;d.setUint16(166,extension,true);}
- return {account:{owner:program,lamports:2039280,data:[Buffer.from(b).toString('base64'),'base64']}};
+ const pubkey='111111111111111111111111111111'+('123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz'[Math.floor(testTokenAccountNo/58)%58])+('123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz'[testTokenAccountNo++%58]);
+ return {pubkey,account:{owner:program,lamports:2039280,data:[Buffer.from(b).toString('base64'),'base64']}};
 }
 test('base64 verifies ownership, zero balance, native status and close authority',()=>{
  assert.deepEqual(countBinary([binaryWallet(),binaryWallet({amount:1n}),binaryWallet({native:true}),binaryWallet({authority:other}),binaryWallet({authority:owner}),binaryWallet({who:other})],owner,spl),{lamports:4078560,accounts:2});
@@ -71,7 +73,7 @@ test('admin status distinguishes current lease, queue, retry, stale worker, and 
 });
 import {timeoutRpc,paginatedOwner} from './worker.mjs';
 test('paginated RPC reads both response shapes, deduplicates and requires explicit terminal cursor',async()=>{
- let calls=[];const rows=[{pubkey:other,...binaryWallet()},{pubkey:'11111111111111111111111111111114',...binaryWallet()}];
+ let calls=[];const rows=[{...binaryWallet(),pubkey:other},{...binaryWallet(),pubkey:'11111111111111111111111111111114'}];
  const rpc=async(m,p,c)=>{calls.push({m,p,c});return p[2].paginationKey?{value:{accounts:rows,paginationKey:null}}:{value:[rows[0]],paginationKey:'next-page'};};
  assert.deepEqual(await paginatedOwner(rpc,owner,spl),{lamports:4078560,accounts:2});
  assert.equal(calls.length,2);assert.equal(calls[0].p[2].limit,100);assert.equal(calls[1].p[2].paginationKey,'next-page');
@@ -91,4 +93,50 @@ test('the exact reported failure (invalid owner JSON then DAS timeout) defers on
  await scanGroup(env,job(),rpc);assert.equal(status(owner),'retry2');
  await scanGroup(env,job(),rpc);assert.equal(status(owner),'failed');assert.equal(job().scanned,1);assert.equal(job().failed,1);assert.equal(job().lamports,2039280);
  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM wallet_cache').get().n,1);
+});
+
+import {discoverQualified,ensureV23Schema,refreshedMarket} from './worker.mjs';
+test('standard owner query counts each account public key only once',async()=>{
+ const row=binaryWallet();
+ const rpc=async(m,p)=>({value:p[1].programId===spl?[row,row,row]:[]});
+ assert.deepEqual(await readWallet(rpc,owner),{lamports:2039280,accounts:1});
+});
+test('new schema is additive and idempotent',async()=>{
+ const {env,db}=mockDB();await ensureV23Schema(env);await ensureV23Schema(env);
+ assert.equal(db.prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE name IN ('discovery_accounts','wallet_cache_v23')").get().n,2);
+});
+test('$50 filter sums distinct main-token accounts across pages, honors decimals and excludes dust before the cap',async()=>{
+ const {env,db}=mockDB();
+ const mint='11111111111111111111111111111115',c='11111111111111111111111111111116',d='11111111111111111111111111111117';
+ db.prepare("INSERT INTO jobs(id,mint,target,status,created,market) VALUES('test',?,2,'discovering',1,?)").run(mint,JSON.stringify({holderFilter:{minimumUsd:50}}));
+ const job=()=>db.prepare("SELECT * FROM jobs WHERE id='test'").get();
+ const a1='11111111111111111111111111111121',a2='11111111111111111111111111111122',a3='11111111111111111111111111111123',a4='11111111111111111111111111111124';
+ const t=(address,owner,amount)=>({address,owner,amount,mint});
+ // 6 decimals, $2/token => qualification threshold 25,000,000 base units.
+ const dust=t(a3,c,24999999),exact=t(a4,d,25000000),one=t(a1,owner,12000000),two=t(a2,owner,'13000000');
+ const first=Array.from({length:1000},(_,i)=>i===0?one:dust);
+ const rpc=async(m,p)=>m==='getAccountInfo'?{value:{owner:spl,data:{parsed:{type:'mint',info:{decimals:6}}}}}:{token_accounts:p.page===1?first:[one,two,exact]};
+ let quoteCalls=0;const quote=async()=>{quoteCalls++;return {name:'Test',tokenUsd:2,quotedAt:100,tokenPair:'p'};};
+ await discoverQualified(env,job(),rpc,quote);assert.equal(job().status,'discovering');assert.equal(job().selected,0);
+ await discoverQualified(env,job(),rpc,quote);assert.equal(job().status,'scanning');assert.equal(job().selected,2);assert.equal(quoteCalls,1);
+ assert.deepEqual(db.prepare('SELECT owner FROM holders ORDER BY owner').all().map(x=>x.owner),[owner,d].sort());
+ assert.equal(db.prepare('SELECT COUNT(*) AS n FROM discovery_accounts').get().n,4);
+ assert.equal(publicJob(job()).holderFilter.minimumUsd,50);
+ const latest=await refreshedMarket(job(),async()=>({tokenUsd:3,quotedAt:200}));assert.equal(latest.tokenUsd,3);assert.equal(latest.holderFilter.tokenUsd,2);
+});
+test('missing quote pauses rather than scanning unfiltered and does not discover holders',async()=>{
+ const {env,db}=mockDB();db.prepare("INSERT INTO jobs(id,mint,target,status,created,market) VALUES('test',?,10,'discovering',1,?)").run(owner,JSON.stringify({holderFilter:{minimumUsd:50}}));
+ const job=db.prepare("SELECT * FROM jobs WHERE id='test'").get();let calls=0;
+ const rpc=async()=>{calls++;return {value:{owner:spl,data:{parsed:{type:'mint',info:{decimals:9}}}}};};
+ await assert.rejects(discoverQualified(env,job,rpc,async()=>null),e=>e.kind==='system'&&/\$50/.test(e.message));assert.equal(calls,1);
+ assert.equal(db.prepare('SELECT COUNT(*) AS n FROM holders').get().n,0);
+});
+test('filtered job never reuses legacy wallet recovery cache',async()=>{
+ const {env,db}=mockDB();const filter=JSON.stringify({holderFilter:{minimumUsd:50,tokenUsd:1,decimals:6}});
+ db.prepare("INSERT INTO jobs(id,mint,target,status,selected,created,market) VALUES('test',?,1,'scanning',1,1,?)").run(owner,filter);
+ db.prepare("INSERT INTO holders(job_id,owner) VALUES('test',?)").run(owner);
+ db.prepare('INSERT INTO wallet_cache VALUES (?,?,?,?)').run(owner,111000000000,59004,Date.now());
+ const rpc=async(m,p)=>m==='getMultipleAccounts'?{value:[{owner:'11111111111111111111111111111111',executable:false}]}:{value:p[1].programId===spl?[binaryWallet()]:[]};
+ await scanGroup(env,db.prepare("SELECT * FROM jobs WHERE id='test'").get(),rpc);
+ assert.equal(db.prepare("SELECT lamports FROM jobs WHERE id='test'").get().lamports,2039280);assert.equal(db.prepare('SELECT accounts FROM wallet_cache_v23').get().accounts,1);
 });

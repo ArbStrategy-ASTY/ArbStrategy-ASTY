@@ -1,4 +1,4 @@
-# ASTY Unlockr Community Scan · V2.2
+# ASTY Unlockr Community Scan · V2.3
 Standalone team console with credential-protected scans. Existing Unlockr and ASTY services are unchanged.
 
 - Team page: https://arbstrategy.net/UnlockrCommunityScan.html (requires ADMIN_TOKEN to scan or see private results). No public reports, wallet-connection CTA, or publication step in the team UI. The legacy published-report API remains available only for previously published reports; new scans stay private.
@@ -10,6 +10,9 @@ Standalone team console with credential-protected scans. Existing Unlockr and AS
 - Post generator: 1600×1600 graphic in original approved Unlockr marketing bot style; original ASTY logo/wolf, direct project address, SOL value, equivalent, coverage. Optional X handle; no automatic X publication. No public report link: CTA is actual Unlockr URL.
 - Local tests: `node --test community-scan/worker.test.mjs`, including binary validation, fallback, 429 behavior and D1-style SQLite persistence across outages. Real provider behavior needs a new 100-wallet test via the team console.
 
-Deployment: existing D1 tables are compatible; no destructive migration. Worker source is `worker.mjs`; deploy only the named scanner with existing binding, secrets, cron and custom domain. Automatic Cloudflare builds were disabled during initial rollout; deploy deliberately when changing Worker source.
+Deployment: V2.3 creates two additive tables automatically on the first new filtered scan; no destructive migration, no loss of existing reports. Worker source is `worker.mjs`; deploy only the named scanner with existing binding, secrets, cron and custom domain. Automatic Cloudflare builds were disabled during initial rollout; deploy deliberately when changing Worker source.
 
 V2.2: malformed or timed-out owner requests try the Helius cursor-paginated RPC (100 accounts per page), then small DAS pages (50) with on-chain verification in groups of 30. A wallet-local failure is deferred up to twice while other holders continue; after three failed attempts it remains explicitly unresolved, never counted as zero. Authentication, provider rate-limit and budget problems still pause/retry globally. Every wallet is time-bounded; very large wallets can be unresolved, making reports partial. V2 RPC availability must be confirmed on the configured Helius plan; reserve 10 credits conservatively per V2 request. No database or frontend migration.
+
+
+V2.3: new scans require at least $50 of the chosen main/project token at discovery. The Worker snapshots the DexScreener USD price and mint decimals, stores the distinct token accounts from paginated Helius holder discovery and sums amounts per owner before applying the threshold and requested maximum. Missing prices pause instead of falling back to unfiltered. Results are based on indexed discovery data (not a simultaneous on-chain snapshot); while scanning and later the holding may change. The 80-page discovery cap may cause a subset. Previous jobs stay clearly unfiltered, and the team page does not generate marketing posts from them. New scans use a separate six-hour recovery cache, never V2.2's legacy aggregates; direct RPC now requires and deduplicates unique account public keys. The threshold does not guarantee a human holder or exclude every bot; no arbitrary recovery cutoff is applied.
