@@ -114,15 +114,17 @@ test('$50 filter sums distinct main-token accounts across pages, honors decimals
  const t=(address,owner,amount)=>({address,owner,amount,mint});
  // 6 decimals, $2/token => qualification threshold 25,000,000 base units.
  const dust=t(a3,c,24999999),exact=t(a4,d,25000000),one=t(a1,owner,12000000),two=t(a2,owner,'13000000');
- const first=Array.from({length:1000},(_,i)=>i===0?one:dust);
- const rpc=async(m,p)=>m==='getAccountInfo'?{value:{owner:spl,data:{parsed:{type:'mint',info:{decimals:6}}}}}:{token_accounts:p.page===1?first:[one,two,exact]};
+ const first=[one,dust]; // A short nonempty page must not terminate discovery.
+ const rpc=async(m,p)=>m==='getAccountInfo'?{value:{owner:spl,data:{parsed:{type:'mint',info:{decimals:6}}}}}:{token_accounts:p.page===1?first:p.page===2?[one,two,exact]:[]};
  let quoteCalls=0;const quote=async()=>{quoteCalls++;return {name:'Test',tokenUsd:2,quotedAt:100,tokenPair:'p'};};
  await discoverQualified(env,job(),rpc,quote);assert.equal(job().status,'discovering');assert.equal(job().selected,0);
+ await discoverQualified(env,job(),rpc,quote);assert.equal(job().status,'discovering');assert.equal(job().selected,2);
  await discoverQualified(env,job(),rpc,quote);assert.equal(job().status,'scanning');assert.equal(job().selected,2);assert.equal(quoteCalls,1);
  assert.deepEqual(db.prepare('SELECT owner FROM holders ORDER BY owner').all().map(x=>x.owner),[owner,d].sort());
  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM discovery_accounts').get().n,4);
  assert.equal(publicJob(job()).holderFilter.minimumUsd,50);
- const latest=await refreshedMarket(job(),async()=>({tokenUsd:3,quotedAt:200}));assert.equal(latest.tokenUsd,3);assert.equal(latest.holderFilter.tokenUsd,2);
+ assert.deepEqual(publicJob(job()).discovery,{tokenAccounts:4,uniqueOwners:3,qualifiedOwners:2,minimumUsd:50,complete:true,pages:3});
+ const latest=await refreshedMarket(job(),async()=>({tokenUsd:3,quotedAt:200}));assert.equal(latest.tokenUsd,3);assert.equal(latest.holderFilter.tokenUsd,2);assert.equal(latest.discovery.uniqueOwners,3);
 });
 test('missing quote pauses rather than scanning unfiltered and does not discover holders',async()=>{
  const {env,db}=mockDB();db.prepare("INSERT INTO jobs(id,mint,target,status,created,market) VALUES('test',?,10,'discovering',1,?)").run(owner,JSON.stringify({holderFilter:{minimumUsd:50}}));
@@ -165,4 +167,19 @@ test('no eligible pool yields no usable project price and no fabricated token eq
  const q=await market(project,providers([pair(project,wsol,0,0,5000,'invalid'),pair(wsol,usdc,100,100,100000,'sol')]));
  assert.equal(q.tokenUsd,null);assert.equal(q.tokenSol,null);assert.equal(publicJob({lamports:1000000000,market:JSON.stringify(q)}).equivalent,null);
  assert.equal(await market(project,providers(null)),null);
+});
+
+test('$25 filter counts accounts separately from deduplicated holders, selects qualified owners before cap',async()=>{
+ const {env,db}=mockDB(),mint='11111111111111111111111111111115',c='11111111111111111111111111111116',d='11111111111111111111111111111117';
+ db.prepare("INSERT INTO jobs(id,mint,target,status,created,market) VALUES('test',?,1,'discovering',1,?)").run(mint,JSON.stringify({holderFilter:{minimumUsd:25}}));
+ const job=()=>db.prepare("SELECT * FROM jobs WHERE id='test'").get();
+ const a1='11111111111111111111111111111121',a2='11111111111111111111111111111122',a3='11111111111111111111111111111123',a4='11111111111111111111111111111124';
+ const t=(address,owner,amount)=>({address,owner,amount,mint});
+ const rpc=async(method,p)=>method==='getAccountInfo'?{value:{owner:spl,data:{parsed:{type:'mint',info:{decimals:6}}}}}:{token_accounts:p.page===1?[t(a1,owner,7000000),t(a2,owner,5500000),t(a3,c,12499999),t(a4,d,12500000)]:[]};
+ const quote=async()=>({tokenUsd:2,quotedAt:100});
+ await discoverQualified(env,job(),rpc,quote);assert.equal(job().status,'discovering');assert.equal(publicJob(job()).discovery.complete,false);
+ await discoverQualified(env,job(),rpc,quote);
+ assert.equal(job().status,'scanning');assert.equal(job().selected,1);assert.equal(job().cap_hit,1);
+ assert.deepEqual(publicJob(job()).discovery,{tokenAccounts:4,uniqueOwners:3,qualifiedOwners:2,minimumUsd:25,complete:true,pages:2});
+ assert.equal(publicJob(job()).holderFilter.minimumUsd,25);
 });
