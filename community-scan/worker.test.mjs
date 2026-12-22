@@ -27,9 +27,9 @@ test('base64 verifies ownership, zero balance, native status and close authority
  assert.deepEqual(countBinary([binaryWallet({program:t22,extension:7}),binaryWallet({program:t22,extension:2}),binaryWallet({program:t22})],owner,t22),{lamports:4078560,accounts:2});
 });
 test('unsupported RPC uses indexed candidates verified on-chain; 429 does not use another path',async()=>{
- const calls=[];const rpc=async(method,params)=>{calls.push(method);if(method==='getTokenAccountsByOwner')throw rpcFailure(method,400);if(method==='getTokenAccounts')return {token_accounts:[{owner,address:other,amount:0}]};return {value:[binaryWallet().account]};};
+ const calls=[];const rpc=async(method,params)=>{calls.push(method);if(method==='getTokenAccountsByOwner'||method==='getTokenAccountsByOwnerV2')throw rpcFailure(method,400);if(method==='getTokenAccounts')return {token_accounts:[{owner,address:other,amount:0}]};return {value:[binaryWallet().account]};};
  assert.deepEqual(await readWallet(rpc,owner),{lamports:2039280,accounts:1});
- assert.deepEqual(calls,['getTokenAccountsByOwner','getTokenAccounts','getMultipleAccounts']);
+ assert.deepEqual(calls,['getTokenAccountsByOwner','getTokenAccountsByOwnerV2','getTokenAccounts','getMultipleAccounts']);
  let n=0;await assert.rejects(readWallet(async(m)=>{n++;throw rpcFailure(m,429);},owner),/rate limited/);assert.equal(n,1);
 });
 function mockDB(){
@@ -50,11 +50,11 @@ test('successful wallet persists even if next wallet hits RPC outage, then resum
  outage=false;await scanGroup(env,job(),rpc);assert.equal(job().scanned,2);assert.equal(job().lamports,4078560);assert.equal(firstCalls,2);
 });
 import {malformedRpc,adminJob} from './worker.mjs';
-test('malformed owner response falls back to on-chain verified index; unrelated malformed response stays temporary',async()=>{
- const calls=[];const rpc=async(method)=>{calls.push(method);if(method==='getTokenAccountsByOwner')throw malformedRpc(method);if(method==='getTokenAccounts')return {token_accounts:[{owner,address:other,amount:'0'}]};return {value:[binaryWallet().account]};};
+test('malformed owner response falls back to on-chain verified index; unrelated malformed response can be isolated during wallet processing',async()=>{
+ const calls=[];const rpc=async(method)=>{calls.push(method);if(method==='getTokenAccountsByOwner'||method==='getTokenAccountsByOwnerV2')throw malformedRpc(method);if(method==='getTokenAccounts')return {token_accounts:[{owner,address:other,amount:'0'}]};return {value:[binaryWallet().account]};};
  assert.deepEqual(await readWallet(rpc,owner),{lamports:2039280,accounts:1});
- assert.deepEqual(calls,['getTokenAccountsByOwner','getTokenAccounts','getMultipleAccounts']);
- assert.equal(malformedRpc('getTokenAccounts').kind,'temporary');
+ assert.deepEqual(calls,['getTokenAccountsByOwner','getTokenAccountsByOwnerV2','getTokenAccounts','getMultipleAccounts']);
+ assert.equal(malformedRpc('getTokenAccounts').kind,'malformed');
 });
 test('admin status distinguishes current lease, queue, retry, stale worker, and completed job',()=>{
  const t=1000000,job={id:'j',status:'scanning',selected:191,scanned:3,skipped:3,failed:0,lease_until:0,retry_count:0,lamports:0};
@@ -68,4 +68,27 @@ test('admin status distinguishes current lease, queue, retry, stale worker, and 
  assert.equal(adminJob({...job,status:'complete'},t).activity.phase,'complete');
  assert.equal(adminJob(job,t).activity.nextTick,1020000);
  assert.equal(publicJob(job).activity,undefined);
+});
+import {timeoutRpc,paginatedOwner} from './worker.mjs';
+test('paginated RPC reads both response shapes, deduplicates and requires explicit terminal cursor',async()=>{
+ let calls=[];const rows=[{pubkey:other,...binaryWallet()},{pubkey:'11111111111111111111111111111114',...binaryWallet()}];
+ const rpc=async(m,p,c)=>{calls.push({m,p,c});return p[2].paginationKey?{value:{accounts:rows,paginationKey:null}}:{value:[rows[0]],paginationKey:'next-page'};};
+ assert.deepEqual(await paginatedOwner(rpc,owner,spl),{lamports:4078560,accounts:2});
+ assert.equal(calls.length,2);assert.equal(calls[0].p[2].limit,100);assert.equal(calls[1].p[2].paginationKey,'next-page');
+ await assert.rejects(paginatedOwner(async()=>({value:[]}),owner,spl),/Missing paginated/);
+ await assert.rejects(paginatedOwner(async()=>({value:[],paginationKey:'repeat'}),owner,spl),/cursor repeated/);
+});
+test('the exact reported failure (invalid owner JSON then DAS timeout) defers one holder while subsequent holder scans and is not counted twice',async()=>{
+ const {db,env}=mockDB();db.prepare("INSERT INTO jobs(id,mint,target,status,selected,created) VALUES('test',?,2,'scanning',2,1)").run(owner);
+ const add=db.prepare("INSERT INTO holders(job_id,owner) VALUES('test',?)");add.run(owner);add.run(other);
+ const calls=[];const rpc=async(m,p)=>{calls.push(m);if(m==='getMultipleAccounts')return {value:p[0].map(()=>({owner:'11111111111111111111111111111111',executable:false}))};
+ if(m==='getTokenAccountsByOwner'&&p[0]===owner)throw malformedRpc(m);
+ if(m==='getTokenAccountsByOwnerV2')throw rpcFailure(m,400);
+ if(m==='getTokenAccounts'){assert.equal(p.limit,50);throw timeoutRpc(m);}
+ return {value:p[1].programId===spl?[binaryWallet({who:p[0]})]:[]};};
+ const job=()=>db.prepare("SELECT * FROM jobs WHERE id='test'").get(),status=o=>db.prepare("SELECT status FROM holders WHERE job_id='test' AND owner=?").get(o).status;
+ await scanGroup(env,job(),rpc);assert.equal(status(owner),'retry1');assert.equal(status(other),'done');assert.equal(job().scanned,1);assert.equal(job().lamports,2039280);assert.equal(job().failed,0);
+ await scanGroup(env,job(),rpc);assert.equal(status(owner),'retry2');
+ await scanGroup(env,job(),rpc);assert.equal(status(owner),'failed');assert.equal(job().scanned,1);assert.equal(job().failed,1);assert.equal(job().lamports,2039280);
+ assert.equal(db.prepare('SELECT COUNT(*) AS n FROM wallet_cache').get().n,1);
 });
