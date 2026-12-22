@@ -140,3 +140,29 @@ test('filtered job never reuses legacy wallet recovery cache',async()=>{
  await scanGroup(env,db.prepare("SELECT * FROM jobs WHERE id='test'").get(),rpc);
  assert.equal(db.prepare("SELECT lamports FROM jobs WHERE id='test'").get().lamports,2039280);assert.equal(db.prepare('SELECT accounts FROM wallet_cache_v23').get().accounts,1);
 });
+
+import {market} from './worker.mjs';
+const wsol='So11111111111111111111111111111111111111112',usdc='EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v',project='ASTYqeaoK83Zs1pTFEXZUB6BM8cG8YLTsN852NUkt7ZR';
+const pair=(base,quote,priceUsd,priceNative,liquidity,pairAddress)=>({chainId:'solana',baseToken:{address:base,symbol:base===project?'ASTY':base===wsol?'SOL':'USDC'},quoteToken:{address:quote,symbol:quote===project?'ASTY':quote===wsol?'SOL':'USDC'},priceUsd,priceNative,liquidity:{usd:liquidity},pairAddress});
+const providers=(dex,gecko)=>async url=>({ok:!url.includes('dexscreener')||dex!==null,json:async()=>url.includes('dexscreener')?dex:gecko||{data:[]}});
+test('prefers deepest liquid direct SOL pool, including reversed base/quote orientation',async()=>{
+ const rows=[pair(project,usdc,0.02,0.02,100000,'usdc'),pair(project,wsol,0.02,0.0002,10000,'shallow'),pair(wsol,project,100,10000,50000,'reverse'),pair(project,wsol,500,5,999,'tiny'),pair(wsol,usdc,100,100,1000000,'sol-usdc')];
+ const q=await market(project,providers(rows));
+ assert.equal(q.tokenPair,'reverse');assert.equal(q.tokenSol,0.0001);assert.equal(q.tokenUsd,0.01);assert.equal(q.solUsd,100);assert.equal(q.symbol,'ASTY');assert.equal(q.pricingPairType,'SOL');
+ const r=publicJob({lamports:1500000000,market:JSON.stringify(q)});assert.equal(r.equivalent,15000);
+});
+test('uses correct quote-side USD price when direct SOL pool is not eligible',async()=>{
+ const q=await market(project,providers([pair(project,wsol,0.01,0.0001,999,'tiny'),pair(usdc,project,1,100,10000,'reverse-usdc'),pair(wsol,usdc,100,100,100000,'sol')]));
+ assert.equal(q.tokenUsd,0.01);assert.equal(q.tokenPair,'reverse-usdc');assert.equal(q.pricingPairType,'USDC');
+});
+test('GeckoTerminal fallback reads project token as quote side and SOL ratio when DexScreener fails',async()=>{
+ const pool=(base,quote,attrs)=>({attributes:attrs,relationships:{base_token:{data:{id:'solana_'+base}},quote_token:{data:{id:'solana_'+quote}}}});
+ const data=[pool(wsol,project,{address:'gt-asty',reserve_in_usd:'8000',base_token_price_usd:'100',quote_token_price_usd:'0.01',base_token_price_quote_token:'10000'}),pool(wsol,usdc,{address:'gt-sol',reserve_in_usd:'1000000',base_token_price_usd:'100',quote_token_price_usd:'1',base_token_price_quote_token:'100'})];
+ const q=await market(project,providers(null,{data,included:[{type:'token',id:'solana_'+project,attributes:{symbol:'ASTY',name:'ArbStrategy'}}]}));
+ assert.equal(q.tokenPair,'gt-asty');assert.equal(q.tokenUsd,0.01);assert.equal(q.tokenSol,0.0001);assert.equal(q.source,'GeckoTerminal');assert.equal(q.name,'ArbStrategy');
+});
+test('no eligible pool yields no usable project price and no fabricated token equivalent',async()=>{
+ const q=await market(project,providers([pair(project,wsol,0,0,5000,'invalid'),pair(wsol,usdc,100,100,100000,'sol')]));
+ assert.equal(q.tokenUsd,null);assert.equal(q.tokenSol,null);assert.equal(publicJob({lamports:1000000000,market:JSON.stringify(q)}).equivalent,null);
+ assert.equal(await market(project,providers(null)),null);
+});
