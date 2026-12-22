@@ -821,63 +821,70 @@ textarea{min-height:145px;resize:vertical;font:13px/1.5 ui-monospace,monospace}
 footer{font-size:10px}
 @media(max-width:820px){.community-grid,.post-grid{grid-template-columns:1fr}}
 @media(max-width:560px){.unlockr-title{font-size:clamp(35px,10.5vw,47px)}.stat{padding:12px}.stat strong{font-size:20px}.actions .btn{flex:1 1 auto}.report-row{padding:10px}}
+
+.team-heading{padding:24px 0 8px}.team-heading h1{font-size:clamp(23px,4vw,36px);line-height:1.15;letter-spacing:-.04em;margin:0;font-weight:950}
+.team-heading span{color:var(--purple)}
+.topbar{position:relative!important;top:auto!important}
+.wrap{padding-top:0!important}
+#teamPanel{background:transparent;border:0;padding:0;box-shadow:none}
+#teamPanel>.row-between{margin:8px 0 12px}
+#login{max-width:500px;background:rgba(255,255,255,.025);border:1px solid var(--line);border-radius:16px;padding:18px}
+#teamContent{gap:12px}
+#teamContent>.card{margin:0}
+#teamMessage:empty,#postMessage:empty{display:none}
+.post-target{display:grid;grid-template-columns:1fr 1fr auto;align-items:end;gap:12px}
+.post-target .form-field{margin:0}.post-target .btn{min-height:44px}
+#creditStatus{margin-top:12px;padding:10px;font-size:12px}
+#jobDetail{padding:12px}
+#coverage{font-size:11px}
+@media(max-width:620px){.post-target{grid-template-columns:1fr 1fr}.post-target .btn{grid-column:1/-1}.team-heading{padding-top:16px}}
 </style>
 </head>
 <body>
 <header class="topbar"><div class="topbar-inner">
 <a class="brand-new" href="https://arbstrategy.net/" aria-label="ASTY Website"><img class="brand-logo" src="https://arbstrategy.net/assets/logo.png" alt="ASTY logo"><div class="brand-copy"><strong>$ASTY</strong><span>ArbStrategy</span></div></a>
-<div class="header-actions-new"><nav class="desktop-nav-new"><a class="navlink" href="https://arbstrategy.net/">Website</a><a class="navlink" href="https://unlockr.arbstrategy.net/">Unlockr</a><a class="navlink" href="https://t.me/ArbStrategyASTY">Telegram</a><a class="navlink buy-link" href="https://arbstrategy.net/HowToBuyASTY.html">Buy $ASTY</a></nav><button id="menuToggle" class="menu-toggle-new" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="mobileMenu"><span class="menu-icon-new"><span></span><span></span><span></span></span></button></div>
-<div class="mobile-menu-new" id="mobileMenu" aria-hidden="true"><nav class="mobile-menu-grid-new"><a class="mobile-menu-link-new" href="https://arbstrategy.net/">Website</a><a class="mobile-menu-link-new" href="https://unlockr.arbstrategy.net/">Unlockr</a><a class="mobile-menu-link-new" href="https://t.me/ArbStrategyASTY">Telegram</a><a class="mobile-menu-link-new buy-link" href="https://arbstrategy.net/HowToBuyASTY.html">Buy $ASTY</a></nav></div>
 </div></header>
 <main class="wrap">
-<section class="unlockr-hero"><div class="hero-copy-new"><div class="eyebrow-new">SOLANA COMMUNITY RECOVERY INTELLIGENCE</div>
-<h1 class="unlockr-title">ASTY <span>Unlockr</span><br>Community Scan</h1>
-<p class="unlockr-lead">Discover how much SOL may be recoverable across an entire token community. See the potential value in SOL, USD and your favorite token.</p>
-<div class="hero-actions-new"><a class="btn primary" href="https://unlockr.arbstrategy.net/">Check my wallet</a><a class="btn outline" href="#reports">Explore community scans</a></div>
-</div><div class="wolf-stage"><img class="wolf-img" src="https://arbstrategy.net/assets/wolf.png" alt="ASTY wolf"><div class="wolf-tag">YOUR WALLET. YOUR HIDDEN VALUE.</div></div></section>
-
+<div class="team-heading"><h1>ASTY <span>Unlockr</span> Community Scan</h1></div>
 <div class="notice" id="demoNotice" hidden><strong>DESIGN PREVIEW</strong> — sample figures only. No live scan has been performed. Publishing and posting are disabled.</div>
 
-<section id="report" hidden class="card metric-main section-gap" aria-live="polite">
-<div class="row-between"><div><div class="cardtitle">COMMUNITY SCAN RESULT</div><h2 id="tokenName" style="margin:0 0 8px;font-size:24px"></h2><div class="address" id="mintText"></div></div><div class="topbadge" id="reportBadge"></div></div>
-<div class="metric-big" id="solTotal">—</div><div class="muted" style="font-size:13px">Potentially recoverable SOL · gross before fees</div>
-<div class="equivalent" id="tokenEquivalent" style="margin-top:17px">—</div><div class="info" id="quoteDetail">Market-value estimate, not a swap quote.</div>
-<div class="statusgrid">
-<div class="stat"><small>Wallets scanned</small><strong id="scanned">—</strong><div class="sub" id="selected">—</div></div>
-<div class="stat"><small>Wallets with recoverable SOL</small><strong id="positive" class="cyan">—</strong><div class="sub" id="sharePct">—</div></div>
-<div class="stat"><small>Empty token accounts</small><strong id="accounts">—</strong><div class="sub">Within scanner scope</div></div>
-<div class="stat"><small>Estimated USD</small><strong id="usdTotal" class="green">—</strong><div class="sub">Gross market value</div></div>
-</div>
-<div class="info" id="coverage"></div>
-<div class="actions"><a class="btn primary" href="https://unlockr.arbstrategy.net/">Check my wallet with Unlockr</a><button class="btn outline" id="copyReport">Copy report link</button></div><div id="reportMessage" class="info" role="status"></div>
-</section>
-<section class="card section-gap" id="reports"><div class="row-between"><div class="cardtitle" style="margin:0">PUBLISHED COMMUNITY SCANS</div><button id="reloadReports" class="btn ghost" style="font-size:11px;padding:8px 12px">Refresh</button></div><div id="reportList" class="report-list section-gap"><div class="statusbox">Loading published results…</div></div></section>
-<div class="team-access"><button id="teamToggle" type="button">Team access</button></div>
-<section class="card section-gap" id="teamPanel" hidden>
-<div class="row-between"><div class="cardtitle" style="margin:0">TEAM CONTROL</div><button id="logout" class="btn ghost" hidden>Lock</button></div>
+<section class="card section-gap" id="teamPanel">
+<div class="row-between"><div class="cardtitle" style="margin:0">TEAM ACCESS</div><button id="logout" class="btn ghost" hidden>Lock</button></div>
 <div id="login"><div class="form-field"><label for="adminToken">Team access token</label><input id="adminToken" type="password" autocomplete="off" placeholder="Enter your team access token"></div><button id="unlockTeam" class="btn primary">Unlock team console</button></div>
 <div class="grid community-grid" id="teamContent" hidden>
 <div class="card"><div class="cardtitle">NEW COMMUNITY SCAN</div><form id="scanForm">
 <div class="form-field"><label for="mintInput">Solana token contract address</label><input type="text" id="mintInput" required maxlength="44" placeholder="Enter mint address"></div>
-<div class="form-field"><label for="limitInput">Maximum holder addresses</label><select id="limitInput"><option value="100">100 · Test scan</option><option value="500">500</option><option value="1000">1,000</option><option value="5000" selected>5,000</option><option value="10000">10,000</option></select></div>
+<div class="form-field"><label for="limitInput">Maximum holder addresses</label><select id="limitInput"><option value="100" selected>100 · Test scan</option><option value="500">500</option><option value="1000">1,000</option><option value="5000">5,000</option><option value="10000">10,000</option></select></div>
 <button class="btn primary scanbutton" type="submit" id="startBtn">Start community scan</button></form>
-<p class="info">Scans run in the background. Results are private until published. This scan does not send transactions or move funds.</p>
+
 <div class="statusbox" id="creditStatus">Scan credit budget: —</div></div>
 <div class="card"><div class="row-between"><div class="cardtitle" style="margin:0">SCAN PROGRESS</div><span class="topbadge" id="jobStatus">READY</span></div>
 <h3 id="jobName" style="margin:16px 0 6px">No scan selected</h3><div id="jobMint" class="address"></div>
 <div class="row-between section-gap"><span class="muted" id="jobProgress">Waiting for scan</span><strong id="jobPct">0%</strong></div><div class="progress"><i id="progressBar" style="width:0%"></i></div>
-<div class="statusbox section-gap" id="jobDetail">Select or create a scan.</div><div class="actions"><button id="publishBtn" class="btn primary" hidden>Publish report</button><button id="resumeBtn" class="btn outline" hidden>Resume</button><button id="finishBtn" class="btn outline" hidden>Finish as partial report</button><button id="cancelBtn" class="btn ghost" hidden>Cancel scan</button></div></div>
+<div class="statusbox section-gap" id="jobDetail">Select or create a scan.</div><div class="actions"><button id="resumeBtn" class="btn outline" hidden>Resume</button><button id="finishBtn" class="btn outline" hidden>Finish as partial report</button><button id="cancelBtn" class="btn ghost" hidden>Cancel scan</button></div></div>
 <div class="card" style="grid-column:1/-1"><div class="row-between"><div class="cardtitle" style="margin:0">SCAN HISTORY</div><button id="reloadJobs" class="btn ghost" style="font-size:11px;padding:8px 12px">Refresh</button></div><div id="jobList" class="report-list section-gap"></div></div>
 </div>
 <div id="teamMessage" class="info" role="status"></div>
 </section>
+<section id="report" hidden class="card metric-main section-gap" aria-live="polite">
+<div class="row-between"><div><div class="cardtitle">COMMUNITY SCAN RESULT</div><h2 id="tokenName" style="margin:0 0 8px;font-size:24px"></h2><div class="address" id="mintText"></div></div><div class="topbadge" id="reportBadge"></div></div>
+<div class="metric-big" id="solTotal">—</div><div class="muted" style="font-size:13px">Potentially recoverable SOL</div>
+<div class="equivalent" id="tokenEquivalent" style="margin-top:17px">—</div><div class="info" id="quoteDetail"></div>
+<div class="statusgrid">
+<div class="stat"><small>Wallets scanned</small><strong id="scanned">—</strong><div class="sub" id="selected">—</div></div>
+<div class="stat"><small>Wallets with recoverable SOL</small><strong id="positive" class="cyan">—</strong><div class="sub" id="sharePct">—</div></div>
+<div class="stat"><small>Empty token accounts</small><strong id="accounts">—</strong></div>
+<div class="stat"><small>Estimated USD</small><strong id="usdTotal" class="green">—</strong></div>
+</div>
+<div class="info" id="coverage"></div>
+
+</section>
 <section class="card section-gap" id="postPanel" hidden>
-<div class="row-between"><div class="cardtitle" style="margin:0">X SIGNAL LAB · COMMUNITY SCAN</div><div class="topbadge">1200 × 1200</div></div>
-<div class="post-grid section-gap"><div><div class="canvas-frame"><canvas id="postCanvas" width="1200" height="1200"></canvas></div><div class="actions"><button class="btn outline" id="downloadImage">Download image</button><button class="btn ghost" id="copyImage">Copy image</button></div></div>
+<div class="row-between"><div class="cardtitle" style="margin:0">X POST</div><div class="topbadge">1600 × 1600</div></div>
+<div class="post-target section-gap"><div class="form-field"><label for="projectName">Project name</label><input id="projectName" type="text" maxlength="60" placeholder="Project name"></div><div class="form-field"><label for="projectHandle">X handle (optional)</label><input id="projectHandle" type="text" maxlength="16" placeholder="@project"></div><button id="regeneratePost" class="btn outline">Update post</button></div>
+<div class="post-grid section-gap"><div><div class="canvas-frame"><canvas id="postCanvas" width="1600" height="1600"></canvas></div><div class="actions"><button class="btn outline" id="downloadImage">Download image</button><button class="btn ghost" id="copyImage">Copy image</button></div></div>
 <div><div class="row-between"><label for="shortText">SHORT POST · X STANDARD</label><span id="shortCounter" class="counter">0 / 280</span></div><textarea id="shortText" spellcheck="false"></textarea><div class="actions"><button id="copyShort" class="btn outline">Copy short</button><button id="openX" class="btn ghost">Open in X</button></div><div class="row-between section-gap"><label for="longText">LONG POST · X PREMIUM</label><span id="longCounter" class="counter">0 chars</span></div><textarea id="longText" spellcheck="false"></textarea><div class="actions"><button id="copyLong" class="btn outline">Copy long</button></div></div></div>
 <div id="postMessage" class="info" role="status"></div></section>
-<section class="notice"><strong>About these results:</strong> The scanner estimates SOL in empty, potentially closable token accounts for successfully scanned addresses. It is not a guarantee of recovery, a price prediction or a token purchase. Estimates exclude transaction and recovery fees. The token equivalent uses an indicative market price and ignores slippage. Wallet addresses are not publicly listed. Use Unlockr for a fresh individual scan and confirm any recovery yourself.</section>
-<footer>ASTY Unlockr Community Scan · ArbStrategy · <a href="https://unlockr.arbstrategy.net/" style="color:var(--purple)">Unlockr</a></footer>
 </main>
 <script>
 const $=id=>document.getElementById(id);
@@ -892,7 +899,7 @@ const sol=n=>Number.isFinite(n)?n.toLocaleString('en-US',{maximumFractionDigits:
 const approx=n=>Number.isFinite(n)?n.toLocaleString('en-US',{maximumFractionDigits:n>=1?2:6}):'—';
 const token=r=>r.market?.symbol?('$'+r.market.symbol.replace(/^\$/,'')).slice(0,24):'TOKEN';
 const name=r=>r.market?.name||r.market?.symbol||'Solana token';
-const reportURL=r=>PAGE+'?report='+encodeURIComponent(r.id);
+
 const when=n=>n?new Date(n).toISOString().slice(0,16).replace('T',' ')+' UTC':'—';
 const complete=r=>['complete','partial'].includes(r.status);
 function setMessage(v,id='teamMessage'){$(id).textContent=v;}
@@ -908,25 +915,17 @@ function listRow(r,fn,admin=false){
  b.textContent=name(r);sub.textContent=admin?(r.status.toUpperCase()+' · '+count(r.scanned)+' scanned'):(count(r.scanned)+' wallets scanned · '+when(r.finished));
  right.className='green';right.textContent=sol(r.sol)+' SOL';left.append(b,sub);el.append(left,right);el.onclick=fn;return el;
 }
-async function loadReports(){
- const list=$('reportList');try{
- const {reports}=await api('/reports');list.replaceChildren();if(!reports.length){list.textContent='No published community scans yet.';return;}
- reports.forEach(r=>list.append(listRow(r,()=>{renderReport(r);history.replaceState(null,'','?report='+encodeURIComponent(r.id));$('report').scrollIntoView({behavior:'smooth'});})));
- }catch(e){list.textContent=e.message+' Published reports will appear here after setup.';}
-}
 function renderReport(r){
- shown=r;show('report');$('tokenName').textContent=name(r)+' · '+token(r);$('mintText').textContent=r.mint;
- $('reportBadge').textContent=demo?'SAMPLE DATA':r.published?'PUBLISHED SNAPSHOT':'PRIVATE PREVIEW';
+ if(!access&&!demo)return;const changed=shown?.id!==r.id;shown=r;if(changed){$('projectName').value=r.market?.name||r.market?.symbol||'';$('projectHandle').value='';}show('report');$('tokenName').textContent=name(r)+' · '+token(r);$('mintText').textContent=r.mint;
+ $('reportBadge').textContent=demo?'SAMPLE DATA':r.status==='partial'?'PARTIAL':'COMPLETE';
  $('solTotal').textContent=sol(r.sol)+' SOL';
  $('tokenEquivalent').textContent=r.equivalent==null?'Token equivalent unavailable':'≈ '+approx(r.equivalent)+' '+token(r);
- $('quoteDetail').textContent=r.equivalent==null?'No reliable matching market quote available.':'Indicative market value · '+money(r.usd)+' · '+when(r.market?.quotedAt)+' · DexScreener. No swap or buyback occurred.';
+ $('quoteDetail').textContent=r.equivalent==null?'Price unavailable':'Indicative market value · '+money(r.usd)+' · '+when(r.market?.quotedAt);
  $('scanned').textContent=count(r.scanned);$('selected').textContent=count(r.selected)+' selected addresses';$('positive').textContent=count(r.positive);
  $('sharePct').textContent=r.scanned?(100*r.positive/r.scanned).toFixed(1)+'% of scanned addresses':'—';
  $('accounts').textContent=count(r.accounts);$('usdTotal').textContent=money(r.usd);
- $('coverage').textContent='Snapshot: '+when(r.finished)+'. Data dates back to '+when(r.oldestScan)+'. '+count(r.skipped)+' excluded, '+count(r.failed)+' failed, '+count(r.unprocessed??0)+' unprocessed. '+(r.capHit?'Scan cap reached; not a full community census. ':'')+(r.status==='partial'?'Partial scan. ':'')+'Counts are wallet addresses, not individuals. Gross amounts, no fees or slippage deducted.';
- show('copyReport',r.published&&!demo);
- if(access||demo){show('postPanel',complete(r));if(complete(r)){const key=r.id+':'+r.published+':'+r.finished;if(postKey!==key){postKey=key;buildPosts(r);drawCanvas(r);}}}
- else show('postPanel',false);
+ $('coverage').textContent='Snapshot '+when(r.finished)+' · '+count(r.skipped)+' excluded · '+count(r.failed)+' failed · '+count(r.unprocessed??0)+' unprocessed'+(r.capHit?' · scan subset':'')+'.';
+ show('postPanel',complete(r));if(complete(r)){const key=r.id+':'+r.finished;if(postKey!==key){postKey=key;buildPosts(r);drawCanvas(r);}}
 }
 function jobRender(r){
  activeId=r.id;activeJob=r;$('jobStatus').textContent=r.status.toUpperCase();$('jobName').textContent=name(r);$('jobMint').textContent=r.mint;
@@ -934,12 +933,12 @@ function jobRender(r){
  $('jobProgress').textContent=r.status==='discovering'?count(r.selected)+' holder addresses found':count(done)+' / '+count(r.selected)+' processed';
  $('jobPct').textContent=pct+'%';$('progressBar').style.width=pct+'%';
  $('jobDetail').textContent=(r.message?r.message+' ':'')+count(r.scanned)+' successful · '+count(r.skipped)+' excluded · '+count(r.failed)+' failed · '+sol(r.sol)+' SOL detected so far.';
- show('publishBtn',complete(r)&&!r.published&&r.scanned>0);show('resumeBtn',r.status==='paused');show('finishBtn',r.status==='paused'&&r.scanned>0);show('cancelBtn',['discovering','scanning','paused'].includes(r.status));
+ show('resumeBtn',r.status==='paused');show('finishBtn',r.status==='paused'&&r.scanned>0);show('cancelBtn',['discovering','scanning','paused'].includes(r.status));
  if(complete(r)&&r.scanned>0)renderReport(r);else{show('postPanel',false);show('report',false);}
 }
 async function selectJob(id){try{jobRender(await api('/admin/jobs/'+id));}catch(e){setMessage(e.message);}}
 async function loadJobs(){
- try{const j=await api('/admin/jobs');$('creditStatus').textContent='Estimated scan credits reserved this month: '+count(j.credits)+' / '+count(j.creditCap);
+ try{const j=await api('/admin/jobs');$('creditStatus').textContent='Monthly credits: '+count(j.credits)+' / '+count(j.creditCap);
  $('jobList').replaceChildren();if(!j.jobs.length)$('jobList').textContent='No scans yet.';
  j.jobs.forEach(r=>$('jobList').append(listRow(r,()=>selectJob(r.id),true)));
  if(!activeId&&j.jobs.length)await selectJob(j.jobs[0].id);
@@ -947,35 +946,36 @@ async function loadJobs(){
 }
 async function unlock(){
  if(demo)return;access=$('adminToken').value.trim();if(!access)return setMessage('Enter your team access token.');
- try{await api('/admin/jobs');$('adminToken').value='';show('login',false);show('teamContent');show('logout');setMessage('Team access verified.');await loadJobs();clearInterval(jobPoll);jobPoll=setInterval(()=>{if(activeId)selectJob(activeId);},12000);}catch(e){access='';setMessage(e.message);}
+ try{await api('/admin/jobs');$('adminToken').value='';show('login',false);show('teamContent');show('logout');setMessage('');await loadJobs();clearInterval(jobPoll);jobPoll=setInterval(()=>{if(activeId)selectJob(activeId);},12000);}catch(e){access='';setMessage(e.message);}
 }
-$('teamToggle').onclick=()=>{show('teamPanel',$('teamPanel').hidden);if(!$('teamPanel').hidden)$('teamPanel').scrollIntoView({behavior:'smooth'});};
 $('unlockTeam').onclick=unlock;
-$('logout').onclick=()=>{access='';activeId='';activeJob=null;clearInterval(jobPoll);show('teamContent',false);show('login');show('logout',false);show('postPanel',false);if(shown&&!shown.published)show('report',false);setMessage('Team console locked.');};
-$('scanForm').onsubmit=async e=>{e.preventDefault();$('startBtn').disabled=true;try{const r=await api('/admin/jobs','POST',{mint:$('mintInput').value.trim(),limit:Number($('limitInput').value)});await selectJob(r.id);await loadJobs();setMessage('Scan queued. You may close the browser.');}catch(e){setMessage(e.message);}finally{$('startBtn').disabled=false;}};
-async function jobAction(action){try{await api('/admin/jobs/'+activeId+'/'+action,'POST');await selectJob(activeId);await loadJobs();if(action==='publish'){await loadReports();setMessage('Report published. Copy the report link to share with the community.');}else setMessage('Scan updated.');}catch(e){setMessage(e.message);}}
-$('publishBtn').onclick=()=>jobAction('publish');$('resumeBtn').onclick=()=>jobAction('resume');$('cancelBtn').onclick=()=>jobAction('cancel');$('finishBtn').onclick=()=>jobAction('finish');
-$('reloadJobs').onclick=loadJobs;$('reloadReports').onclick=loadReports;
-$('menuToggle').onclick=()=>{const open=$('mobileMenu').classList.toggle('open');$('menuToggle').setAttribute('aria-expanded',String(open));$('mobileMenu').setAttribute('aria-hidden',String(!open));$('menuToggle').classList.toggle('active',open);};
+$('logout').onclick=()=>{access='';activeId='';activeJob=null;clearInterval(jobPoll);show('teamContent',false);show('login');show('logout',false);show('postPanel',false);show('report',false);shown=null;postKey='';setMessage('');};
+$('scanForm').onsubmit=async e=>{e.preventDefault();$('startBtn').disabled=true;try{const r=await api('/admin/jobs','POST',{mint:$('mintInput').value.trim(),limit:Number($('limitInput').value)});await selectJob(r.id);await loadJobs();setMessage('Scan queued.');}catch(e){setMessage(e.message);}finally{$('startBtn').disabled=false;}};
+async function jobAction(action){try{await api('/admin/jobs/'+activeId+'/'+action,'POST');await selectJob(activeId);await loadJobs();setMessage('Scan updated.');}catch(e){setMessage(e.message);}}
+$('resumeBtn').onclick=()=>jobAction('resume');$('cancelBtn').onclick=()=>jobAction('cancel');$('finishBtn').onclick=()=>jobAction('finish');
+$('reloadJobs').onclick=loadJobs;
 async function copy(v,messageTarget){try{await navigator.clipboard.writeText(v);setMessage('Copied.',messageTarget);}catch{setMessage('Clipboard unavailable. Select and copy the text manually.',messageTarget);}}
-$('copyReport').onclick=()=>shown&&copy(reportURL(shown),'reportMessage');
+
+function projectName(r){return $('projectName').value.trim().replace(/[@#]/g,'').slice(0,60)||r.market?.name||r.market?.symbol||'Solana community';}
+function projectAddress(r){const h=$('projectHandle').value.trim();return /^@?[A-Za-z0-9_]{1,15}$/.test(h)&&h?'@'+h.replace(/^@/,''):projectName(r);}
 function buildPosts(r){
- const sym=token(r),link=r.published?reportURL(r):UNLOCKR;
- const eq=r.equivalent!=null?' ≈ '+approx(r.equivalent)+' '+sym+' at the quoted price.':'';
- const prefix=demo?'[DEMO — SAMPLE DATA]\n':'';
- const part=r.status==='partial'?' (partial scan)':r.capHit?' (scan subset)':'';
- const short=prefix+'🟣 $ASTY COMMUNITY SCAN · '+sym+'\n\n'+count(r.scanned)+' wallets scanned'+part+'. '+sol(r.sol)+' SOL may be recoverable.'+eq+'\n\nCheck your wallet: '+link+'\n\n#Solana #SOL #ASTY';
- let text=short;if(weighted(text)>280)text=prefix+'🟣 $ASTY COMMUNITY SCAN · '+sym+'\n'+count(r.scanned)+' wallets checked. '+sol(r.sol)+' SOL potentially recoverable.'+(r.equivalent!=null?' ≈ '+approx(r.equivalent)+' '+sym+' (est.)':'')+'\n'+link+'\n#Solana #SOL #ASTY';
- if(weighted(text)>280)text=prefix+'🟣 $ASTY · '+sym+': '+sol(r.sol)+' SOL potentially recoverable in '+count(r.scanned)+' scanned wallets.\n'+link+'\n#Solana #SOL #ASTY';
- $('shortText').value=text;
- $('longText').value=prefix+'🟣 $ASTY COMMUNITY SCAN · '+sym+' | Powered by $ASTY\n\nWe scanned '+count(r.scanned)+' holder addresses'+part+' and identified '+sol(r.sol)+' SOL in potentially closable empty token accounts.\n\n🟣 '+count(r.positive)+' addresses with potential recovery\n🟣 '+count(r.accounts)+' empty token accounts\n🟣 '+sol(r.sol)+' SOL gross'+(r.equivalent!=null?'\n🟣 ≈ '+approx(r.equivalent)+' '+sym+' equivalent at the indicative market price':'')+'\n\nImagine what recovering this value could mean for the community. Check your own wallet with ASTY Unlockr. Keep your SOL or decide how to use it — your choice.\n\n'+link+'\n\nSnapshot estimate, not guaranteed recovery or a swap quote. No token acquisition has taken place. Fees and slippage excluded.\n\n#Solana #SOL #ASTY';
- counters();$('openX').disabled=demo||!r.published;$('copyShort').disabled=demo||!r.published;$('copyLong').disabled=demo||!r.published;
+ const sym=token(r),project=projectAddress(r),prefix=demo?'[DEMO — SAMPLE DATA]\n':'';
+ const eq=r.equivalent!=null?' That’s ≈ '+approx(r.equivalent)+' '+sym+' at the quoted price.':'';
+ const facts='Across '+count(r.scanned)+' scanned holder wallets, we found '+sol(r.sol)+' SOL potentially recoverable.';
+ let short=prefix+'🟣 Hey '+project+'!\n\n'+facts+eq+'\n\nHelp your holders unlock their hidden SOL: '+UNLOCKR+'\n\n#Solana #SOL #ASTY';
+ if(weighted(short)>280)short=prefix+'🟣 Hey '+project+'!\n'+sol(r.sol)+' SOL could be unlocked across '+count(r.scanned)+' scanned wallets.'+(r.equivalent!=null?' ≈ '+approx(r.equivalent)+' '+sym+' (est.).':'')+'\n\n'+UNLOCKR+'\n#Solana #SOL #ASTY';
+ if(weighted(short)>280)short=prefix+'🟣 Hey '+project+'! '+sol(r.sol)+' SOL potentially recoverable in '+count(r.scanned)+' scanned wallets. Help your holders unlock it: '+UNLOCKR+'\n#SOL #ASTY';
+ $('shortText').value=short;
+ $('longText').value=prefix+'🟣 Hey '+project+'! What if your holders could unlock SOL they already own?\n\nWe scanned '+count(r.scanned)+' of your holder wallets and identified '+sol(r.sol)+' SOL in potentially closable empty token accounts.\n\n🟣 '+count(r.positive)+' wallets with recovery potential'+(r.usd!=null?'\n🟣 '+money(r.usd)+' estimated value':'')+(r.equivalent!=null?'\n🟣 ≈ '+approx(r.equivalent)+' '+sym+' at the quoted market price':'')+'\n\nYour community could put this forgotten value back to use. Share ASTY Unlockr with your holders and let them check their own wallets.\n\n'+UNLOCKR+'\n\nEstimate for scanned addresses only, before fees. Token equivalent is illustrative, not an actual swap.\n\n#Solana #SOL #ASTY';
+ counters();$('openX').disabled=demo;$('copyShort').disabled=demo;$('copyLong').disabled=demo;
 }
+$('regeneratePost').onclick=()=>{if(shown){buildPosts(shown);drawCanvas(shown);}};
+$('projectName').onchange=$('projectHandle').onchange=$('regeneratePost').onclick;
 function weighted(str){return str.replace(/https?:\/\/[^\s]+/g,'x'.repeat(23)).split('').reduce((n,c)=>n+(c.charCodeAt(0)>0x10ff?2:1),0);}
 function counters(){const n=weighted($('shortText').value);$('shortCounter').textContent=n+' / 280 (approx.)';$('shortCounter').style.color=n>280?'var(--red)':'var(--muted)';$('longCounter').textContent=$('longText').value.length+' chars';}
 $('shortText').oninput=counters;$('longText').oninput=counters;
 $('copyShort').onclick=()=>copy($('shortText').value,'postMessage');$('copyLong').onclick=()=>copy($('longText').value,'postMessage');
-$('openX').onclick=()=>{if(shown?.published&&!demo&&weighted($('shortText').value)<=280)window.open('https://twitter.com/intent/tweet?text='+encodeURIComponent($('shortText').value),'_blank','noopener,noreferrer');else setMessage('Post exceeds the approximate character limit or report is not published.','postMessage');};
+$('openX').onclick=()=>{if(access&&shown&&!demo&&weighted($('shortText').value)<=280)window.open('https://twitter.com/intent/tweet?text='+encodeURIComponent($('shortText').value),'_blank','noopener,noreferrer');else setMessage('Post exceeds the approximate character limit.','postMessage');};
 const canvas=$('postCanvas'),ctx=canvas.getContext('2d');
 function rounded(x,y,w,h,r,fill,stroke){ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=2;ctx.stroke();}}
 function fit(text,max,base,min=16){for(let size=base;size>=min;size--){ctx.font='900 '+size+'px Arial';if(ctx.measureText(text).width<=max)return;}ctx.font='900 '+min+'px Arial';}
@@ -984,34 +984,35 @@ function img(url){return new Promise(resolve=>{let i=new Image();i.crossOrigin='
 function contain(i,x,y,w,h,alpha){if(!i)return;let r=Math.min(w/i.width,h/i.height);ctx.save();ctx.globalAlpha=alpha;ctx.drawImage(i,x+(w-i.width*r)/2,y+(h-i.height*r)/2,i.width*r,i.height*r);ctx.restore();}
 async function drawCanvas(r){
  const version=++drawVersion;const [logo,wolf]=await Promise.all([img(ASSETS+'logo.png'),img(ASSETS+'wolf.png')]);if(version!==drawVersion)return;
- const bg=ctx.createLinearGradient(0,0,1200,1200);bg.addColorStop(0,'#100820');bg.addColorStop(.48,'#060a14');bg.addColorStop(1,'#07111a');ctx.fillStyle=bg;ctx.fillRect(0,0,1200,1200);
- const glow=ctx.createRadialGradient(170,110,0,170,110,600);glow.addColorStop(0,'rgba(139,92,246,.30)');glow.addColorStop(1,'rgba(139,92,246,0)');ctx.fillStyle=glow;ctx.fillRect(0,0,1000,720);
- rounded(38,38,1124,1124,38,'rgba(5,8,18,.30)','rgba(196,181,253,.16)');
- contain(wolf,665,105,410,460,.11);contain(logo,995,72,100,100,1);
- drawText('ASTY UNLOCKR',90,127,850,52,'#d8ccff');drawText('COMMUNITY SCAN',90,202,1020,68,'#f8f7ff');drawText(token(r),90,270,920,52,'#67e8f9');
- rounded(90,310,1020,248,34,'rgba(255,255,255,.045)','rgba(196,181,253,.15)');
- drawText('POTENTIALLY RECOVERABLE',130,373,930,28,'#8f9ab8');const grad=ctx.createLinearGradient(130,0,970,0);grad.addColorStop(0,'#fff');grad.addColorStop(1,'#72efa9');
- drawText(sol(r.sol)+' SOL',130,505,940,116,grad,45);
- rounded(90,585,1020,220,34,'rgba(255,255,255,.045)','rgba(196,181,253,.15)');
- drawText('INDICATIVE TOKEN EQUIVALENT',130,647,930,28,'#8f9ab8');
- drawText(r.equivalent==null?'PRICE UNAVAILABLE':'≈ '+approx(r.equivalent)+' '+token(r),130,748,940,78,'#c4b5fd',35);
- rounded(90,835,496,135,25,'rgba(255,255,255,.045)','rgba(196,181,253,.15)');rounded(614,835,496,135,25,'rgba(255,255,255,.045)','rgba(196,181,253,.15)');
- drawText('WALLETS SCANNED',120,886,430,23,'#8f9ab8');drawText(count(r.scanned),120,946,420,53,'#fff');
- drawText('WALLETS WITH POTENTIAL',644,886,430,23,'#8f9ab8');drawText(count(r.positive),644,946,420,53,'#fff');
- drawText('CHECK YOUR WALLET. UNLOCK YOUR HIDDEN VALUE.',90,1026,1020,26,'#d9def1',20);
- drawText('Gross snapshot estimate · no actual swap · '+(r.status==='partial'?'partial scan · ':r.capHit?'scan subset · ':'')+when(r.finished),90,1064,1020,19,'#9aa4c0',15);
- drawText('ArbStrategy.net',90,1110,500,24,'#c4b5fd');drawText('unlockr.arbstrategy.net',690,1110,420,24,'#67e8f9');
- if(demo||!r.published){rounded(690,45,275,42,18,'#462353',null);drawText(demo?'DEMO / SAMPLE':'PRIVATE PREVIEW',705,74,245,21,'#fff');}
+ ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,1600,1600);ctx.scale(4/3,4/3);
+ const bg=ctx.createLinearGradient(0,0,1200,1200);bg.addColorStop(0,'#0b0c14');bg.addColorStop(.52,'#151326');bg.addColorStop(1,'#0d0e17');ctx.fillStyle=bg;ctx.fillRect(0,0,1200,1200);
+ const glow=ctx.createRadialGradient(1010,450,0,1010,450,550);glow.addColorStop(0,'rgba(104,76,180,.20)');glow.addColorStop(1,'rgba(104,76,180,0)');ctx.fillStyle=glow;ctx.fillRect(0,0,1200,1200);
+ ctx.save();ctx.strokeStyle='rgba(151,118,237,.09)';ctx.lineWidth=1.5;for(let i=1;i<=9;i++){ctx.beginPath();ctx.arc(1010,450,i*51,0,Math.PI*2);ctx.stroke();}ctx.restore();
+ rounded(23,23,1154,1154,29,'rgba(0,0,0,0)','rgba(240,234,255,.10)');
+ ctx.fillStyle='#aa83ff';ctx.beginPath();ctx.arc(76,76,5.5,0,Math.PI*2);ctx.fill();
+ drawText('ASTY UNLOCKR · COMMUNITY SCAN',92,84,940,23,'#d9c6ff',18);contain(logo,1035,56,95,95,1);
+ drawText('Hey, '+projectName(r)+'!',70,208,1060,82,'#f5f2ff',32);
+ drawText('Your holders could unlock',70,306,1060,53,'#f5f2ff',32);
+ drawText(sol(r.sol)+' SOL',70,455,1060,128,'#f6f3ff',55);
+ drawText(r.equivalent==null?'Potential recovery value': '≈ '+approx(r.equivalent)+' '+token(r),70,535,1060,51,'#b795ff',28);
+ drawText('Across '+count(r.scanned)+' scanned holder wallets.',70,603,1060,32,'#c9c7d9',22);
+ // The original marketing bot uses a single central visual, simple rings and footer.
+ ctx.save();ctx.strokeStyle='rgba(168,126,255,.32)';ctx.lineWidth=1.3;for(const rad of [135,166]){ctx.beginPath();ctx.arc(600,840,rad,0,Math.PI*2);ctx.stroke();}ctx.restore();
+ contain(wolf,440,681,320,320,1);
+ ctx.strokeStyle='rgba(230,225,249,.18)';ctx.beginPath();ctx.moveTo(70,1080);ctx.lineTo(1130,1080);ctx.stroke();
+ drawText('unlockr.arbstrategy.net',70,1134,850,25,'#d7d1e6',19);drawText('SOLANA',1010,1134,120,21,'#a9a7bc',16);
+ drawText(demo?'DEMO · SAMPLE DATA':(r.status==='partial'?'Partial scan · ':'')+'Estimated gross value · '+(r.equivalent==null?'': 'indicative token equivalent'),70,1051,1060,16,'#a8a4ba',13);
+ ctx.restore();
 }
 function imageBlob(){return new Promise((resolve,reject)=>{try{canvas.toBlob(b=>b?resolve(b):reject(Error('Image unavailable.')),'image/png');}catch(e){reject(e);}});}
-$('downloadImage').onclick=async()=>{try{const b=await imageBlob(),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='ASTY_Unlockr_Community_Scan_'+(demo?'PREVIEW':shown?.mint?.slice(0,8)||'report')+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);}catch{setMessage('Image export unavailable. Check asset loading.','postMessage');}};
+$('downloadImage').onclick=async()=>{try{const b=await imageBlob(),filename='ASTY_Unlockr_Community_Scan_'+(demo?'PREVIEW':shown?.mint?.slice(0,8)||'report')+'.png';if(navigator.canShare&&navigator.share&&(/iPad|iPhone|iPod/.test(navigator.userAgent)||navigator.maxTouchPoints>1)){const f=new File([b],filename,{type:'image/png'});if(navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:'ASTY Unlockr Community Scan'});return;}catch(e){if(e.name==='AbortError')return;}}}const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='ASTY_Unlockr_Community_Scan_'+(demo?'PREVIEW':shown?.mint?.slice(0,8)||'report')+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);}catch{setMessage('Image export unavailable. Check asset loading.','postMessage');}};
 $('copyImage').onclick=async()=>{try{await navigator.clipboard.write([new ClipboardItem({'image/png':await imageBlob()})]);setMessage('Image copied.','postMessage');}catch{setMessage('Image clipboard is not supported here. Use Download image.','postMessage');}};
 if(demo){
  const r={id:'preview',mint:'Example token · not a real contract',target:5000,selected:5000,scanned:4800,skipped:200,failed:0,positive:3200,accounts:12000,sol:24.48,usd:2400,equivalent:2400000,capHit:true,status:'complete',finished:Date.now(),oldestScan:Date.now(),published:false,market:{name:'Example Token',symbol:'EXAMPLE',quotedAt:Date.now()}};
- show('demoNotice');renderReport(r);$('reportList').textContent='Design preview only — no published results loaded.';$('reloadReports').disabled=true;$('teamToggle').disabled=true;
+ show('demoNotice');show('teamPanel',false);renderReport(r);
 }else{
- loadReports();if(params.get('report'))api('/reports/'+encodeURIComponent(params.get('report'))).then(renderReport).catch(e=>{$('reportList').textContent=e.message;});
- if(params.get('team')==='1')show('teamPanel');
+ show('teamPanel');
+ $('adminToken').addEventListener('keydown',e=>{if(e.key==='Enter')unlock();});
 }
 
 </script>
