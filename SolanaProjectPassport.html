@@ -2426,9 +2426,9 @@ body.embed-mode .passport-foot{padding:12px 16px}
     ctx.textAlign = "left";
 
     const plotX = x + 22;
-    const plotY = y + 74;
+    const plotY = y + 70;
     const plotW = w - 44;
-    const plotH = h - 88;
+    const plotH = h - 80;
 
     const values = valid.map(p => p.value);
     let min = Math.min(...values);
@@ -2439,17 +2439,10 @@ body.embed-mode .passport-foot{padding:12px 16px}
       min -= pad;
       max += pad;
     } else {
+      // Use almost the full vertical chart range. This preserves the real
+      // price shape while making meaningful weekly moves visually readable.
       const range = max - min;
-      const mid = Math.max((max + min) / 2, 1e-12);
-      const relativeRange = range / mid;
-
-      // Tighter dynamic zoom so meaningful 7D moves are easier to read visually.
-      let padRatio = .05;
-      if (relativeRange < .08) padRatio = .018;
-      else if (relativeRange < .18) padRatio = .028;
-      else if (relativeRange < .35) padRatio = .04;
-
-      const pad = Math.max(range * padRatio, mid * .004);
+      const pad = Math.max(range * .012, 1e-12);
       min -= pad;
       max += pad;
     }
@@ -2469,9 +2462,23 @@ body.embed-mode .passport-foot{padding:12px 16px}
       ctx.stroke();
     });
 
+    // Show the 7D starting-price level as a subtle reference line.
+    const startY =
+      plotY + plotH - ((first - min) / (max - min)) * plotH;
+
+    ctx.save();
+    ctx.setLineDash([7,7]);
+    ctx.strokeStyle = "rgba(176,147,255,.20)";
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(plotX,startY);
+    ctx.lineTo(plotX+plotW,startY);
+    ctx.stroke();
+    ctx.restore();
+
     const area = ctx.createLinearGradient(0,plotY,0,plotY+plotH);
-    area.addColorStop(0, positive ? "rgba(102,230,160,.24)" : "rgba(255,130,149,.22)");
-    area.addColorStop(.55, positive ? "rgba(102,230,160,.08)" : "rgba(255,130,149,.07)");
+    area.addColorStop(0, positive ? "rgba(102,230,160,.30)" : "rgba(255,130,149,.28)");
+    area.addColorStop(.55, positive ? "rgba(102,230,160,.10)" : "rgba(255,130,149,.09)");
     area.addColorStop(1,"rgba(126,103,255,0)");
     ctx.fillStyle = area;
     ctx.beginPath();
@@ -2482,16 +2489,16 @@ body.embed-mode .passport-foot{padding:12px 16px}
     ctx.fill();
 
     const line = ctx.createLinearGradient(plotX,0,plotX+plotW,0);
-    line.addColorStop(0, positive ? "#af90ff" : "#ff9aaa");
+    line.addColorStop(0, positive ? "#b493ff" : "#ff9aaa");
     line.addColorStop(1, positive ? "#67e8f9" : "#e38bff");
 
     ctx.save();
     ctx.strokeStyle = line;
-    ctx.lineWidth = 3.6;
+    ctx.lineWidth = 4.2;
     ctx.lineJoin = "round";
     ctx.lineCap = "round";
-    ctx.shadowColor = positive ? "rgba(103,232,249,.18)" : "rgba(255,130,149,.16)";
-    ctx.shadowBlur = 10;
+    ctx.shadowColor = positive ? "rgba(103,232,249,.26)" : "rgba(255,130,149,.22)";
+    ctx.shadowBlur = 13;
     ctx.beginPath();
     coords.forEach((p,i) => {
       if (i === 0) ctx.moveTo(p.x,p.y);
@@ -2503,7 +2510,7 @@ body.embed-mode .passport-foot{padding:12px 16px}
     const end = coords[coords.length-1];
     ctx.fillStyle = positive ? "#67e8f9" : "#ff8295";
     ctx.beginPath();
-    ctx.arc(end.x,end.y,5,0,Math.PI*2);
+    ctx.arc(end.x,end.y,5.6,0,Math.PI*2);
     ctx.fill();
 
     ctx.textAlign = "left";
@@ -2706,7 +2713,7 @@ body.embed-mode .passport-foot{padding:12px 16px}
     cardMetric(ctx,"Market Cap",current.marketCap ? compactMoney(current.marketCap) : "$—",556,600,452,142);
 
     // Larger 7D Birdeye price chart.
-    drawSevenDayPriceChart(ctx,history7d,72,772,936,158);
+    drawSevenDayPriceChart(ctx,history7d,72,772,936,168);
 
     if (current.marketCapEstimated) {
       ctx.fillStyle = "#797f98";
