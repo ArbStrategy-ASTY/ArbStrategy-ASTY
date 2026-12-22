@@ -1815,7 +1815,7 @@ body.embed-mode .passport-foot{padding:12px 16px}
       els.dexLink.href = "https://dexscreener.com/solana/" + encodeURIComponent(data.token);
     }
     if (els.birdLink) {
-      els.birdLink.href = "https://birdeye.so/token/" + encodeURIComponent(data.token) + "?chain=solana";
+      els.birdLink.href = "https://birdeyeterminal.com/solana/token/" + encodeURIComponent(data.token);
     }
 
     const liveUrl = buildLiveUrl(data.token);
@@ -2073,22 +2073,26 @@ body.embed-mode .passport-foot{padding:12px 16px}
         const identity = sortedIdentityPairs[0] || null;
         const side = identity ? getTokenSide(identity, token) : null;
 
-        // DEX Screener wins for name + ticker whenever it has them.
-        if (side?.token?.name) {
+        // Name + ticker must come from the side whose mint address exactly
+        // matches the contract the user entered.
+        if (side?.token?.address === token && side.token.name) {
           data.name = side.token.name;
         }
 
-        if (side?.token?.symbol) {
+        if (side?.token?.address === token && side.token.symbol) {
           data.symbol = side.token.symbol;
         }
 
-        // DEX Screener logo candidates go FIRST.
-        const dexImages = sortedIdentityPairs
+        // IMPORTANT: DEX Screener's pair.info image belongs to the project/base
+        // side of a pair. Never use it when the searched token is the quote token,
+        // otherwise e.g. a BTAX/ARBX market can leak the ARBX logo into BTAX.
+        const dexBaseImages = sortedIdentityPairs
+          .filter(p => p?.baseToken?.address === token)
           .map(p => p?.info?.imageUrl)
           .filter(Boolean);
 
         data.imageCandidates = uniq([
-          ...dexImages,
+          ...dexBaseImages,
           ...(Array.isArray(data.imageCandidates) ? data.imageCandidates : [])
         ]);
 
