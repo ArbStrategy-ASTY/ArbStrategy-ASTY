@@ -19,3 +19,13 @@ CREATE TABLE IF NOT EXISTS wallet_cache (
  owner TEXT PRIMARY KEY, lamports INTEGER NOT NULL, accounts INTEGER NOT NULL, scanned_at INTEGER NOT NULL
 );
 CREATE TABLE IF NOT EXISTS credit_meter (month TEXT PRIMARY KEY, used INTEGER NOT NULL DEFAULT 0);
+
+-- V2.3 additive migration; created automatically for the first new filtered job.
+CREATE TABLE IF NOT EXISTS discovery_accounts (
+ job_id TEXT NOT NULL, address TEXT NOT NULL, owner TEXT NOT NULL, amount REAL NOT NULL,
+ PRIMARY KEY(job_id,address), FOREIGN KEY(job_id) REFERENCES jobs(id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS discovery_accounts_owner ON discovery_accounts(job_id,owner);
+CREATE TABLE IF NOT EXISTS wallet_cache_v23 (
+ owner TEXT PRIMARY KEY, lamports INTEGER NOT NULL, accounts INTEGER NOT NULL, scanned_at INTEGER NOT NULL
+);
