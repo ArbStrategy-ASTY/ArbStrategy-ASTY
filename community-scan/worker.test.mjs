@@ -49,3 +49,23 @@ test('successful wallet persists even if next wallet hits RPC outage, then resum
  await assert.rejects(scanGroup(env,job(),rpc),/rate limited/);assert.equal(job().scanned,1);assert.equal(job().lamports,2039280);
  outage=false;await scanGroup(env,job(),rpc);assert.equal(job().scanned,2);assert.equal(job().lamports,4078560);assert.equal(firstCalls,2);
 });
+import {malformedRpc,adminJob} from './worker.mjs';
+test('malformed owner response falls back to on-chain verified index; unrelated malformed response stays temporary',async()=>{
+ const calls=[];const rpc=async(method)=>{calls.push(method);if(method==='getTokenAccountsByOwner')throw malformedRpc(method);if(method==='getTokenAccounts')return {token_accounts:[{owner,address:other,amount:'0'}]};return {value:[binaryWallet().account]};};
+ assert.deepEqual(await readWallet(rpc,owner),{lamports:2039280,accounts:1});
+ assert.deepEqual(calls,['getTokenAccountsByOwner','getTokenAccounts','getMultipleAccounts']);
+ assert.equal(malformedRpc('getTokenAccounts').kind,'temporary');
+});
+test('admin status distinguishes current lease, queue, retry, stale worker, and completed job',()=>{
+ const t=1000000,job={id:'j',status:'scanning',selected:191,scanned:3,skipped:3,failed:0,lease_until:0,retry_count:0,lamports:0};
+ assert.equal(adminJob(job,t).activity.phase,'waiting');
+ assert.equal(adminJob(job,t,1).activity.phase,'queued');
+ assert.equal(adminJob({...job,lease_until:t+170000},t).activity.phase,'running');
+ assert.equal(adminJob({...job,lease_until:t+100000},t).activity.phase,'recovering');
+ assert.equal(adminJob({...job,lease_until:t-5000,retry_count:1},t).activity.phase,'retrying');
+ assert.equal(adminJob({...job,lease_until:t-5000},t).activity.lastActivity,t-5000);
+ assert.equal(adminJob({...job,status:'paused'},t).activity.phase,'paused');
+ assert.equal(adminJob({...job,status:'complete'},t).activity.phase,'complete');
+ assert.equal(adminJob(job,t).activity.nextTick,1020000);
+ assert.equal(publicJob(job).activity,undefined);
+});

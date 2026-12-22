@@ -803,6 +803,15 @@ input:focus,select:focus,textarea:focus{border-color:rgba(189,140,255,.55)}
 .row-between{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .muted{color:var(--muted)}
 .progress{display:block;height:8px;margin-top:12px}.progress i{transition:width .4s}
+.activity{display:grid;gap:7px;margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:13px;background:rgba(255,255,255,.025)}
+.activity-main{display:flex;align-items:center;gap:9px;font-size:13px;font-weight:800;min-width:0}.activity-dot{width:9px;height:9px;border-radius:50%;background:#a9a4bb;flex:0 0 9px}
+.activity[data-phase="running"] .activity-dot,.activity[data-phase="complete"] .activity-dot{background:#70edb0;box-shadow:0 0 9px #70edb055}
+.activity[data-phase="waiting"] .activity-dot,.activity[data-phase="queued"] .activity-dot{background:var(--purple)}
+.activity[data-phase="retrying"] .activity-dot,.activity[data-phase="recovering"] .activity-dot,.activity[data-phase="offline"] .activity-dot,.activity[data-phase="paused"] .activity-dot{background:#fbbf69}
+.activity-meta{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums;line-height:1.55}.activity-meta strong{color:var(--text);font-weight:700}
+.progress[data-running="true"] i{position:relative;overflow:hidden}.progress[data-running="true"] i::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 0%,rgba(255,255,255,.44) 50%,transparent 100%);transform:translateX(-100%);animation:scan-sweep 2.5s linear infinite}
+@keyframes scan-sweep{to{transform:translateX(100%)}}@media(prefers-reduced-motion:reduce){.progress i::after{animation:none!important}}
+
 .report-list{display:grid;gap:9px}
 .report-row{width:100%;display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px solid var(--line);border-radius:13px;padding:13px;background:rgba(255,255,255,.025);color:var(--text);text-align:left;font:inherit;cursor:pointer}
 .report-row:hover{border-color:rgba(189,140,255,.38)}.report-row b{font-size:14px}.report-row small{display:block;font-size:10px;color:var(--muted);margin-top:5px}
@@ -861,6 +870,7 @@ footer{font-size:10px}
 <div class="card"><div class="row-between"><div class="cardtitle" style="margin:0">SCAN PROGRESS</div><span class="topbadge" id="jobStatus">READY</span></div>
 <h3 id="jobName" style="margin:16px 0 6px">No scan selected</h3><div id="jobMint" class="address"></div>
 <div class="row-between section-gap"><span class="muted" id="jobProgress">Waiting for scan</span><strong id="jobPct">0%</strong></div><div class="progress"><i id="progressBar" style="width:0%"></i></div>
+<div id="activity" class="activity" hidden aria-live="polite"><div class="activity-main"><span class="activity-dot" aria-hidden="true"></span><span id="activityTitle"></span></div><div class="activity-meta" id="activityDetail"></div><div class="activity-meta" id="activityPoll"></div></div>
 <div class="statusbox section-gap" id="jobDetail">Select or create a scan.</div><div class="actions"><button id="resumeBtn" class="btn outline" hidden>Resume</button><button id="finishBtn" class="btn outline" hidden>Finish as partial report</button><button id="cancelBtn" class="btn ghost" hidden>Cancel scan</button></div></div>
 <div class="card" style="grid-column:1/-1"><div class="row-between"><div class="cardtitle" style="margin:0">SCAN HISTORY</div><button id="reloadJobs" class="btn ghost" style="font-size:11px;padding:8px 12px">Refresh</button></div><div id="jobList" class="report-list section-gap"></div></div>
 </div>
@@ -892,7 +902,9 @@ const API=document.querySelector('meta[name=community-scan-api]').content.replac
 const PAGE='https://arbstrategy.net/UnlockrCommunityScan.html',UNLOCKR='https://unlockr.arbstrategy.net/';
 const ASSETS='https://arbstrategy.net/assets/';
 const params=new URLSearchParams(location.search),demo=params.get('preview')==='1';
-let access='',activeId='',shown=null,activeJob=null,jobPoll=null,drawVersion=0,postKey='';
+let access='',activeId='',shown=null,activeJob=null,jobPoll=null,activityTimer=null,drawVersion=0,postKey='',polling=false,jobRequest=0,lastPoll=0,nextPoll=0,pollError=false,lastHistory=0;
+const POLL_MS=6000;
+const localTime=n=>n?new Date(n).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',second:'2-digit'}):'—';
 const count=n=>Number.isFinite(n)?Number(n).toLocaleString('en-US'):'—';
 const money=n=>Number.isFinite(n)?'$'+n.toLocaleString('en-US',{maximumFractionDigits:2}):'—';
 const sol=n=>Number.isFinite(n)?n.toLocaleString('en-US',{maximumFractionDigits:5}):'—';
@@ -912,7 +924,7 @@ async function api(path,method='GET',body){
 function listRow(r,fn,admin=false){
  const el=document.createElement('button');el.className='report-row';el.type='button';
  const left=document.createElement('div'),b=document.createElement('b'),sub=document.createElement('small'),right=document.createElement('b');
- b.textContent=name(r);sub.textContent=admin?(r.status.toUpperCase()+' · '+count(r.scanned)+' scanned'):(count(r.scanned)+' wallets scanned · '+when(r.finished));
+ b.textContent=name(r);sub.textContent=admin?((r.activity?.phase||r.status).toUpperCase()+' · '+count(r.scanned+r.skipped+r.failed)+' / '+count(r.selected)+' processed'):(count(r.scanned)+' wallets scanned · '+when(r.finished));
  right.className='green';right.textContent=sol(r.sol)+' SOL';left.append(b,sub);el.append(left,right);el.onclick=fn;return el;
 }
 function renderReport(r){
@@ -927,8 +939,27 @@ function renderReport(r){
  $('coverage').textContent='Snapshot '+when(r.finished)+' · '+count(r.skipped)+' excluded · '+count(r.failed)+' failed · '+count(r.unprocessed??0)+' unprocessed'+(r.capHit?' · scan subset':'')+'.';
  show('postPanel',complete(r));if(complete(r)){const key=r.id+':'+r.finished;if(postKey!==key){postKey=key;buildPosts(r);drawCanvas(r);}}
 }
+function renderActivity(){
+ if(!activeJob||!access)return;
+ const r=activeJob,a=r.activity||{},phase=pollError?'offline':a.phase||r.status;
+ const labels={running:r.status==='discovering'?'Discovering holders now':'Scanning wallets now',waiting:'Waiting for next worker batch',queued:'Queued',retrying:'RPC retry scheduled',recovering:'Worker recovery pending',paused:'Paused — action needed',complete:'Scan complete',partial:'Partial scan complete',cancelled:'Scan cancelled',failed:'Scan failed',offline:'Connection lost — scan status unknown',discovering:'Discovering holders — activity unknown',scanning:'Scan queued or running — activity unknown'};
+ const serverNow=(a.serverTime||lastPoll)+Math.max(0,Date.now()-lastPoll);
+ $('activity').dataset.phase=phase;$('activityTitle').textContent=labels[phase]||phase;
+ $('jobStatus').textContent=({running:'LIVE',waiting:'WAITING',queued:'QUEUED',retrying:'RETRYING',recovering:'RECOVERING',offline:'OFFLINE'})[phase]||phase.toUpperCase();
+ $('progressBar').parentElement.dataset.running=String(phase==='running');
+ let detail='';
+ if(phase==='running')detail='Worker batch started '+localTime(a.leaseStart)+' · '+(r.status==='discovering'?'Finding token holders':'Processing wallet accounts');
+ else if(phase==='queued')detail=count(a.queueAhead)+' scan'+(a.queueAhead===1?'':'s')+' ahead';
+ else if(phase==='waiting'||phase==='retrying')detail=(phase==='retrying'?'Attempt '+count(a.retryCount)+' of 5 · ':'')+(a.nextTick&&a.nextTick>serverNow?'Next scheduled tick in '+Math.ceil((a.nextTick-serverNow)/1000)+'s':'Waiting for scheduled worker');
+ else if(phase==='recovering')detail='Previous batch has not released its lease yet.';
+ else if(phase==='offline')detail='Last known values are shown; the worker may still be running.';
+ if(a.lastActivity&&phase!=='running')detail+=(detail?' · ':'')+'Last worker activity '+localTime(a.lastActivity);
+ $('activityDetail').textContent=detail;$('activityDetail').hidden=!detail;
+ $('activityPoll').textContent='Last backend update '+localTime(lastPoll)+(polling?' · Checking…':' · Refresh in '+Math.max(0,Math.ceil((nextPoll-Date.now())/1000))+'s');
+ show('activity');
+}
 function jobRender(r){
- activeId=r.id;activeJob=r;$('jobStatus').textContent=r.status.toUpperCase();$('jobName').textContent=name(r);$('jobMint').textContent=r.mint;
+ activeId=r.id;activeJob=r;renderActivity();$('jobName').textContent=name(r);$('jobMint').textContent=r.mint;
  const done=r.scanned+r.skipped+r.failed, pct=r.status==='discovering'?Math.min(99,Math.round(r.selected/r.target*100)):r.selected?Math.min(100,Math.round(done/r.selected*100)):0;
  $('jobProgress').textContent=r.status==='discovering'?count(r.selected)+' holder addresses found':count(done)+' / '+count(r.selected)+' processed';
  $('jobPct').textContent=pct+'%';$('progressBar').style.width=pct+'%';
@@ -936,24 +967,36 @@ function jobRender(r){
  show('resumeBtn',r.status==='paused');show('finishBtn',r.status==='paused'&&r.scanned>0);show('cancelBtn',['discovering','scanning','paused'].includes(r.status));
  if(complete(r)&&r.scanned>0)renderReport(r);else{show('postPanel',false);show('report',false);}
 }
-async function selectJob(id){try{jobRender(await api('/admin/jobs/'+id));}catch(e){setMessage(e.message);}}
+async function selectJob(id){
+ if(!access)return;
+ const req=++jobRequest;polling=true;renderActivity();
+ try{const r=await api('/admin/jobs/'+id);if(!access||req!==jobRequest)return;lastPoll=Date.now();nextPoll=lastPoll+POLL_MS;pollError=false;jobRender(r);}
+ catch(e){if(req!==jobRequest||!access)return;pollError=true;nextPoll=Date.now()+POLL_MS;renderActivity();setMessage(e.message);}
+ finally{if(req===jobRequest){polling=false;renderActivity();}}
+}
+async function refreshLive(){
+ if(!access||polling)return; if(Date.now()>=nextPoll&&activeId)await selectJob(activeId);
+ if(Date.now()-lastHistory>20000){lastHistory=Date.now();await loadJobs();}
+}
+
 async function loadJobs(){
- try{const j=await api('/admin/jobs');$('creditStatus').textContent='Monthly credits: '+count(j.credits)+' / '+count(j.creditCap);
+ try{const j=await api('/admin/jobs');if(!access)return;lastHistory=Date.now();$('creditStatus').textContent='Monthly credits: '+count(j.credits)+' / '+count(j.creditCap);
  $('jobList').replaceChildren();if(!j.jobs.length)$('jobList').textContent='No scans yet.';
  j.jobs.forEach(r=>$('jobList').append(listRow(r,()=>selectJob(r.id),true)));
- if(!activeId&&j.jobs.length)await selectJob(j.jobs[0].id);
+ if(!activeId&&j.jobs.length)await selectJob((j.jobs.find(r=>['scanning','discovering'].includes(r.status))||j.jobs[0]).id);
  }catch(e){setMessage(e.message);}
 }
 async function unlock(){
  if(demo)return;access=$('adminToken').value.trim();if(!access)return setMessage('Enter your team access token.');
- try{await api('/admin/jobs');$('adminToken').value='';show('login',false);show('teamContent');show('logout');setMessage('');await loadJobs();clearInterval(jobPoll);jobPoll=setInterval(()=>{if(activeId)selectJob(activeId);},12000);}catch(e){access='';setMessage(e.message);}
+ try{await api('/admin/jobs');$('adminToken').value='';show('login',false);show('teamContent');show('logout');setMessage('');await loadJobs();clearInterval(jobPoll);clearInterval(activityTimer);jobPoll=setInterval(refreshLive,1000);activityTimer=setInterval(renderActivity,1000);}catch(e){access='';setMessage(e.message);}
 }
 $('unlockTeam').onclick=unlock;
-$('logout').onclick=()=>{access='';activeId='';activeJob=null;clearInterval(jobPoll);show('teamContent',false);show('login');show('logout',false);show('postPanel',false);show('report',false);shown=null;postKey='';setMessage('');};
+$('logout').onclick=()=>{access='';activeId='';activeJob=null;jobRequest++;polling=false;lastPoll=0;nextPoll=0;lastHistory=0;pollError=false;clearInterval(jobPoll);clearInterval(activityTimer);show('activity',false);show('teamContent',false);show('login');show('logout',false);show('postPanel',false);show('report',false);shown=null;postKey='';setMessage('');};
 $('scanForm').onsubmit=async e=>{e.preventDefault();$('startBtn').disabled=true;try{const r=await api('/admin/jobs','POST',{mint:$('mintInput').value.trim(),limit:Number($('limitInput').value)});await selectJob(r.id);await loadJobs();setMessage('Scan queued.');}catch(e){setMessage(e.message);}finally{$('startBtn').disabled=false;}};
 async function jobAction(action){try{await api('/admin/jobs/'+activeId+'/'+action,'POST');await selectJob(activeId);await loadJobs();setMessage('Scan updated.');}catch(e){setMessage(e.message);}}
 $('resumeBtn').onclick=()=>jobAction('resume');$('cancelBtn').onclick=()=>jobAction('cancel');$('finishBtn').onclick=()=>jobAction('finish');
-$('reloadJobs').onclick=loadJobs;
+$('reloadJobs').onclick=async()=>{await loadJobs();if(activeId)await selectJob(activeId);};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&access&&activeId){nextPoll=0;refreshLive();}});
 async function copy(v,messageTarget){try{await navigator.clipboard.writeText(v);setMessage('Copied.',messageTarget);}catch{setMessage('Clipboard unavailable. Select and copy the text manually.',messageTarget);}}
 
 function projectName(r){return $('projectName').value.trim().replace(/[@#]/g,'').slice(0,60)||r.market?.name||r.market?.symbol||'Solana community';}
