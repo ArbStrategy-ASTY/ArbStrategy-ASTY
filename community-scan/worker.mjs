@@ -4,7 +4,7 @@ const T22 = 'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb';
 const SYSTEM = '11111111111111111111111111111111';
 const WSOL = 'So11111111111111111111111111111111111111112';
 const USDC = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
-const LIMIT = 10000, PAGE_LIMIT = 1000, MAX_PAGES = 80, CACHE_MS = 6*3600000, VERSION = '2.3.1', MIN_HOLDER_USD = 50;
+const LIMIT = 10000, PAGE_LIMIT = 1000, MAX_PAGES = 80, CACHE_MS = 6*3600000, VERSION = '2.3.2', MIN_HOLDER_USD = 25;
 const ALLOWED = new Set(['https://arbstrategy.net','https://www.arbstrategy.net','https://arbstrategy-asty.github.io']);
 const keyRE = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 const uuidRE = /^[a-f0-9-]{36}$/;
@@ -15,7 +15,7 @@ const safeText = (s,n=70)=>String(s||'').replace(/[\x00-\x1f\x7f]/g,'').trim().s
 const validPrice = n => Number.isFinite(n) && n>0;
 const jobMarket = j => j.market?JSON.parse(j.market):null;
 const holderFilter = j => jobMarket(j)?.holderFilter||null;
-const filteredJob = j => holderFilter(j)?.minimumUsd===MIN_HOLDER_USD;
+const filteredJob = j => [25,50].includes(holderFilter(j)?.minimumUsd);
 async function ensureV23Schema(env){
  await env.DB.batch([
   q(env,'CREATE TABLE IF NOT EXISTS discovery_accounts (job_id TEXT NOT NULL, address TEXT NOT NULL, owner TEXT NOT NULL, amount REAL NOT NULL, PRIMARY KEY(job_id,address), FOREIGN KEY(job_id) REFERENCES jobs(id) ON DELETE CASCADE)'),
@@ -26,7 +26,7 @@ async function ensureV23Schema(env){
 async function refreshedMarket(j,lookup=market){
  const previous=jobMarket(j),fresh=await lookup(j.mint);
  if(!validPrice(fresh?.tokenUsd))return previous;
- return filteredJob(j)?{...fresh,holderFilter:previous.holderFilter}:fresh;
+ return filteredJob(j)?{...fresh,holderFilter:previous.holderFilter,discovery:previous.discovery||null}:fresh;
 }
 class BudgetError extends Error {}
 class RpcError extends Error {
@@ -269,7 +269,7 @@ function publicJob(j){
  const m=jobMarket(j),sol=j.lamports/1e9;
  const usd=validPrice(m?.solUsd)?sol*m.solUsd:null;
  const equivalent=validPrice(m?.tokenSol)?sol/m.tokenSol:usd!==null&&validPrice(m?.tokenUsd)?usd/m.tokenUsd:null;
- return {id:j.id,mint:j.mint,target:j.target,status:j.status,selected:j.selected,scanned:j.scanned,skipped:j.skipped,failed:j.failed,unprocessed:Math.max(0,j.selected-j.scanned-j.skipped-j.failed),positive:j.positive,accounts:j.accounts,sol,usd:Number.isFinite(usd)?usd:null,equivalent:Number.isFinite(equivalent)?equivalent:null,capHit:!!j.cap_hit,created:j.created,finished:j.finished,oldestScan:j.oldest_scan,published:!!j.published,market:m,holderFilter:m?.holderFilter||null,
+ return {id:j.id,mint:j.mint,target:j.target,status:j.status,selected:j.selected,scanned:j.scanned,skipped:j.skipped,failed:j.failed,unprocessed:Math.max(0,j.selected-j.scanned-j.skipped-j.failed),positive:j.positive,accounts:j.accounts,sol,usd:Number.isFinite(usd)?usd:null,equivalent:Number.isFinite(equivalent)?equivalent:null,capHit:!!j.cap_hit,created:j.created,finished:j.finished,oldestScan:j.oldest_scan,published:!!j.published,market:m,holderFilter:m?.holderFilter||null,discovery:m?.discovery||null,
   scope:'Empty classic SPL and conservatively filtered Token-2022 accounts. Only currently existing system-owned addresses; no dust burning, no stake, no wSOL. Provider-order subset if cap reached. Address counts are not people.'};
 }
 function adminJob(j,serverTime=now(),queueAhead=0){
@@ -297,6 +297,7 @@ async function earlierJobs(env,j){
 // A missing market quote is not permission to scan unfiltered.
 async function discoverQualified(env,j,rpc,lookup=market){
  let m=jobMarket(j),f=m.holderFilter;
+ const minimum=f.minimumUsd; // This is fixed when the job is created, including older $50 jobs.
  if(j.page===1){
   const mint=await rpc('getAccountInfo',[j.mint,{encoding:'jsonParsed',commitment:'finalized'}]);
   const a=mint.value,decimals=a?.data?.parsed?.info?.decimals;
@@ -306,18 +307,18 @@ async function discoverQualified(env,j,rpc,lookup=market){
   // Keep the first successfully persisted qualification price even if page 1 retries.
   if(!validPrice(f.tokenUsd)){
    const quote=await lookup(j.mint);
-   if(!validPrice(quote?.tokenUsd))throw new RpcError('No reliable token USD price. The $50 holder filter cannot be applied; retry when a price is available.','system');
-   const minRaw=MIN_HOLDER_USD/quote.tokenUsd*10**decimals;
-   if(!Number.isFinite(minRaw)||minRaw<=0)throw new RpcError('Invalid token price or decimals for the $50 holder filter.','system');
-   f={minimumUsd:MIN_HOLDER_USD,tokenUsd:quote.tokenUsd,decimals,quotedAt:quote.quotedAt||now(),pair:quote.tokenPair||null,source:quote.source||null,pairType:quote.pricingPairType||null};
+   if(!validPrice(quote?.tokenUsd))throw new RpcError('No reliable token USD price. The $'+minimum+' holder filter cannot be applied; retry when a price is available.','system');
+   const minRaw=minimum/quote.tokenUsd*10**decimals;
+   if(!Number.isFinite(minRaw)||minRaw<=0)throw new RpcError('Invalid token price or decimals for the $'+minimum+' holder filter.','system');
+   f={minimumUsd:minimum,tokenUsd:quote.tokenUsd,decimals,quotedAt:quote.quotedAt||now(),pair:quote.tokenPair||null,source:quote.source||null,pairType:quote.pricingPairType||null};
    m={...quote,holderFilter:f};
    await q(env,'UPDATE jobs SET market=? WHERE id=?',JSON.stringify(m),j.id).run();
   }
  }
- if(!validPrice(f.tokenUsd)||!Number.isInteger(f.decimals))throw new RpcError('Missing $50 filter price snapshot.','system');
- const minRaw=MIN_HOLDER_USD/f.tokenUsd*10**f.decimals;
- if(!Number.isFinite(minRaw)||minRaw<=0)throw new RpcError('Invalid $50 filter threshold.','system');
- const list=await rpc('getTokenAccounts',{mint:j.mint,page:j.page,limit:PAGE_LIMIT,options:{showZeroBalance:false}},10);
+ if(!validPrice(f.tokenUsd)||!Number.isInteger(f.decimals))throw new RpcError('Missing $'+minimum+' filter price snapshot.','system');
+ const minRaw=minimum/f.tokenUsd*10**f.decimals;
+ if(!Number.isFinite(minRaw)||minRaw<=0)throw new RpcError('Invalid $'+minimum+' filter threshold.','system');
+ const list=await rpc('getTokenAccounts',{mint:j.mint,page:j.page,limit:PAGE_LIMIT,displayOptions:{showZeroBalance:false}},10);
  if(!Array.isArray(list.token_accounts)||list.token_accounts.length>PAGE_LIMIT)throw new RpcError('Missing or oversized holder data.');
  const fresh=new Map();
  for(const a of list.token_accounts){
@@ -334,15 +335,18 @@ async function discoverQualified(env,j,rpc,lookup=market){
   stmts.push(q(env,'INSERT OR IGNORE INTO discovery_accounts(job_id,address,owner,amount) VALUES '+part.map(()=>'(?,?,?,?)').join(','),...part.flatMap(([address,a])=>[j.id,address,a.owner,a.amount])));
  }
  if(stmts.length)await env.DB.batch(stmts);
- const eligible=(await q(env,'SELECT COUNT(*) AS n FROM (SELECT owner FROM discovery_accounts WHERE job_id=? GROUP BY owner HAVING SUM(amount)>=?)',j.id,minRaw).first()).n;
- const done=list.token_accounts.length<PAGE_LIMIT||j.page>=MAX_PAGES;
+ const stats=await q(env,'SELECT COUNT(*) AS owners,COALESCE(SUM(n),0) AS accounts,COALESCE(SUM(CASE WHEN balance>=? THEN 1 ELSE 0 END),0) AS eligible FROM (SELECT owner,COUNT(*) AS n,SUM(amount) AS balance FROM discovery_accounts WHERE job_id=? GROUP BY owner)',minRaw,j.id).first();
+ const eligible=stats.eligible;
+ // Helius's documented holder enumeration continues until an empty page, not merely a short page.
+ const complete=list.token_accounts.length===0,done=complete||j.page>=MAX_PAGES;
+ m={...m,discovery:{tokenAccounts:stats.accounts,uniqueOwners:stats.owners,qualifiedOwners:eligible,minimumUsd:minimum,complete,pages:j.page}};
  if(!done){
-  await q(env,'UPDATE jobs SET page=page+1,selected=?,retry_count=0,message=NULL WHERE id=?',Math.min(eligible,j.target),j.id).run();return;
+  await q(env,'UPDATE jobs SET page=page+1,selected=?,market=?,retry_count=0,message=NULL WHERE id=?',Math.min(eligible,j.target),JSON.stringify(m),j.id).run();return;
  }
- const selected=Math.min(eligible,j.target),limited=eligible>j.target||list.token_accounts.length>=PAGE_LIMIT;
+ const selected=Math.min(eligible,j.target),limited=eligible>j.target||!complete;
  const final=[
   q(env,'INSERT OR IGNORE INTO holders(job_id,owner) SELECT ?,owner FROM discovery_accounts WHERE job_id=? GROUP BY owner HAVING SUM(amount)>=? ORDER BY MIN(rowid) LIMIT ?',j.id,j.id,minRaw,j.target),
-  q(env,'UPDATE jobs SET page=page+1,selected=?,cap_hit=?,status=?,finished=?,retry_count=0,message=? WHERE id=?',selected,limited?1:0,selected?'scanning':'complete',selected?null:now(),selected?null:'No holder wallet meets the $50 token holding minimum.',j.id)
+  q(env,'UPDATE jobs SET page=page+1,selected=?,cap_hit=?,status=?,finished=?,retry_count=0,market=?,message=? WHERE id=?',selected,limited?1:0,selected?'scanning':'complete',selected?null:now(),JSON.stringify(m),selected?null:'No discovered holder address meets the $'+minimum+' token holding minimum.',j.id)
  ];
  await env.DB.batch(final);
 }
