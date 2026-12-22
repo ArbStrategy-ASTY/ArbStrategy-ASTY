@@ -3,7 +3,7 @@ const SPL = 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA';
 const T22 = 'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb';
 const SYSTEM = '11111111111111111111111111111111';
 const WSOL = 'So11111111111111111111111111111111111111112';
-const LIMIT = 10000, PAGE_LIMIT = 1000, MAX_PAGES = 80, CACHE_MS = 6*3600000, VERSION = '2.1.0';
+const LIMIT = 10000, PAGE_LIMIT = 1000, MAX_PAGES = 80, CACHE_MS = 6*3600000, VERSION = '2.2.0';
 const ALLOWED = new Set(['https://arbstrategy.net','https://www.arbstrategy.net','https://arbstrategy-asty.github.io']);
 const keyRE = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 const uuidRE = /^[a-f0-9-]{36}$/;
@@ -24,9 +24,10 @@ function rpcFailure(method,status,code){
  if([400,413,422].includes(status)||[-32601,-32602,-32010,-32012].includes(code))return new RpcError(label+' unsupported/oversized wallet query ('+(status||code)+').','fallback');
  return new RpcError(label+' upstream error ('+(status||code||'invalid response')+').','temporary');
 }
+function timeoutRpc(method){return new RpcError(method+' network timeout.','timeout');}
 function malformedRpc(method){
  // A malformed successful owner response can come from an oversized wallet. Use the indexed, on-chain-verified path, never on a rate limit or auth error.
- return new RpcError(method+' returned invalid JSON.',method==='getTokenAccountsByOwner'?'fallback':'temporary');
+ return new RpcError(method+' returned invalid JSON.',['getTokenAccountsByOwner','getTokenAccountsByOwnerV2'].includes(method)?'fallback':'malformed');
 }
 function response(request,data,status=200){
  const origin=request.headers.get('Origin');
@@ -50,7 +51,7 @@ async function reserve(env,cost){
 }
 function rpcClient(env){
  let last=0,lastDAS=0;
- return async (method,params,cost=1)=>{
+ return async (method,params,cost=1,timeoutMs=12000)=>{
   if(!env.HELIUS_API_KEY)throw new RpcError('Helius not configured.','system');
   const das=method==='getTokenAccounts';
   await sleep(Math.max(0,350-(now()-last),das?650-(now()-lastDAS):0));
@@ -58,10 +59,10 @@ function rpcClient(env){
   let r;
   try{r=await fetch('https://mainnet.helius-rpc.com/?api-key='+encodeURIComponent(env.HELIUS_API_KEY),{
    method:'POST',headers:{'Content-Type':'application/json'},
-   body:JSON.stringify({jsonrpc:'2.0',id:crypto.randomUUID(),method,params}),signal:AbortSignal.timeout(12000)
-  });}catch{throw new RpcError(method+' network timeout. Retrying later.');}
+   body:JSON.stringify({jsonrpc:'2.0',id:crypto.randomUUID(),method,params}),signal:AbortSignal.timeout(Math.max(1000,Math.min(timeoutMs,12000)))
+  });}catch{throw timeoutRpc(method);}
   if(!r.ok)throw rpcFailure(method,r.status);
-  let j;try{j=await r.json();}catch{throw malformedRpc(method);}
+  let j;try{j=await r.json();}catch(e){if(e?.name==='AbortError'||e?.name==='TimeoutError')throw timeoutRpc(method);throw malformedRpc(method);}
   if(!j||typeof j!=='object'||Array.isArray(j))throw malformedRpc(method);
   if(j.error||j.result==null)throw rpcFailure(method,0,Number(j.error?.code)||0);
   return j.result;
@@ -113,36 +114,65 @@ async function ownerAccounts(rpc,owner,program){
   throw new RpcError(label+' returned incomplete binary account data.','fallback');
  }
 }
+// A wallet-local failure must not block other holder addresses. Neither auth, quota nor
+// rate-limit problems are bypassed: those still pause/retry the entire job.
+const localFailure=e=>e instanceof RpcError&&['fallback','wallet','timeout','malformed'].includes(e.kind);
+async function paginatedOwner(rpc,owner,program){
+ // Helius SDK's cursor-paginated RPC method; its direct and context response formats
+ // both carry explicit paginationKey. Count unique verified account public keys only.
+ let cursor=null,lamports=0,accounts=0;const seen=new Set(),cursors=new Set();
+ for(let page=0;page<100;page++){
+  const config={encoding:'base64',commitment:'finalized',limit:100,withContext:false};
+  if(cursor)config.paginationKey=cursor;
+  const r=await rpc('getTokenAccountsByOwnerV2',[owner,{programId:program},config],10);
+  const pageData=Array.isArray(r.value)?{accounts:r.value,paginationKey:r.paginationKey}:r.value;
+  if(!pageData||!Array.isArray(pageData.accounts)||!Object.hasOwn(pageData,'paginationKey')||pageData.paginationKey===undefined)throw new RpcError('Missing paginated RPC data.','fallback');
+  const fresh=[];
+  for(const item of pageData.accounts){if(!keyRE.test(item?.pubkey)||!item.account)throw new RpcError('Invalid paginated account data.','fallback');if(!seen.has(item.pubkey)){seen.add(item.pubkey);fresh.push(item);}}
+  let result;try{result=countBinary(fresh,owner,program);}catch{throw new RpcError('Incomplete paginated account data.','fallback');}
+  lamports+=result.lamports;accounts+=result.accounts;
+  const next=pageData.paginationKey;
+  if(next===null)return {lamports,accounts};
+  if(typeof next!=='string'||!next||cursors.has(next))throw new RpcError('Pagination cursor repeated or invalid.','fallback');
+  cursors.add(next);cursor=next;
+ }
+ throw new RpcError('Wallet exceeds paginated RPC safety limit.','wallet');
+}
 async function indexedWallet(rpc,owner){
- // DAS is used when an ordinary RPC method is unsupported, oversized or malformed.
- // It enumerates indexed candidates; on-chain binary data is still required.
- const ids=new Set();
- for(let page=1;page<=10;page++){
-  const a=await rpc('getTokenAccounts',{owner,page,limit:PAGE_LIMIT,options:{showZeroBalance:true}},10);
-  if(!Array.isArray(a.token_accounts))throw new RpcError('DAS returned incomplete wallet account data.');
+ // Smaller DAS pages and smaller on-chain verification responses. Never sum indexed
+ // balances as recovered SOL: still check the real account owner, data and lamports.
+ const ids=new Set(),seenPages=new Set(),limit=50;
+ for(let page=1;page<=100;page++){
+  const a=await rpc('getTokenAccounts',{owner,page,limit,options:{showZeroBalance:true}},10);
+  if(!Array.isArray(a.token_accounts))throw new RpcError('DAS returned incomplete wallet account data.','wallet');
+  const sig=a.token_accounts.map(x=>x.address).join(',');
+  if(a.token_accounts.length&&seenPages.has(sig))throw new RpcError('DAS returned a repeated page.','wallet');
+  seenPages.add(sig);
   for(const x of a.token_accounts)if(x.owner===owner&&(x.amount===0||x.amount==='0')&&keyRE.test(x.address))ids.add(x.address);
-  if(a.token_accounts.length<PAGE_LIMIT)break;
-  if(page===10)throw new RpcError('Wallet exceeds indexed pagination limit.','wallet');
+  if(a.token_accounts.length<limit)break;
+  if(page===100)throw new RpcError('Wallet exceeds indexed pagination limit.','wallet');
  }
  const keys=[...ids];let lamports=0,accounts=0;
- for(let i=0;i<keys.length;i+=100){
-  const part=keys.slice(i,i+100),r=await rpc('getMultipleAccounts',[part,{encoding:'base64',commitment:'finalized'}]);
-  if(!Array.isArray(r.value)||r.value.length!==part.length)throw new RpcError('Incomplete indexed account verification.');
+ for(let i=0;i<keys.length;i+=30){
+  const part=keys.slice(i,i+30),r=await rpc('getMultipleAccounts',[part,{encoding:'base64',commitment:'finalized'}]);
+  if(!Array.isArray(r.value)||r.value.length!==part.length)throw new RpcError('Incomplete indexed account verification.','wallet');
   const rows=r.value.map(account=>({account}));
   const a=countBinary(rows,owner,SPL),b=countBinary(rows,owner,T22);
   lamports+=a.lamports+b.lamports;accounts+=a.accounts+b.accounts;
  }
  return {lamports,accounts};
 }
-async function readWallet(rpc,owner){
- try{
-  const a=await ownerAccounts(rpc,owner,SPL),b=await ownerAccounts(rpc,owner,T22);
-  return {lamports:a.lamports+b.lamports,accounts:a.accounts+b.accounts};
- }catch(e){
-  if(!(e instanceof RpcError)||e.kind!=='fallback')throw e;
-  try{return await indexedWallet(rpc,owner);}
-  catch(f){if(f instanceof BudgetError)throw f;if(f instanceof RpcError)throw f;throw new RpcError('Indexed account verification incomplete.','wallet');}
+async function readWallet(baseRpc,owner,{deadline=now()+45000,retry=false}={}){
+ const rpc=async(method,params,cost=1)=>{const left=deadline-now();if(left<1200)throw new RpcError('Wallet reached scan time limit.','wallet');return baseRpc(method,params,cost,Math.min(12000,left));};
+ let firstError;
+ if(!retry){
+  try{const a=await ownerAccounts(rpc,owner,SPL),b=await ownerAccounts(rpc,owner,T22);return {lamports:a.lamports+b.lamports,accounts:a.accounts+b.accounts};}
+  catch(e){if(!localFailure(e))throw e;firstError=e;}
  }
+ try{const a=await paginatedOwner(rpc,owner,SPL),b=await paginatedOwner(rpc,owner,T22);return {lamports:a.lamports+b.lamports,accounts:a.accounts+b.accounts};}
+ catch(e){if(!localFailure(e))throw e;firstError=e;}
+ try{return await indexedWallet(rpc,owner);}
+ catch(e){if(e instanceof BudgetError||e instanceof RpcError&&!localFailure(e))throw e;throw new RpcError('Wallet deferred: '+(e instanceof RpcError?e.message:'incomplete account verification')+(firstError?' (paged fallback attempted).':'.'),'wallet');}
 }
 function countClosable(items,owner,program){
  let lamports=0,accounts=0;
@@ -237,14 +267,14 @@ async function scanGroup(env,j,rpc,started=now()){
   const changes=[];
   if(!x){
    try{
-    const a=await readWallet(rpc,owner);
+    const a=await readWallet(rpc,owner,{deadline:Math.min(started+55000,now()+35000),retry:status!=='pending'});
     x={...a,scanned_at:now()};
     changes.push(q(env,'INSERT INTO wallet_cache(owner,lamports,accounts,scanned_at) VALUES (?,?,?,?) ON CONFLICT(owner) DO UPDATE SET lamports=excluded.lamports,accounts=excluded.accounts,scanned_at=excluded.scanned_at',owner,x.lamports,x.accounts,x.scanned_at));
    }catch(e){
     // Outages pause/retry the job without throwing away already committed wallets.
-    if(e instanceof BudgetError||!(e instanceof RpcError)||!['fallback','wallet'].includes(e.kind))throw e;
+    if(!localFailure(e))throw e;
     const next=status==='pending'?'retry1':status==='retry1'?'retry2':'failed';
-    await env.DB.batch([q(env,'UPDATE holders SET status=? WHERE job_id=? AND owner=?',next,j.id,owner),q(env,'UPDATE jobs SET failed=failed+?,message=? WHERE id=?',next==='failed'?1:0,e.message,j.id)]);
+    await env.DB.batch([q(env,'UPDATE holders SET status=? WHERE job_id=? AND owner=?',next,j.id,owner),q(env,'UPDATE jobs SET failed=failed+?,retry_count=0,message=? WHERE id=?',next==='failed'?1:0,(next==='failed'?'Wallet unresolved after 3 attempts. ':'Wallet deferred; other holders continue. ')+e.message,j.id)]);
     continue;
    }
   }
@@ -322,7 +352,7 @@ async function handle(req,env){
  }
  return send({error:'Action unavailable for this scan status.'},409);
 }
-export {countClosable,countBinary,decodePubkey,readWallet,scanGroup,run,rpcFailure,malformedRpc,publicJob,adminJob};
+export {countClosable,countBinary,decodePubkey,readWallet,scanGroup,run,rpcFailure,timeoutRpc,malformedRpc,paginatedOwner,publicJob,adminJob};
 export default {
  async fetch(req,env){try{return await handle(req,env)}catch(e){return response(req,{error:'Request could not be completed.'},500)}},
  async scheduled(event,env,ctx){ctx.waitUntil(run(env));}
