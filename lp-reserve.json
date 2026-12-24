@@ -2,7 +2,7 @@
   "success": true,
   "token": "ASTYqeaoK83Zs1pTFEXZUB6BM8cG8YLTsN852NUkt7ZR",
   "amount": 918398.837163278,
-  "value": 18224.48039549027,
+  "value": 18708.36466768636,
   "resolved": 5,
   "total": 5,
   "balances": [
@@ -10,46 +10,46 @@
       "wallet": "8KgDtknVhs88sMjRckCGzVDhaFBre3V3FAvhwxfANmfq",
       "resolved": true,
       "amount": 179175.891397758,
-      "value": 3555.522272010887,
+      "value": 3649.926132616686,
       "decimals": 9,
-      "price": 0.019843753778893584
+      "price": 0.02037063192008407
     },
     {
       "wallet": "9Hv3HPGSHS1vq1qjfumoER4TEhu2sgWUmL3S4EaUWrk6",
       "resolved": true,
       "amount": 184672.736359043,
-      "value": 3664.600309983378,
+      "value": 3761.9003380447916,
       "decimals": 9,
-      "price": 0.019843753778893584
+      "price": 0.02037063192008407
     },
     {
       "wallet": "4aGjJavF5fq15szkFTdDGQAz9mUUSZ1y1c74isQm2zYV",
       "resolved": true,
       "amount": 183550.173806477,
-      "value": 3642.3244550888517,
+      "value": 3739.0330294791993,
       "decimals": 9,
-      "price": 0.019843753778893584
+      "price": 0.02037063192008407
     },
     {
       "wallet": "8aYomPkFRaetda3672NfVLZ1xhrJRm9fro2gzNxCPbyf",
       "resolved": true,
       "amount": 185000.0178,
-      "value": 3671.0948023141304,
+      "value": 3768.5672678128017,
       "decimals": 9,
-      "price": 0.019843753778893584
+      "price": 0.02037063192008407
     },
     {
       "wallet": "9EDJ8RnqnVhwEZF8w3whGgCumDbeexPcHpzWRaWr6USt",
       "resolved": true,
       "amount": 186000.0178,
-      "value": 3690.938556093024,
+      "value": 3788.9378997328854,
       "decimals": 9,
-      "price": 0.019843753778893584
+      "price": 0.02037063192008407
     }
   ],
   "source": "BirdEye Wallet API",
   "currentSupply": 9209121.438740624,
   "supplyDecimals": 9,
-  "updatedAt": 1798032531039,
-  "updatedAtIso": "2026-12-23T13:28:51.039Z"
+  "updatedAt": 1798119404649,
+  "updatedAtIso": "2026-12-24T13:36:44.649Z"
 }
