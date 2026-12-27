@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow">
+<meta name="description" content="ASTY OTC — discover direct peer-to-peer ASTY listings against native USDC on Solana.">
+<title>ASTY OTC · ArbStrategy</title>
+<link rel="icon" href="assets/logo.png">
+<style>
+:root{
+ --bg:#050710;--bg-soft:#070a13;--panel:#101322;--panel-alt:#15182a;
+ --line:rgba(255,255,255,.09);--purple-line:rgba(167,139,250,.31);
+ --text:#f7f5ff;--soft:#c8c4d8;--muted:#a19bb6;--purple:#a78bfa;
+ --purple-light:#c4b5fd;--purple-dark:#7c3aed;--green:#86efac;--red:#fda4af;
+ --shadow:0 20px 56px rgba(0,0,0,.26);--radius:20px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:20px}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 12% 0,rgba(124,58,237,.18),transparent 40%),radial-gradient(ellipse at 88% 12%,rgba(103,232,249,.055),transparent 30%),linear-gradient(180deg,#0b1020,#070a13 50%,#050710);color:var(--text);font-family:Inter,Arial,sans-serif;font-size:15px;line-height:1.55}
+button,input,select{font:inherit}
+button,a{-webkit-tap-highlight-color:transparent}
+a{color:inherit;text-decoration:none}
+button{color:inherit;cursor:pointer}
+button:disabled{opacity:.55;cursor:not-allowed}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--purple-light);outline-offset:3px}
+[hidden]{display:none!important}
+.container{width:min(1140px,calc(100% - 40px));margin:auto}
+.topbar{border-bottom:1px solid var(--line);background:rgba(5,7,16,.68)}
+.topbar .container{min-height:75px;display:flex;align-items:center;justify-content:space-between;gap:14px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:-.03em}
+.brand img{width:37px;height:37px;object-fit:contain}
+.brand span{font-size:19px}
+.brand span em{color:var(--purple);font-style:normal}
+.nav{display:flex;align-items:center;gap:23px;color:var(--soft);font-size:13px;font-weight:600}
+.nav a:hover{color:var(--purple-light)}
+.nav a:last-child{padding:9px 13px;border:1px solid var(--line);border-radius:11px}
+.hero{padding:45px 0 25px;display:grid;grid-template-columns:1fr minmax(270px,325px);gap:30px;align-items:center}
+.kicker{display:flex;align-items:center;gap:9px;color:var(--purple-light);letter-spacing:.11em;text-transform:uppercase;font-size:11px;font-weight:800}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--purple);box-shadow:0 0 15px var(--purple)}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(39px,6.1vw,67px);line-height:1.02;letter-spacing:-.065em;margin:12px 0 12px}
+h1 span{color:var(--purple)}
+.tagline{font-size:clamp(18px,2.4vw,25px);font-weight:650;letter-spacing:-.035em;color:var(--soft)}
+.hero-sub{max-width:620px;margin-top:8px;color:var(--muted);font-size:14px}
+.hero-actions{display:flex;gap:10px;margin-top:22px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:10px 16px;border:1px solid transparent;border-radius:12px;font-weight:750;font-size:13px;line-height:1.3;transition:background .16s,border-color .16s,transform .16s}
+.btn:active:not(:disabled){transform:translateY(1px)}
+.btn-primary{background:linear-gradient(135deg,#8150e7,#7135dc);border-color:#9c72f7;color:white;box-shadow:0 8px 27px rgba(124,58,237,.25)}
+.btn-primary:hover:not(:disabled){background:linear-gradient(135deg,#9667f0,#8145e9)}
+.btn-secondary{background:rgba(255,255,255,.045);border-color:var(--line);color:var(--soft)}
+.btn-secondary:hover:not(:disabled){border-color:var(--purple-line);color:var(--text)}
+.btn-telegram{background:rgba(167,139,250,.12);border-color:rgba(167,139,250,.26);color:var(--purple-light)}
+.btn-telegram:hover:not(:disabled){background:rgba(167,139,250,.2)}
+.btn-danger{background:rgba(251,113,133,.10);border-color:rgba(251,113,133,.23);color:var(--red)}
+.icon{width:17px;height:17px;flex:none;display:inline-flex;align-items:center;justify-content:center}
+.icon svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.market{position:relative;overflow:hidden;padding:22px;border:1px solid var(--purple-line);border-radius:var(--radius);background:radial-gradient(ellipse at 100% 0,rgba(124,58,237,.16),transparent 65%),rgba(255,255,255,.035);box-shadow:var(--shadow)}
+.market-top{display:flex;align-items:center;gap:12px}
+.token-logo{width:40px;height:40px;object-fit:contain;flex:none}
+.market-name{font-weight:800;font-size:16px;letter-spacing:-.025em}
+.small{font-size:12px;color:var(--muted)}
+.market-value{font-size:30px;font-weight:800;letter-spacing:-.055em;font-variant-numeric:tabular-nums;margin:12px 0 1px}
+.market-note{margin-top:13px;padding-top:12px;border-top:1px solid var(--line);font-size:11.5px;color:var(--muted)}
+.pill{display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:8px;padding:5px 9px;font-size:11px;font-weight:800;line-height:1.2;white-space:nowrap;letter-spacing:.015em}
+.pill-buy{background:rgba(74,222,128,.11);color:var(--green);border:1px solid rgba(74,222,128,.22)}
+.pill-sell{background:rgba(251,113,133,.12);color:var(--red);border:1px solid rgba(251,113,133,.24)}
+.pill-neutral{background:rgba(167,139,250,.08);color:var(--purple-light);border:1px solid var(--purple-line)}
+.status{font-size:11px;font-weight:700;color:var(--muted);display:inline-flex;align-items:center;gap:6px}
+.status:before{content:"";width:6px;height:6px;border-radius:50%;background:var(--muted)}
+.status.available:before{background:#4ade80}
+.status.reserved:before{background:#fbbf24}
+.status.completed:before{background:var(--purple)}
+.preview-banner{margin:3px 0 25px;padding:12px 15px;border:1px solid rgba(167,139,250,.2);background:rgba(167,139,250,.055);border-radius:12px;display:flex;align-items:flex-start;gap:10px;color:var(--soft);font-size:12.5px}
+.preview-banner strong{color:var(--purple-light)}
+.preview-banner .icon{margin-top:1px;color:var(--purple-light)}
+.board{padding-bottom:30px}
+.board-header{display:flex;align-items:center;justify-content:space-between;gap:15px;margin-bottom:16px}
+.board-header h2{font-size:25px;letter-spacing:-.045em;line-height:1.15}
+.board-header p{margin-top:5px;font-size:12px;color:var(--muted)}
+.tabs{display:flex;gap:5px;padding:4px;background:rgba(255,255,255,.035);border:1px solid var(--line);border-radius:12px}
+.tab{border:0;background:transparent;padding:9px 13px;color:var(--muted);font-size:12px;font-weight:800;border-radius:8px;white-space:nowrap;min-height:37px}
+.tab[aria-pressed=true]{background:rgba(167,139,250,.15);color:var(--purple-light)}
+.toolbar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.filter-group{display:flex;gap:5px;flex-wrap:wrap}
+.filter{border:1px solid var(--line);background:rgba(255,255,255,.025);color:var(--muted);padding:8px 13px;min-height:40px;border-radius:10px;font-size:12px;font-weight:750}
+.filter[aria-pressed=true]{background:rgba(167,139,250,.12);border-color:var(--purple-line);color:var(--purple-light)}
+.filter[data-side=BUY][aria-pressed=true]{background:rgba(74,222,128,.1);border-color:rgba(74,222,128,.25);color:var(--green)}
+.filter[data-side=SELL][aria-pressed=true]{background:rgba(251,113,133,.1);border-color:rgba(251,113,133,.25);color:var(--red)}
+.filter-count{font-variant-numeric:tabular-nums;opacity:.72;margin-left:4px;font-size:10px}
+.toolbar-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+select,input{color:var(--text);background:#0b0e1a;border:1px solid var(--line);border-radius:10px;padding:12px;min-width:0}
+select{cursor:pointer}
+.sort{min-height:40px;padding:8px 10px;color:var(--soft);font-size:12px}
+.list-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.listing{min-width:0;position:relative;border:1px solid var(--line);border-radius:var(--radius);background:linear-gradient(140deg,rgba(255,255,255,.052),rgba(255,255,255,.022));padding:19px;box-shadow:0 12px 33px rgba(0,0,0,.13);transition:border-color .15s}
+.listing.highlight{border-color:var(--purple-light);box-shadow:0 0 0 2px rgba(167,139,250,.25)}
+.listing-top{display:flex;align-items:center;gap:9px;min-width:0}
+.listing-id{margin-left:auto;color:var(--muted);font-size:11px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.amount-row{display:flex;align-items:center;gap:11px;margin:17px 0 14px;min-width:0}
+.amount-row .token-logo{width:34px;height:34px}
+.amount{font-size:clamp(19px,3vw,27px);font-weight:850;line-height:1.2;letter-spacing:-.045em;min-width:0;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.amount .symbol{font-size:.76em;color:var(--purple-light)}
+.values{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:13px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.metric{min-width:0}
+.metric-label{font-size:11px;color:var(--muted);display:block;margin-bottom:3px}
+.metric-value{font-size:18px;font-weight:800;letter-spacing:-.035em;overflow-wrap:anywhere;font-variant-numeric:tabular-nums;line-height:1.3}
+.metric-value.unit-price{font-size:16px}
+.unit{font-size:11px;color:var(--soft);font-weight:650;letter-spacing:0}
+.change{font-size:11px;font-weight:800;margin-top:5px}
+.positive{color:var(--green)}
+.negative{color:var(--red)}
+.neutral{color:var(--muted)}
+.listing-info{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;margin-top:12px;color:var(--muted);font-size:11px}
+.listing-info span{overflow-wrap:anywhere}
+.listing-info .divider-dot{opacity:.5}
+.listing-actions{display:flex;gap:8px;margin-top:14px}
+.listing-actions .contact{flex:1}
+.listing-actions .btn{min-width:0}
+.listing-actions .square{width:44px;padding:0;flex:none}
+.empty{grid-column:1/-1;min-height:195px;border:1px dashed var(--purple-line);border-radius:var(--radius);display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:25px;gap:7px;background:rgba(167,139,250,.025)}
+.empty h3{font-size:18px}
+.empty p{font-size:13px;color:var(--muted)}
+.empty .btn{margin-top:7px}
+.safety{display:flex;gap:12px;padding:15px 17px;border:1px solid var(--line);background:rgba(255,255,255,.025);border-radius:15px;color:var(--muted);font-size:12px;margin:0 0 34px}
+.safety>.icon{color:var(--purple);width:20px;height:20px;margin-top:2px}
+.safety strong{display:block;color:var(--soft);font-size:13px;margin-bottom:3px}
+.safety a{color:var(--purple-light);text-decoration:underline}
+.footer{border-top:1px solid var(--line);padding:24px 0 calc(24px + env(safe-area-inset-bottom))}
+.footer .container{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.footer-brand{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:12px}
+.footer-brand img{width:26px;height:26px;object-fit:contain}
+.footer-links{display:flex;gap:18px;font-size:12px;color:var(--muted)}
+.footer-links a:hover{color:var(--purple-light)}
+dialog{background:#101322;color:var(--text);border:1px solid var(--purple-line);border-radius:22px;padding:0;max-width:min(520px,calc(100% - 28px));width:100%;max-height:calc(100dvh - 28px);overflow:auto;box-shadow:0 25px 100px rgba(0,0,0,.7)}
+dialog::backdrop{background:rgba(2,3,10,.78);backdrop-filter:blur(4px)}
+.dialog-head{display:flex;align-items:flex-start;justify-content:space-between;gap:15px;padding:21px 22px 16px;border-bottom:1px solid var(--line)}
+.dialog-head h2{font-size:22px;letter-spacing:-.04em}
+.dialog-head p{font-size:12px;color:var(--muted);margin-top:3px}
+.close{border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.035);font-size:23px;width:40px;height:40px;flex:none;color:var(--soft);line-height:1}
+.dialog-body{padding:19px 22px 22px;display:grid;gap:15px}
+.field{display:grid;gap:6px}
+.field label,.field-label{font-size:12px;font-weight:750;color:var(--soft)}
+.field input,.field select{width:100%;height:46px;font-size:16px}
+.field small{color:var(--muted);font-size:11px}
+.input-group{display:flex;align-items:stretch}
+.input-group input{border-radius:10px 0 0 10px;flex:1}
+.input-group .input-unit{display:flex;align-items:center;padding:0 11px;background:rgba(255,255,255,.04);border:1px solid var(--line);border-left:0;border-radius:0 10px 10px 0;color:var(--soft);font-weight:800;font-size:12px}
+.type-group{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.type-option{border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.025);min-height:52px;color:var(--soft);font-size:13px;font-weight:800;display:flex;justify-content:center;align-items:center;gap:6px;cursor:pointer}
+.type-option input{position:absolute;opacity:0;width:1px;height:1px}
+.type-option:has(input:checked)[data-type=BUY]{border-color:#4ade8073;background:#4ade8015;color:var(--green)}
+.type-option:has(input:checked)[data-type=SELL]{border-color:#fb718573;background:#fb718515;color:var(--red)}
+.type-option:focus-within{outline:2px solid var(--purple)}
+.form-columns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.calculated{border:1px solid var(--purple-line);border-radius:12px;padding:13px;background:rgba(167,139,250,.07)}
+.calculated .metric-value{font-size:19px}
+.form-note{font-size:11.5px;color:var(--muted)}
+.error{font-size:12px;color:var(--red)}
+.dialog-actions{display:flex;justify-content:flex-end;gap:9px;flex-wrap:wrap}
+.dialog-actions .btn-primary{flex:1}
+.message-preview{white-space:pre-wrap;overflow-wrap:anywhere;padding:14px;border:1px solid var(--line);background:#0b0e1a;border-radius:12px;color:var(--soft);font-size:13px}
+.manage-summary{padding:13px;border:1px solid var(--line);border-radius:12px;color:var(--soft);font-size:13px}
+.manage-summary strong{display:block;color:var(--text);font-size:19px;letter-spacing:-.03em}
+.manage-actions{display:grid;gap:8px}
+.toast{position:fixed;z-index:10;bottom:calc(20px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 28px);padding:12px 17px;background:#1a1b31;border:1px solid var(--purple-line);border-radius:12px;box-shadow:var(--shadow);font-size:13px;color:var(--text);text-align:center}
+@media(max-width:720px){
+ .container{width:calc(100% - 30px)}
+ .topbar .container{min-height:66px}
+ .nav{gap:12px;font-size:12px}
+ .nav .optional-nav{display:none}
+ .brand span{font-size:17px}
+ .brand img{width:32px;height:32px}
+ .hero{grid-template-columns:1fr;gap:20px;padding:30px 0 18px}
+ .hero-actions .btn{flex:1}
+ .market{padding:16px 18px}
+ .market-value{font-size:27px;margin-top:9px}
+ .preview-banner{margin-bottom:20px}
+ .board-header{align-items:flex-start;flex-direction:column;gap:12px}
+ .board-header .tabs{width:100%}
+ .board-header .tab{flex:1}
+ .list-grid{grid-template-columns:1fr;gap:12px}
+ .listing{padding:17px}
+ .metric-value{font-size:17px}
+ .metric-value.unit-price{font-size:15px}
+ .toolbar{gap:9px}
+ .toolbar-right{justify-content:flex-end;flex:1}
+ .filter{padding:8px 10px}
+ .sort{font-size:16px;max-width:100%}
+ .footer .container{justify-content:center;flex-direction:column}
+ .footer-links{gap:14px}
+}
+@media(max-width:380px){
+ .container{width:calc(100% - 22px)}
+ .nav{gap:8px}
+ .brand{gap:6px}
+ .nav a:last-child{padding:8px 10px}
+ .filter-group{width:100%}
+ .filter{flex:1}
+ .toolbar-right{justify-content:flex-start}
+ .form-columns{grid-template-columns:1fr}
+ .dialog-head,.dialog-body{padding-left:16px;padding-right:16px}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="container">
+    <a class="brand" href="https://arbstrategy.net/" aria-label="ArbStrategy home"><img src="assets/logo.png" alt=""><span>ASTY <em>OTC</em></span></a>
+    <nav class="nav" aria-label="Main navigation">
+      <a class="optional-nav" href="https://arbstrategy.net/Dashboard.html">Dashboard</a>
+      <a href="https://arbstrategy.net/Tools.html">ASTY Tools</a>
+      <a href="https://t.me/ArbStrategyASTY" target="_blank" rel="noopener noreferrer">Telegram</a>
+    </nav>
+  </div>
+</header>
+<main class="container">
+  <section class="hero" aria-labelledby="page-title">
+    <div>
+      <div class="kicker"><span class="dot"></span> Peer-to-peer · Solana</div>
+      <h1 id="page-title">ASTY <span>OTC.</span></h1>
+      <p class="tagline">Trade directly. Without touching the pools.</p>
+      <p class="hero-sub">Find buy and sell listings, agree on the full amount in USDC and connect directly on Telegram. No wallet connection required.</p>
+      <div class="hero-actions">
+        <button class="btn btn-primary" type="button" data-create><span class="icon" data-icon="plus"></span> Create listing</button>
+        <button class="btn btn-secondary" type="button" data-my><span class="icon" data-icon="user"></span> My listings</button>
+      </div>
+    </div>
+    <aside class="market" aria-label="Market reference">
+      <div class="market-top">
+        <img class="token-logo" id="market-logo" src="assets/logo.png" alt="">
+        <div><div class="market-name" id="market-pair">ASTY / USDC</div><div class="small">Market reference · Solana</div></div>
+        <span class="pill pill-neutral" style="margin-left:auto">Preview</span>
+      </div>
+      <div class="market-value" id="market-value">—</div>
+      <div class="small" id="market-source">Illustrative price · not live</div>
+      <div class="market-note">Reference only, not a guaranteed execution price. Native USDC is the settlement asset.</div>
+    </aside>
+  </section>
+  <div class="preview-banner" role="status"><span class="icon" data-icon="info"></span><span><strong>Frontend preview.</strong> Listings and prices are sample data. Your changes are temporary; no real offers, messages or trades are created.</span></div>
+
+  <section class="board" aria-labelledby="board-title">
+    <div class="board-header">
+      <div><h2 id="board-title">Marketplace</h2><p id="board-description" aria-live="polite">Active preview listings</p></div>
+      <div class="tabs" role="group" aria-label="Listing view">
+        <button type="button" class="tab" data-view="market" aria-pressed="true">Marketplace</button>
+        <button type="button" class="tab" data-view="mine" aria-pressed="false">My listings</button>
+      </div>
+    </div>
+    <div class="toolbar">
+      <div class="filter-group" role="group" aria-label="Listing type">
+        <button class="filter" type="button" data-side="ALL" aria-pressed="true">All <span class="filter-count" id="count-ALL"></span></button>
+        <button class="filter" type="button" data-side="BUY" aria-pressed="false">Buy <span class="filter-count" id="count-BUY"></span></button>
+        <button class="filter" type="button" data-side="SELL" aria-pressed="false">Sell <span class="filter-count" id="count-SELL"></span></button>
+      </div>
+      <div class="toolbar-right">
+        <select class="sort" id="token-filter" aria-label="Filter by token" hidden></select>
+        <select class="sort" id="sort" aria-label="Sort listings">
+          <option value="new">Newest first</option>
+          <option value="expiry">Ending soon</option>
+          <option value="price-low">Lowest unit price</option>
+          <option value="price-high">Highest unit price</option>
+          <option value="amount-high">Largest amount</option>
+        </select>
+      </div>
+    </div>
+    <div class="list-grid" id="listings" aria-live="polite"></div>
+  </section>
+
+  <aside class="safety">
+    <span class="icon" data-icon="shield"></span>
+    <div><strong>Trade at your own risk.</strong> ASTY OTC is a listing service, not an exchange or escrow. Telegram handles are not verified; private transactions may be fraudulent. Independently verify the counterparty, token mint and received amount. ASTY transfer fees and Solana network fees may apply. Never share private keys or seed phrases. A completed listing does not prove a trade occurred.</div>
+  </aside>
+</main>
+<footer class="footer">
+  <div class="container">
+    <a class="footer-brand" href="https://arbstrategy.net/"><img src="assets/logo.png" alt=""> Powered by ArbStrategy</a>
+    <div class="footer-links"><a href="https://arbstrategy.net/">Website</a><a href="https://arbstrategy.net/Tools.html">ASTY Tools</a><a href="https://x.com/ArbStrategyASTY" target="_blank" rel="noopener noreferrer">X</a></div>
+  </div>
+</footer>
+
+<dialog id="listing-dialog" aria-labelledby="form-title">
+  <div class="dialog-head"><div><h2 id="form-title">Create listing</h2><p>Preview a full-amount offer against native Solana USDC.</p></div><button class="close" type="button" data-close aria-label="Close">×</button></div>
+  <form id="listing-form" class="dialog-body">
+    <div class="field" id="form-token-field" hidden><label for="form-token">Token</label><select id="form-token" name="token"></select></div>
+    <div class="field"><span class="field-label" id="type-label">Listing type</span>
+      <div class="type-group" role="radiogroup" aria-labelledby="type-label">
+        <label class="type-option" data-type="BUY"><input type="radio" name="side" value="BUY" checked> BUY · I want to buy</label>
+        <label class="type-option" data-type="SELL"><input type="radio" name="side" value="SELL"> SELL · I want to sell</label>
+      </div>
+    </div>
+    <div class="form-columns">
+      <div class="field"><label for="amount">Token amount</label><div class="input-group"><input id="amount" name="amount" inputmode="decimal" autocomplete="off" maxlength="24" placeholder="100000" required><span class="input-unit" id="amount-unit">ASTY</span></div></div>
+      <div class="field"><label for="total">Total price</label><div class="input-group"><input id="total" name="total" inputmode="decimal" autocomplete="off" maxlength="24" placeholder="250" required><span class="input-unit">USDC</span></div></div>
+    </div>
+    <div class="calculated"><span class="metric-label">Price per token</span><div class="metric-value" id="calculated-price">—</div><div class="change neutral" id="calculated-change">Enter amount and total price</div></div>
+    <div class="field"><label for="telegram">Telegram username</label><div class="input-group"><span class="input-unit" style="border:1px solid var(--line);border-right:0;border-radius:10px 0 0 10px">@</span><input id="telegram" name="telegram" style="border-radius:0 10px 10px 0" maxlength="33" autocapitalize="off" spellcheck="false" autocomplete="off" placeholder="your_username" required></div><small>Use your own public username. It is not verified. Nothing is sent to Telegram in preview mode.</small></div>
+    <div class="field"><label for="duration">Valid for</label><select id="duration" name="duration"><option value="24">24 hours</option><option value="72">3 days</option><option value="168" selected>7 days</option><option value="336">14 days</option></select></div>
+    <p class="form-note">The entire amount is offered as one listing; no partial trades. Agree whether the amount is before or after applicable transfer fees. Changes are temporary and not published.</p>
+    <p class="error" id="form-error" role="alert" hidden></p>
+    <div class="dialog-actions"><button class="btn btn-secondary" type="button" data-close>Cancel</button><button class="btn btn-primary" id="form-submit" type="submit">Create preview</button></div>
+  </form>
+</dialog>
+<dialog id="contact-dialog" aria-labelledby="contact-title">
+  <div class="dialog-head"><div><h2 id="contact-title">Contact via Telegram</h2><p>Message preview only</p></div><button class="close" type="button" data-close aria-label="Close">×</button></div>
+  <div class="dialog-body">
+    <div class="message-preview" id="contact-message"></div>
+    <p class="form-note">The live version will open a private chat with this message prefilled when supported by Telegram. You will send it yourself. In this preview, no chat is opened.</p>
+    <div class="dialog-actions"><button class="btn btn-secondary" type="button" data-copy-message><span class="icon" data-icon="copy"></span> Copy message</button><button class="btn btn-primary" type="button" data-close>Done</button></div>
+  </div>
+</dialog>
+<dialog id="manage-dialog" aria-labelledby="manage-title">
+  <div class="dialog-head"><div><h2 id="manage-title">Manage listing</h2><p>Preview management · not connected to a server</p></div><button class="close" type="button" data-close aria-label="Close">×</button></div>
+  <div class="dialog-body"><div class="manage-summary" id="manage-summary"></div><div class="manage-actions" id="manage-actions"></div><p class="form-note">Live listing management will require a private, server-validated access key.</p></div>
+</dialog>
+<div id="toast" class="toast" role="status" hidden></div>
+
+<script>
+(function(){
+"use strict";
+const CONFIG = Object.freeze({
+  mode: "preview",
+  quote: Object.freeze({symbol:"USDC",chain:"Solana",mint:"EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",decimals:6}),
+  tokens: Object.freeze([
+    Object.freeze({name:"ArbStrategy",symbol:"ASTY",mint:"ASTYqeaoK83Zs1pTFEXZUB6BM8cG8YLTsN852NUkt7ZR",decimals:9,logo:"assets/logo.png",active:true,previewPrice:0.0028})
+  ])
+});
+const ICONS={
+ plus:'<path d="M12 5v14M5 12h14"/>',
+ user:'<circle cx="12" cy="8" r="3.5"/><path d="M5 20v-1a7 7 0 0 1 14 0v1"/>',
+ send:'<path d="m22 2-7 20-4-9-9-4 20-7ZM22 2 11 13"/>',
+ share:'<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.5 6.8-4M8.6 13.5l6.8 4"/>',
+ shield:'<path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/><path d="m9 12 2 2 4-4"/>',
+ info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
+ copy:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
+ edit:'<path d="m14 5 5 5M4 20l5-1 12-12-4-4L5 15l-1 5Z"/>'
+};
+const $=id=>document.getElementById(id);
+const activeTokens=CONFIG.tokens.filter(t=>t.active);
+const defaultToken=activeTokens[0];
+const tokenByMint=mint=>activeTokens.find(t=>t.mint===mint)||null;
+const DAY=86400000;
+const HOUR=3600000;
+const now=Date.now();
+let sampleId=1;
+function makeSample(side,amount,total,hoursAgo,durationHours,status="Available",token=defaultToken){
+ const createdAt=now-hoursAgo*HOUR;
+ return {id:"D"+String(sampleId++).padStart(3,"0"),tokenMint:token.mint,side,amount,total,telegram:null,createdAt,expiresAt:createdAt+durationHours*HOUR,durationHours,status,own:false,sample:true};
+}
+let listings=[
+ makeSample("BUY","100000","250",1,168),
+ makeSample("SELL","500000","1500",3,72),
+ makeSample("SELL","250000","725",8,168),
+ makeSample("BUY","75000","195",13,72),
+ makeSample("BUY","1000000","2500",22,336,"Reserved"),
+ makeSample("SELL","125000","375",40,168)
+];
+let previewCounter=0;
+let state={view:"market",side:"ALL",tokenMint:"ALL",sort:"new",editingId:null,manageId:null,highlight:null};
+let toastTimer;
+let lastContactMessage="";
+function el(tag,cls,txt){
+ const node=document.createElement(tag);if(cls)node.className=cls;if(txt!==undefined)node.textContent=txt;return node;
+}
+function icon(name){
+ const span=el("span","icon");span.setAttribute("aria-hidden","true");span.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">'+(ICONS[name]||'')+'</svg>';return span;
+}
+document.querySelectorAll("[data-icon]").forEach(node=>{node.replaceWith(icon(node.dataset.icon));});
+function button(label,cls,fn,iconName){
+ const b=el("button","btn "+cls);b.type="button";if(iconName)b.append(icon(iconName));if(label)b.append(document.createTextNode(label));b.addEventListener("click",fn);return b;
+}
+function tokenImg(token){
+ const img=el("img","token-logo");img.src=token.logo;img.alt="";img.width=40;img.height=40;return img;
+}
+function formatDecimal(value){
+ // Display exact, user-entered decimal strings without losing precision.
+ const str=String(value);const parts=str.split(".");
+ const whole=parts[0].replace(/^0+(?=\d)/,"").replace(/\B(?=(\d{3})+(?!\d))/g,",");
+ return whole+(parts[1]?"."+parts[1].replace(/0+$/,""):"").replace(/\.$/,"");
+}
+function positiveDecimal(raw,decimals,max){
+ const s=String(raw).trim();
+ if(!new RegExp("^(?:0|[1-9]\\d*)(?:\\.\\d{1,"+decimals+"})?$").test(s)) return null;
+ const n=Number(s);
+ return Number.isFinite(n)&&n>0&&n<=max?s:null;
+}
+function getUnit(listing){return Number(listing.total)/Number(listing.amount);}
+function formatUnit(value){
+ if(!Number.isFinite(value)||value<=0)return "—";
+ if(value<0.000000001) return value.toExponential(3);
+ return value.toLocaleString("en-US",{minimumFractionDigits:value<1?6:2,maximumFractionDigits:12});
+}
+function difference(unit,token){const price=token&&token.previewPrice;return Number.isFinite(unit)&&unit>0&&price>0?(unit/price-1)*100:null;}
+function changeText(change){
+ if(change===null||!Number.isFinite(change))return {text:"Market reference unavailable",cls:"neutral"};
+ const rounded=Math.round(change*100)/100;
+ return {text:(rounded>0?"+":rounded<0?"−":"")+Math.abs(rounded).toFixed(2)+"% vs. market reference",cls:rounded>0?"positive":rounded<0?"negative":"neutral"};
+}
+function statusOf(listing){return ["Available","Reserved"].includes(listing.status)&&listing.expiresAt<=Date.now()?"Expired":listing.status;}
+function isActive(listing){return ["Available","Reserved"].includes(statusOf(listing));}
+function countdown(timestamp){const remaining=timestamp-Date.now();if(remaining<=0)return "Expired";if(remaining>=DAY){const days=Math.floor(remaining/DAY);return "Expires in "+days+"d "+Math.floor((remaining%DAY)/HOUR)+"h";}if(remaining>=HOUR)return "Expires in "+Math.floor(remaining/HOUR)+"h";return "Expires in "+Math.max(1,Math.ceil(remaining/60000))+"m";}
+function dateText(time){return new Intl.DateTimeFormat("en-GB",{day:"2-digit",month:"short",year:"numeric",timeZone:"UTC"}).format(new Date(time));}
+function listingMessage(listing){const t=tokenByMint(listing.tokenMint);return "Hey! I’m interested in your "+t.symbol+" OTC "+(listing.side==="BUY"?"buy":"sell")+" listing #"+listing.id+" – "+formatDecimal(listing.amount)+" "+t.symbol+" for "+formatDecimal(listing.total)+" USDC (Solana). Is it still available?";}
+function showDialog(d){if(!d.open)d.showModal();}
+function closeDialogs(){document.querySelectorAll("dialog[open]").forEach(d=>d.close());}
+document.querySelectorAll("[data-close]").forEach(b=>b.addEventListener("click",()=>b.closest("dialog").close()));
+function notify(message){clearTimeout(toastTimer);$("toast").textContent=message;$("toast").hidden=false;toastTimer=setTimeout(()=>{$("toast").hidden=true;},3900);}
+async function copyText(value){try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(value);}else{const area=el("textarea");area.value=value;area.style.position="fixed";area.style.opacity="0";document.body.append(area);area.select();const ok=document.execCommand("copy");area.remove();if(!ok)throw new Error("Copy failed");}notify("Copied to clipboard");}catch{notify("Could not copy. Please copy the text manually.");}}
+function shareUrl(listing){const url=new URL("https://arbstrategy.net/OTC.html");url.searchParams.set("offer",listing.id);return url.href;}
+function openContact(listing){lastContactMessage=listingMessage(listing);$("contact-message").textContent=lastContactMessage;showDialog($("contact-dialog"));}
+document.querySelector("[data-copy-message]").addEventListener("click",()=>copyText(lastContactMessage));
+function showShare(listing){if(listing.own){notify("Temporary preview listings cannot be shared publicly.");return;}copyText(shareUrl(listing));}
+function renderCard(listing){
+ const token=tokenByMint(listing.tokenMint);if(!token)return null;
+ const status=statusOf(listing);
+ const card=el("article","listing"+(listing.id===state.highlight?" highlight":""));card.id="listing-"+listing.id;
+ card.setAttribute("aria-label",listing.side+" "+token.symbol+" listing "+listing.id);
+ const top=el("div","listing-top");
+ top.append(el("span","pill "+(listing.side==="BUY"?"pill-buy":"pill-sell"),listing.side),el("span","status "+status.toLowerCase(),status),el("span","listing-id","#"+listing.id+" · Preview"));
+ const amountRow=el("div","amount-row");
+ const amt=el("div","amount",formatDecimal(listing.amount)+" ");amt.append(el("span","symbol",token.symbol));amountRow.append(tokenImg(token),amt);
+ const vals=el("div","values");
+ const total=el("div","metric");total.append(el("span","metric-label","Total price"));
+ const totalValue=el("div","metric-value",formatDecimal(listing.total)+" ");totalValue.append(el("span","unit","USDC"));total.append(totalValue);
+ const price=el("div","metric");price.append(el("span","metric-label","Price per "+token.symbol));const priceValue=el("div","metric-value unit-price",formatUnit(getUnit(listing))+" ");priceValue.append(el("span","unit","USDC"));price.append(priceValue);
+ const change=changeText(difference(getUnit(listing),token));price.append(el("div","change "+change.cls,change.text));
+ vals.append(total,price);
+ const meta=el("div","listing-info");meta.append(el("span","", "Created "+dateText(listing.createdAt)),el("span","divider-dot","•"),el("span","",isActive(listing)?countdown(listing.expiresAt):status),el("span","divider-dot","•"),el("span","",listing.durationHours<48?listing.durationHours+"h validity":listing.durationHours/24+"d validity"));
+ const contactInfo=el("div","listing-info");contactInfo.style.marginTop="6px";contactInfo.append(el("span","",listing.own&&listing.telegram?"@"+listing.telegram:"Telegram handle unverified"));
+ const actions=el("div","listing-actions");
+ if(listing.own){actions.append(button("Manage listing","btn-secondary contact",()=>openManage(listing),"edit"));}
+ else if(status==="Available"){actions.append(button("Contact via Telegram","btn-telegram contact",()=>openContact(listing),"send"));}
+ else{const b=button(status,"btn-secondary contact",()=>{});b.disabled=true;actions.append(b);}
+ if(!listing.own){const share=button("","btn-secondary square",()=>showShare(listing),"share");share.setAttribute("aria-label","Copy preview listing link");share.title="Copy preview listing link";actions.append(share);}
+ card.append(top,amountRow,vals,meta,contactInfo,actions);return card;
+}
+function baseListings(){return listings.filter(l=>(state.view==="mine"?l.own:isActive(l))&&tokenByMint(l.tokenMint)&&(state.tokenMint==="ALL"||l.tokenMint===state.tokenMint));}
+function render(){
+ const isMine=state.view==="mine";
+ $("board-title").textContent=isMine?"My listings":"Marketplace";
+ document.querySelectorAll("[data-view]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.view===state.view)));
+ document.querySelectorAll("[data-side]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.side===state.side)));
+ const base=baseListings();
+ for(const side of ["ALL","BUY","SELL"]){$("count-"+side).textContent=String(base.filter(l=>side==="ALL"||l.side===side).length);}
+ let items=base.filter(l=>state.side==="ALL"||l.side===state.side);
+ items.sort((a,b)=>{switch(state.sort){case"expiry":return a.expiresAt-b.expiresAt;case"price-low":return getUnit(a)-getUnit(b);case"price-high":return getUnit(b)-getUnit(a);case"amount-high":return Number(b.amount)-Number(a.amount);default:return b.createdAt-a.createdAt;}});
+ $("board-description").textContent=items.length+" "+(isMine?"temporary preview":"active preview")+" listing"+(items.length===1?"":"s");
+ const grid=$("listings");grid.replaceChildren();
+ if(!items.length){const empty=el("div","empty");empty.append(el("h3","",isMine?"No preview listings":"No matching listings"),el("p","",isMine?"Create a listing to test the management workflow.":"Try changing the filters."));if(isMine)empty.append(button("Create listing","btn-primary",()=>openForm(),"plus"));grid.append(empty);}
+ else{for(const l of items){const card=renderCard(l);if(card)grid.append(card);}}
+}
+function setView(view,scroll=false){
+ state.view=view;state.side="ALL";state.tokenMint="ALL";$("token-filter").value="ALL";state.highlight=null;render();
+ if(scroll)document.querySelector(".board").scrollIntoView({behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});
+}
+document.querySelectorAll("[data-view]").forEach(b=>b.addEventListener("click",()=>setView(b.dataset.view)));
+document.querySelectorAll("[data-my]").forEach(b=>b.addEventListener("click",()=>setView("mine",true)));
+document.querySelectorAll("[data-side]").forEach(b=>b.addEventListener("click",()=>{state.side=b.dataset.side;state.highlight=null;render();}));
+$("sort").addEventListener("change",e=>{state.sort=e.target.value;render();});
+function setupTokens(){
+ const filter=$("token-filter"),form=$("form-token");
+ filter.append(new Option("All tokens","ALL"));
+ for(const t of activeTokens){filter.append(new Option(t.symbol,t.mint));form.append(new Option(t.symbol,t.mint));}
+ filter.hidden=activeTokens.length<2;$("form-token-field").hidden=activeTokens.length<2;
+ $("market-logo").src=defaultToken.logo;$("market-pair").textContent=defaultToken.symbol+" / "+CONFIG.quote.symbol;
+ $("market-value").textContent=formatUnit(defaultToken.previewPrice)+" USDC";
+ filter.addEventListener("change",e=>{state.tokenMint=e.target.value;render();});
+ form.addEventListener("change",()=>{const t=tokenByMint(form.value);$("amount-unit").textContent=t?t.symbol:"Token";calculate();});
+}
+function clearError(){$("form-error").hidden=true;$("form-error").textContent="";}
+function formError(message){$("form-error").textContent=message;$("form-error").hidden=false;}
+function readFinancialFields(){
+ const token=tokenByMint($("form-token").value);
+ if(!token)return null;
+ const amount=positiveDecimal($("amount").value,token.decimals,1e12);
+ const total=positiveDecimal($("total").value,CONFIG.quote.decimals,1e12);
+ return amount&&total?{token,amount,total,unit:Number(total)/Number(amount)}:null;
+}
+function calculate(){
+ const f=readFinancialFields();const change=$("calculated-change");
+ if(!f){$("calculated-price").textContent="—";change.textContent="Enter a valid amount and total price";change.className="change neutral";return;}
+ $("calculated-price").textContent=formatUnit(f.unit)+" USDC";
+ const c=changeText(difference(f.unit,f.token));change.textContent=c.text;change.className="change "+c.cls;
+}
+function openForm(listing=null){
+ closeDialogs();$("listing-form").reset();clearError();state.editingId=listing?listing.id:null;
+ $("form-title").textContent=listing?"Edit listing":"Create listing";$("form-submit").textContent=listing?"Save preview changes":"Create preview";
+ if(listing){$("form-token").value=listing.tokenMint;$("listing-form").elements.side.value=listing.side;$("amount").value=listing.amount;$("total").value=listing.total;$("telegram").value=listing.telegram||"";$("duration").value=String(listing.durationHours);$("duration").disabled=true;}
+ else{$("form-token").value=defaultToken.mint;$("duration").disabled=false;}
+ const token=tokenByMint($("form-token").value);$("amount-unit").textContent=token.symbol;calculate();showDialog($("listing-dialog"));
+}
+document.querySelectorAll("[data-create]").forEach(b=>b.addEventListener("click",()=>openForm()));
+$("listing-form").addEventListener("input",()=>{clearError();calculate();});
+$("listing-form").addEventListener("submit",event=>{
+ event.preventDefault();clearError();
+ const financial=readFinancialFields();
+ if(!financial){formError("Enter positive decimal amounts (up to 9 token decimals and 6 USDC decimals; use a period as the decimal separator).");return;}
+ const side=$("listing-form").elements.side.value;
+ const telegram=$("telegram").value.trim().replace(/^@/,"");
+ const hours=Number($("duration").value);
+ if(!["BUY","SELL"].includes(side)||!/^([A-Za-z0-9_]{5,32})$/.test(telegram)||![24,72,168,336].includes(hours)){formError("Enter a valid Telegram username (5–32 letters, numbers or underscores) and validity.");return;}
+ if(state.editingId){const listing=listings.find(l=>l.id===state.editingId&&l.own);if(!listing||statusOf(listing)!=="Available"){formError("Only available preview listings can be edited.");return;}Object.assign(listing,{side,tokenMint:financial.token.mint,amount:financial.amount,total:financial.total,telegram});notify("Preview changes saved");}
+ else{const createdAt=Date.now();listings.unshift({id:"P"+String(++previewCounter).padStart(3,"0"),tokenMint:financial.token.mint,side,amount:financial.amount,total:financial.total,telegram,createdAt,expiresAt:createdAt+hours*HOUR,durationHours:hours,status:"Available",own:true,sample:true});notify("Preview listing created · not published");}
+ $("listing-dialog").close();setView("mine",true);
+});
+function openManage(listing){
+ if(!listing.own)return;state.manageId=listing.id;const status=statusOf(listing);const token=tokenByMint(listing.tokenMint);
+ const summary=$("manage-summary");summary.replaceChildren(el("strong","",formatDecimal(listing.amount)+" "+token.symbol+" · "+formatDecimal(listing.total)+" USDC"),el("span","","#"+listing.id+" · "+listing.side+" · "+status));
+ const actions=$("manage-actions");actions.replaceChildren();
+ if(status==="Available"){actions.append(button("Edit listing","btn-secondary",()=>openForm(listing),"edit"),button("Mark as reserved","btn-secondary",()=>changeStatus(listing,"Reserved")),button("Mark as completed","btn-secondary",()=>changeStatus(listing,"Completed")),button("Cancel listing","btn-danger",()=>changeStatus(listing,"Cancelled")));}
+ else if(status==="Reserved"){actions.append(button("Make available","btn-secondary",()=>changeStatus(listing,"Available")),button("Mark as completed","btn-secondary",()=>changeStatus(listing,"Completed")),button("Cancel listing","btn-danger",()=>changeStatus(listing,"Cancelled")));}
+ else{actions.append(button("Remove preview from My listings","btn-danger",()=>{listings=listings.filter(l=>l.id!==listing.id);$("manage-dialog").close();render();notify("Preview removed");}));}
+ showDialog($("manage-dialog"));
+}
+function changeStatus(listing,next){const current=statusOf(listing);const transitions={Available:["Reserved","Completed","Cancelled"],Reserved:["Available","Completed","Cancelled"]};if(!listing.own||!transitions[current]?.includes(next))return;listing.status=next;$("manage-dialog").close();render();notify("Preview status: "+next+(next==="Completed"?" · not a verified trade":""));}
+setupTokens();render();
+const target=new URL(location.href).searchParams.get("offer");
+if(target&&/^D\d{3}$/.test(target)&&listings.some(l=>l.id===target)){
+ state.highlight=target;render();requestAnimationFrame(()=>document.getElementById("listing-"+target)?.scrollIntoView({block:"center"}));
+}
+setInterval(()=>{if(!document.querySelector("dialog[open]"))render();},60000);
+})();
+</script>
+</body>
+</html>
