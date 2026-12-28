@@ -2,7 +2,7 @@
   "success": true,
   "token": "ASTYqeaoK83Zs1pTFEXZUB6BM8cG8YLTsN852NUkt7ZR",
   "amount": 918398.837163278,
-  "value": 18626.058101099163,
+  "value": 18659.857130094366,
   "resolved": 5,
   "total": 5,
   "balances": [
@@ -10,46 +10,46 @@
       "wallet": "8KgDtknVhs88sMjRckCGzVDhaFBre3V3FAvhwxfANmfq",
       "resolved": true,
       "amount": 179175.891397758,
-      "value": 3633.8684550158505,
+      "value": 3640.462508605138,
       "decimals": 9,
-      "price": 0.020281012287244132
+      "price": 0.020317814412451084
     },
     {
       "wallet": "9Hv3HPGSHS1vq1qjfumoER4TEhu2sgWUmL3S4EaUWrk6",
       "resolved": true,
       "amount": 184672.736359043,
-      "value": 3745.350035216747,
+      "value": 3752.1463843825427,
       "decimals": 9,
-      "price": 0.020281012287244132
+      "price": 0.020317814412451084
     },
     {
       "wallet": "4aGjJavF5fq15szkFTdDGQAz9mUUSZ1y1c74isQm2zYV",
       "resolved": true,
       "amount": 183550.173806477,
-      "value": 3722.583330294956,
+      "value": 3729.3383667731396,
       "decimals": 9,
-      "price": 0.020281012287244132
+      "price": 0.020317814412451084
     },
     {
       "wallet": "8aYomPkFRaetda3672NfVLZ1xhrJRm9fro2gzNxCPbyf",
       "resolved": true,
       "amount": 185000.0178,
-      "value": 3751.987634142183,
+      "value": 3758.7960279605472,
       "decimals": 9,
-      "price": 0.020281012287244132
+      "price": 0.020317814412451084
     },
     {
       "wallet": "9EDJ8RnqnVhwEZF8w3whGgCumDbeexPcHpzWRaWr6USt",
       "resolved": true,
       "amount": 186000.0178,
-      "value": 3772.2686464294275,
+      "value": 3779.113842372998,
       "decimals": 9,
-      "price": 0.020281012287244132
+      "price": 0.020317814412451084
     }
   ],
   "source": "BirdEye Wallet API",
-  "currentSupply": 9209121.438740624,
+  "currentSupply": 9209121.432110745,
   "supplyDecimals": 9,
-  "updatedAt": 1798376217647,
-  "updatedAtIso": "2026-12-27T12:56:57.647Z"
+  "updatedAt": 1798473798596,
+  "updatedAtIso": "2026-12-28T16:03:18.596Z"
 }
