@@ -2,7 +2,7 @@
   "success": true,
   "token": "ASTYqeaoK83Zs1pTFEXZUB6BM8cG8YLTsN852NUkt7ZR",
   "amount": 920330.721432395,
-  "value": 19058.757578636156,
+  "value": 19837.553630739785,
   "resolved": 5,
   "total": 5,
   "balances": [
@@ -10,46 +10,46 @@
       "wallet": "8KgDtknVhs88sMjRckCGzVDhaFBre3V3FAvhwxfANmfq",
       "resolved": true,
       "amount": 179175.891397758,
-      "value": 3710.4812417551752,
+      "value": 3862.1022553789962,
       "decimals": 9,
-      "price": 0.020708596523837938
+      "price": 0.02155480977519123
     },
     {
       "wallet": "9Hv3HPGSHS1vq1qjfumoER4TEhu2sgWUmL3S4EaUWrk6",
       "resolved": true,
       "amount": 184672.736359043,
-      "value": 3824.3131862125174,
+      "value": 3980.5857028832124,
       "decimals": 9,
-      "price": 0.020708596523837938
+      "price": 0.02155480977519123
     },
     {
       "wallet": "4aGjJavF5fq15szkFTdDGQAz9mUUSZ1y1c74isQm2zYV",
       "resolved": true,
       "amount": 185482.058075594,
-      "value": 3841.073103098552,
+      "value": 3998.0304785304006,
       "decimals": 9,
-      "price": 0.020708596523837938
+      "price": 0.02155480977519123
     },
     {
       "wallet": "8aYomPkFRaetda3672NfVLZ1xhrJRm9fro2gzNxCPbyf",
       "resolved": true,
       "amount": 185000.0178,
-      "value": 3831.090725523037,
+      "value": 3987.640192085991,
       "decimals": 9,
-      "price": 0.020708596523837938
+      "price": 0.02155480977519123
     },
     {
       "wallet": "9EDJ8RnqnVhwEZF8w3whGgCumDbeexPcHpzWRaWr6USt",
       "resolved": true,
       "amount": 186000.0178,
-      "value": 3851.7993220468747,
+      "value": 4009.1950018611824,
       "decimals": 9,
-      "price": 0.020708596523837938
+      "price": 0.02155480977519123
     }
   ],
   "source": "BirdEye Wallet API",
-  "currentSupply": 9208837.01687041,
+  "currentSupply": 9208837.016180174,
   "supplyDecimals": 9,
-  "updatedAt": 1798639029087,
-  "updatedAtIso": "2026-12-30T13:57:09.087Z"
+  "updatedAt": 1798726333211,
+  "updatedAtIso": "2026-12-31T14:12:13.211Z"
 }
