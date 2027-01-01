@@ -8,7 +8,7 @@
 
 <meta
 name="description"
-content="ArbStrategy searches for volatile Solana tokens, creates liquidity pairs with ASTY and uses arbitrage activity to power burn, growth and strategic reserves."
+content="ArbStrategy connects ASTY and ASTYsupport in a Solana liquidity ecosystem with two fee structures, performance-based reinvestment, burns and strategic reserves."
 />
 
 <style>
@@ -2167,6 +2167,102 @@ transform: scaleX(1) !important;
 }
 
 }
+
+/* ASTY ECOSYSTEM 2027 */
+.eco-hero-strip{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-top:22px;padding-top:18px;border-top:1px solid rgba(167,139,250,.18)}
+.eco-hero-strip a{color:#d8c9ff;text-decoration:none;font-size:13px;font-weight:750;display:inline-flex;align-items:center;gap:8px;line-height:1.5}
+.eco-hero-strip a:hover{color:#fff}
+.eco-live-dot{width:8px;height:8px;flex:none;border-radius:50%;background:#c4b5fd;box-shadow:0 0 16px #a78bfa;animation:ecoBeacon 2.4s ease-in-out infinite}
+@keyframes ecoBeacon{0%,100%{opacity:.55;box-shadow:0 0 7px #a78bfa}50%{opacity:1;box-shadow:0 0 20px #a78bfa,0 0 0 5px #a78bfa22}}
+.eco-main-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+.eco-main-grid .tokenomics-card{padding:22px 18px}
+.eco-allocation .tokenomics-number{font-variant-numeric:tabular-nums}
+.eco-allocation.support{border-color:#67e8f938}
+.eco-allocation.support::before{background:linear-gradient(90deg,transparent,#67e8f9,transparent)}
+.eco-allocation.support .tokenomics-number{color:#67e8f9}
+.eco-allocation.support .tokenomics-bar span{background:linear-gradient(90deg,#0e7490,#67e8f9)}
+.eco-band{margin-top:16px;padding:17px 20px;background:#a78bfa0c;border:1px solid #a78bfa2e;border-radius:16px;color:var(--text-soft);font-size:14px;line-height:1.7}
+.eco-band strong{color:#e5dcff;display:block;margin-bottom:5px}
+#asty-support{scroll-margin-top:100px}
+.eco-arena{position:relative;isolation:isolate;overflow:hidden;padding:clamp(16px,4vw,36px);border:1px solid #a78bfa40;border-radius:26px;background:radial-gradient(ellipse at 16% 12%,#6d28d930,transparent 58%),radial-gradient(ellipse at 90% 15%,#0891b223,transparent 56%),#080b17}
+.eco-arena::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background-image:linear-gradient(#a78bfa0a 1px,transparent 1px),linear-gradient(90deg,#a78bfa0a 1px,transparent 1px);background-size:30px 30px;mask-image:linear-gradient(#000,transparent)}
+.eco-nodes{display:grid;grid-template-columns:1.12fr 1fr;gap:12px}
+.eco-node{position:relative;overflow:hidden;min-width:0;padding:clamp(14px,3vw,26px);border-radius:20px;border:1px solid #a78bfa55;background:linear-gradient(145deg,#2b1c48,#101124);box-shadow:0 0 38px #7c3aed20}
+.eco-node.secondary{border-color:#67e8f945;background:linear-gradient(145deg,#102f3e,#0d1323);box-shadow:0 0 26px #0891b21a}
+.eco-node::after{content:"";position:absolute;pointer-events:none;inset:0;background:linear-gradient(110deg,transparent 35%,#fff0 40%,#ffffff0d 50%,transparent 65%);transform:translateX(-110%);animation:ecoSweep 8s ease-in-out infinite}
+.eco-node.secondary::after{animation-delay:3s}
+@keyframes ecoSweep{0%,32%{transform:translateX(-110%)}62%,100%{transform:translateX(110%)}}
+.eco-node small{display:block;color:#c4b5fd;font-size:10px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;line-height:1.5}
+.eco-node.secondary small{color:#a5f3fc}
+.eco-node-name{display:flex;align-items:center;gap:9px;margin-top:12px;font-size:clamp(17px,3.8vw,32px);font-weight:850;letter-spacing:-.04em;color:#fff;overflow-wrap:anywhere;line-height:1.2}
+.eco-node-name img{width:36px;height:36px;object-fit:contain;flex:none}
+.eco-node.secondary .eco-node-name{color:#b4f5ff;font-size:clamp(15px,3vw,27px)}
+.eco-orb{width:27px;height:27px;flex:none;border:1px solid #67e8f9;border-radius:50%;background:radial-gradient(circle,#67e8f9 0%,#155e75 48%,#0d1323 72%);box-shadow:0 0 20px #22d3ee50;animation:ecoBeacon 3s ease-in-out infinite}
+.eco-node .eco-fee{display:block;margin-top:16px;font-size:clamp(28px,6vw,54px);line-height:1.05;font-weight:850;color:#c4b5fd;letter-spacing:-.05em}
+.eco-node.secondary .eco-fee{color:#67e8f9}
+.eco-node p{margin:8px 0 0;color:var(--text-soft);font-size:12px;line-height:1.6}
+.eco-lanes{display:grid;gap:12px;margin:20px 0}
+.eco-lane{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.8fr) minmax(0,1fr);align-items:center;gap:9px;padding:13px 10px;border-radius:15px;background:#070a15b0;border:1px solid #a78bfa25}
+.eco-end{font-size:clamp(11px,1.8vw,15px);font-weight:800;text-align:center;overflow-wrap:anywhere;color:#d9caff;line-height:1.35}
+.eco-end.support-side{color:#a5f3fc}
+.eco-wire-label{font-size:clamp(10px,1.5vw,13px);line-height:1.45;text-align:center;color:#e5def5;display:block;font-weight:650;margin-bottom:9px}
+.eco-wire{position:relative;height:3px;border-radius:999px;background:linear-gradient(90deg,#a78bfa,#67e8f9);box-shadow:0 0 10px #a78bfa55;margin:0 8px}
+.eco-wire::after{content:"";position:absolute;top:-3px;right:-2px;border-left:7px solid #67e8f9;border-top:4.5px solid transparent;border-bottom:4.5px solid transparent}
+.eco-wire .eco-particle{position:absolute;left:0;top:50%;width:7px;height:7px;border-radius:50%;background:#fff;box-shadow:0 0 11px 3px #a78bfa;animation:ecoFlow 2.8s linear infinite;transform:translate(-50%,-50%)}
+.eco-wire .eco-particle:nth-child(2){animation-delay:-1.4s}
+.eco-lane.reverse .eco-wire{transform:rotate(180deg);background:linear-gradient(90deg,#67e8f9,#a78bfa)}
+.eco-lane.reverse .eco-wire::after{border-left-color:#a78bfa}
+.eco-lane.reverse .eco-particle{box-shadow:0 0 11px 3px #67e8f9}
+@keyframes ecoFlow{0%{left:0;opacity:0}10%,90%{opacity:1}100%{left:100%;opacity:0}}
+.eco-pool{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px;margin-top:12px}
+.eco-pool-source{text-align:center;padding:11px 8px;border:1px solid #a78bfa30;border-radius:12px;background:#110d20;font-size:12px;color:#d8c9ff;font-weight:750;overflow-wrap:anywhere}
+.eco-pool-source:last-child{border-color:#67e8f930;background:#0b1c28;color:#a5f3fc}
+.eco-plus{color:#d7c6ff;font-size:22px}
+.eco-pool-junction{position:relative;height:31px;margin:0 25%;border-left:1px solid #a78bfa66;border-right:1px solid #67e8f966;border-bottom:1px solid #a78bfa66;border-radius:0 0 12px 12px}
+.eco-pool-junction::after{content:"";position:absolute;left:50%;top:100%;height:13px;width:2px;background:#d8c9ff;box-shadow:0 0 12px #a78bfa}
+.eco-pool-core{position:relative;text-align:center;margin:12px auto 0;padding:18px 10px;max-width:520px;border:1px solid #a78bfa65;border-radius:18px;background:linear-gradient(110deg,#261840,#113342);box-shadow:0 0 30px #a78bfa22;animation:ecoPoolPulse 4s ease-in-out infinite}
+.eco-pool-core strong{display:block;color:#fff;font-size:clamp(15px,3.5vw,24px);overflow-wrap:anywhere}
+.eco-pool-core span{display:block;margin-top:5px;font-size:12px;line-height:1.5;color:#d8d1e8}
+@keyframes ecoPoolPulse{0%,100%{box-shadow:0 0 14px #a78bfa22}50%{box-shadow:0 0 38px #67e8f935}}
+.eco-caption{margin:18px 0 0;color:var(--text-soft);font-size:13px;text-align:center;line-height:1.65}
+.eco-split{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:18px}
+.eco-split-panel{border:1px solid #67e8f92b;border-radius:20px;background:linear-gradient(145deg,#67e8f90a,#ffffff03);padding:clamp(16px,3vw,25px)}
+.eco-split-panel h3{margin:0 0 15px;color:#e8faff;font-size:16px;line-height:1.4}
+.eco-split-row{display:flex;align-items:baseline;gap:12px;padding:11px 0;border-top:1px solid #ffffff0f}
+.eco-split-row b{min-width:69px;color:#67e8f9;font-size:26px;letter-spacing:-.04em}
+.eco-split-row div{min-width:0}
+.eco-split-row strong{display:block;font-size:14px;color:#fff}
+.eco-split-row p{margin:4px 0 0;font-size:12px;color:var(--text-soft);line-height:1.6}
+.eco-split-bar{display:flex;height:7px;gap:4px;margin:12px 0 8px;border-radius:999px;overflow:hidden}
+.eco-split-bar span{background:linear-gradient(90deg,#155e75,#67e8f9);border-radius:999px;transform-origin:left;animation:ecoBar 1.4s ease both}
+.eco-split-bar span:last-child{background:linear-gradient(90deg,#6d28d9,#c4b5fd)}
+@keyframes ecoBar{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.eco-cycle{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:22px}
+.eco-cycle-item{position:relative;padding:16px 12px;border:1px solid #a78bfa2b;background:#0f1120;border-radius:15px;text-align:center;min-width:0}
+.eco-cycle-item b{display:block;margin-bottom:8px;color:#bda9ff;font-size:12px}
+.eco-cycle-item strong{display:block;color:#fff;font-size:14px;line-height:1.4}
+.eco-cycle-item::after{content:"→";position:absolute;right:-11px;top:50%;color:#67e8f9;z-index:2;animation:ecoBeacon 2.4s ease-in-out infinite}
+.eco-cycle-item:last-child::after{display:none}
+.eco-cycle-item:nth-child(2)::after{animation-delay:.6s}.eco-cycle-item:nth-child(3)::after{animation-delay:1.2s}
+.eco-risk-note{margin-top:17px;padding:16px;border:1px solid #fbbf2433;background:#fbbf2408;border-radius:15px;font-size:13px;line-height:1.7;color:#e4d8c0}
+.eco-risk-note strong{display:block;color:#f8dfaa;margin-bottom:5px}
+.eco-insight-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.eco-insight{padding:clamp(16px,3vw,24px);border:1px solid #a78bfa2b;border-radius:20px;background:#ffffff04}
+.eco-insight.risk{border-color:#fbbf2429}
+.eco-insight h3{font-size:17px;color:#ded1ff;margin:0 0 16px}
+.eco-insight.risk h3{color:#f8dfaa}
+.eco-insight ul{padding:0;margin:0;list-style:none}
+.eco-insight li{position:relative;padding:10px 0 10px 20px;border-top:1px solid #ffffff0a;color:var(--text-soft);font-size:13px;line-height:1.65}
+.eco-insight li::before{content:"+";position:absolute;left:0;color:#a5f3fc;font-weight:800}
+.eco-insight.risk li::before{content:"!";color:#f8dfaa}
+.eco-contract{margin-top:14px}
+.eco-contract-mark{display:grid;place-items:center;flex:none;width:50px;height:50px;border-radius:50%;border:1px solid #67e8f955;background:#0e2634;color:#a5f3fc;font-size:12px;font-weight:850}
+.eco-contract .contract-address{overflow-wrap:anywhere}
+.eco-tagline{margin:26px 0 0;text-align:center;font-size:clamp(19px,4vw,36px);line-height:1.2;letter-spacing:-.04em;font-weight:850;color:#e4d7ff;text-shadow:0 0 28px #a78bfa66}
+@media(max-width:1000px){.eco-main-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.eco-main-grid,.eco-split,.eco-insight-grid{grid-template-columns:1fr}.eco-cycle{grid-template-columns:1fr 1fr}.eco-cycle-item:nth-child(2)::after{display:none}.eco-node-name img{width:23px;height:23px}.eco-orb{width:19px;height:19px}.eco-node-name{gap:5px}.eco-lane{gap:5px;padding:11px 5px}.eco-node{padding:13px 9px}.eco-node small{font-size:9px;letter-spacing:.04em}.eco-hero-strip{gap:10px}}
+@media(prefers-reduced-motion:reduce){.eco-live-dot,.eco-node::after,.eco-orb,.eco-particle,.eco-pool-core,.eco-cycle-item::after,.eco-split-bar span{animation:none!important}.eco-particle{display:none}}
+
 </style>
 </head>
 
@@ -2377,6 +2473,8 @@ data-de="ASTY verwandelt Volatilität in dauerhaftes Systemwachstum."
 >
 ASTY turns volatility into lasting system growth.
 </h1>
+<div class="eco-hero-strip hero-build" style="--hero-delay:420ms;"><a href="#asty-support"><span class="eco-live-dot" aria-hidden="true"></span><span data-en="Introducing ASTYsupport →" data-de="Neu: ASTYsupport entdecken →">Introducing ASTYsupport →</span></a><span style="color:#c8c4d8;font-size:12px;font-weight:650" data-en="Two Tokens. One Ecosystem. One Strategy." data-de="Two Tokens. One Ecosystem. One Strategy.">Two Tokens. One Ecosystem. One Strategy.</span></div>
+
 
 </div>
 
@@ -2827,13 +2925,7 @@ The ASTY-Effect
 
 <p
 class="section-sub"
-data-en="Every ASTY buy, sell and wallet-to-wallet transfer creates the same fixed 1% fee. This fee reduces supply, funds future liquidity growth and builds strategic reserves."
-data-de="Jeder Kauf, Verkauf und Wallet-zu-Wallet-Transfer von ASTY erzeugt dieselbe feste Gebühr von 1%. Diese reduziert die Supply, finanziert zukünftiges Liquiditätswachstum und baut strategische Reserven auf."
->
-Every ASTY buy, sell and wallet-to-wallet transfer creates the same
-fixed 1% fee. This fee reduces supply, funds future liquidity growth and
-builds strategic reserves.
-</p>
+data-en="Every ASTY buy, sell and wallet-to-wallet transfer triggers a fixed 1% fee. It powers burns, the ASTY LP reserve, the USDC reserve and ASTYsupport buybacks." data-de="Jeder Kauf, Verkauf und Wallet-zu-Wallet-Transfer von ASTY löst eine feste Gebühr von 1 % aus. Sie finanziert Burns, die ASTY LP Reserve, die USDC-Reserve und ASTYsupport-Buybacks.">Every ASTY buy, sell and wallet-to-wallet transfer triggers a fixed 1% fee. It powers burns, the ASTY LP reserve, the USDC reserve and ASTYsupport buybacks.</p>
 
 </div>
 
@@ -2954,85 +3046,6 @@ A stronger system can support more future activity.
 
 </div>
 
-<div class="tokenomics-grid">
-
-<div class="tokenomics-card stagger-item" data-direction="left">
-
-<span class="tokenomics-number counter" data-target="40">0%</span>
-
-<strong
-data-en="Permanent burn"
-data-de="Permanenter Burn"
->
-Permanent burn
-</strong>
-
-<p
-data-en="ASTY is permanently removed from circulation, reducing the remaining supply over time."
-data-de="ASTY wird dauerhaft aus dem Umlauf entfernt. Dadurch sinkt die verbleibende Supply im Laufe der Zeit."
->
-ASTY is permanently removed from circulation, reducing the remaining
-supply over time.
-</p>
-
-<div class="tokenomics-bar">
-<span style="--bar-width: 40%;"></span>
-</div>
-
-</div>
-
-<div class="tokenomics-card stagger-item" data-direction="up">
-
-<span class="tokenomics-number counter" data-target="40">0%</span>
-
-<strong
-data-en="Growth wallet"
-data-de="Growth Wallet"
->
-Growth wallet
-</strong>
-
-<p
-data-en="Capital is accumulated to expand efficient ASTY liquidity pools and strengthen future system activity."
-data-de="Kapital wird gesammelt, um effiziente ASTY-Liquiditätspools auszubauen und zukünftige Systemaktivität zu stärken."
->
-Capital is accumulated to expand efficient ASTY liquidity pools and
-strengthen future system activity.
-</p>
-
-<div class="tokenomics-bar">
-<span style="--bar-width: 40%;"></span>
-</div>
-
-</div>
-
-<div class="tokenomics-card stagger-item" data-direction="right">
-
-<span class="tokenomics-number counter" data-target="20">0%</span>
-
-<strong
-data-en="Treasury reserve"
-data-de="Treasury-Reserve"
->
-Treasury reserve
-</strong>
-
-<p
-data-en="Value is converted into SOL or USDC and held outside ASTY as a strategic reserve."
-data-de="Wert wird in SOL oder USDC umgewandelt und außerhalb von ASTY als strategische Reserve gehalten."
->
-Value is converted into SOL or USDC and held outside ASTY as a strategic
-reserve.
-</p>
-
-<div class="tokenomics-bar">
-<span style="--bar-width: 20%;"></span>
-</div>
-
-</div>
-
-</div>
-
 </div>
 
 <div class="wolf-wrap stagger-item" data-direction="right">
@@ -3049,6 +3062,55 @@ class="wolf-image"
 
 </div>
 
+<div class="tokenomics-grid eco-main-grid"><article class="tokenomics-card eco-allocation burn"><span class="tokenomics-number counter" data-target="40">40%</span><strong data-en="ASTY Burn" data-de="ASTY Burn">ASTY Burn</strong><p data-en="ASTY is permanently removed from circulation." data-de="ASTY wird dauerhaft aus dem Umlauf entfernt.">ASTY is permanently removed from circulation.</p><div class="tokenomics-bar"><span style="--bar-width:40%"></span></div></article>
+<article class="tokenomics-card eco-allocation lp"><span class="tokenomics-number counter" data-target="40">40%</span><strong data-en="ASTY LP Reserve" data-de="ASTY LP Reserve">ASTY LP Reserve</strong><p data-en="ASTY is reserved for liquidity expansion, including the shared ASTY/ASTYsupport pool." data-de="ASTY wird für den Liquiditätsausbau reserviert, auch für den gemeinsamen ASTY/ASTYsupport-Pool.">ASTY is reserved for liquidity expansion, including the shared ASTY/ASTYsupport pool.</p><div class="tokenomics-bar"><span style="--bar-width:40%"></span></div></article>
+<article class="tokenomics-card eco-allocation reserve"><span class="tokenomics-number counter" data-target="15">15%</span><strong data-en="USDC Reserve" data-de="USDC-Reserve">USDC Reserve</strong><p data-en="Capital is converted into USDC for the strategic reserve." data-de="Kapital wird für die strategische Reserve in USDC umgewandelt.">Capital is converted into USDC for the strategic reserve.</p><div class="tokenomics-bar"><span style="--bar-width:15%"></span></div></article>
+<article class="tokenomics-card eco-allocation support"><span class="tokenomics-number counter" data-target="5">5%</span><strong data-en="ASTYsupport Buyback" data-de="ASTYsupport Buyback">ASTYsupport Buyback</strong><p data-en="Purchased ASTYsupport is paired with ASTY from the LP reserve and permanently added to shared liquidity." data-de="Gekaufte ASTYsupport werden mit ASTY aus der LP-Reserve dauerhaft in den gemeinsamen Pool eingebracht.">Purchased ASTYsupport is paired with ASTY from the LP reserve and permanently added to shared liquidity.</p><div class="tokenomics-bar"><span style="--bar-width:5%"></span></div></article></div>
+<div class="eco-band"><strong data-en="The existing LP strategy stays intact" data-de="Die bestehende LP-Strategie bleibt bestehen">The existing LP strategy stays intact</strong><span data-en="ASTY pool earnings continue to be reinvested according to pool performance. The portion not reinvested continues to fund ASTY buyback &amp; burn." data-de="Die Erträge der ASTY-Liquiditätspools werden weiterhin performanceabhängig reinvestiert. Nicht reinvestierte LP-Erträge fließen weiterhin in ASTY Buyback &amp; Burn.">ASTY pool earnings continue to be reinvested according to pool performance. The portion not reinvested continues to fund ASTY buyback &amp; burn.</span></div>
+</section>
+
+<!-- ASTYSUPPORT ECOSYSTEM -->
+<section class="section reveal" id="asty-support">
+<div class="section-head"><h2 class="section-title" data-en="Two Tokens. One Ecosystem." data-de="Two Tokens. One Ecosystem.">Two Tokens. One Ecosystem.</h2><p class="section-sub" data-en="Introducing ASTYsupport, the strategic support token of ArbStrategy. ASTY remains the main token. A lower transaction fee is designed to open up smaller arbitrage margins and additional market conditions." data-de="ASTYsupport ist der strategische Support-Token von ArbStrategy. ASTY bleibt der Haupttoken. Die niedrigere Transaktionsgebühr soll kleinere Arbitragemargen und zusätzliche Marktphasen erschließen.">Introducing ASTYsupport, the strategic support token of ArbStrategy. ASTY remains the main token. A lower transaction fee is designed to open up smaller arbitrage margins and additional market conditions.</p></div>
+<div class="eco-arena">
+<div class="eco-nodes">
+<div class="eco-node"><small data-en="Main token" data-de="Haupttoken">Main token</small><div class="eco-node-name"><img src="assets/logo.png" alt="" />ASTY</div><span class="eco-fee">1%</span><p data-en="Transaction fee" data-de="Transaktionsgebühr">Transaction fee</p></div>
+<div class="eco-node secondary"><small data-en="Strategic support token" data-de="Strategischer Support-Token">Strategic support token</small><div class="eco-node-name"><span class="eco-orb" aria-hidden="true"></span>ASTYsupport</div><span class="eco-fee" data-en="0.5%" data-de="0,5%">0.5%</span><p data-en="Transaction fee" data-de="Transaktionsgebühr">Transaction fee</p></div>
+</div>
+<div class="eco-lanes">
+<div class="eco-lane"><span class="eco-end">ASTY</span><div><span class="eco-wire-label" data-en="5% of ASTY fees → ASTYsupport buyback" data-de="5 % der ASTY-Gebühren → ASTYsupport Buyback">5% of ASTY fees → ASTYsupport buyback</span><div class="eco-wire" aria-hidden="true"><i class="eco-particle"></i><i class="eco-particle"></i></div></div><span class="eco-end support-side">ASTYsupport</span></div>
+<div class="eco-lane reverse"><span class="eco-end">ASTY</span><div><span class="eco-wire-label" data-en="ASTY buyback &amp; burn ← 50% of ASTYsupport fees" data-de="ASTY Buyback &amp; Burn ← 50 % der ASTYsupport-Gebühren">ASTY buyback &amp; burn ← 50% of ASTYsupport fees</span><div class="eco-wire" aria-hidden="true"><i class="eco-particle"></i><i class="eco-particle"></i></div></div><span class="eco-end support-side">ASTYsupport</span></div>
+</div>
+<div class="eco-pool"><div class="eco-pool-source" data-en="ASTY from LP reserve" data-de="ASTY aus LP-Reserve">ASTY from LP reserve</div><span class="eco-plus" aria-hidden="true">+</span><div class="eco-pool-source" data-en="Purchased ASTYsupport" data-de="Gekaufte ASTYsupport">Purchased ASTYsupport</div></div>
+<div class="eco-pool-junction" aria-hidden="true"></div>
+<div class="eco-pool-core"><strong>ASTY / ASTYsupport</strong><span data-en="Shared pool · permanent liquidity allocation" data-de="Gemeinsamer Pool · dauerhafter Liquiditätsaufbau">Shared pool · permanent liquidity allocation</span></div>
+<p class="eco-caption" data-en="Two fee structures. Connected capital flows. One strategic direction." data-de="Zwei Gebührenstrukturen. Verbundene Kapitalströme. Eine strategische Ausrichtung.">Two fee structures. Connected capital flows. One strategic direction.</p>
+</div>
+<div class="eco-split">
+<article class="eco-split-panel"><h3 data-en="ASTYsupport · Transaction fee (0.5%)" data-de="ASTYsupport · Transaktionsgebühr (0,5 %)">ASTYsupport · Transaction fee (0.5%)</h3>
+<div class="eco-split-bar" aria-hidden="true"><span style="flex:50"></span><span style="flex:50"></span></div>
+<div class="eco-split-row"><b>50%</b><div><strong data-en="ASTYsupport Burn" data-de="ASTYsupport Burn">ASTYsupport Burn</strong><p data-en="Permanent reduction of ASTYsupport supply." data-de="Dauerhafte Reduzierung der ASTYsupport-Supply.">Permanent reduction of ASTYsupport supply.</p></div></div>
+<div class="eco-split-row"><b>50%</b><div><strong data-en="ASTY Buyback &amp; Burn" data-de="ASTY Buyback &amp; Burn">ASTY Buyback &amp; Burn</strong><p data-en="ASTY is bought and permanently burned." data-de="ASTY wird gekauft und dauerhaft verbrannt.">ASTY is bought and permanently burned.</p></div></div>
+</article>
+<article class="eco-split-panel"><h3 data-en="ASTYsupport · LP earnings" data-de="ASTYsupport · LP-Einnahmen">ASTYsupport · LP earnings</h3>
+<div class="eco-split-bar" aria-hidden="true"><span style="flex:80"></span><span style="flex:20"></span></div>
+<div class="eco-split-row"><b>80%</b><div><strong data-en="Liquidity reinvestment" data-de="Liquiditäts-Reinvestition">Liquidity reinvestment</strong><p data-en="Direct reinvestment into its own liquidity." data-de="Direkte Reinvestition in die eigene Liquidität.">Direct reinvestment into its own liquidity.</p></div></div>
+<div class="eco-split-row"><b>20%</b><div><strong data-en="Strategic ASTY reserve" data-de="Strategische ASTY-Reserve">Strategic ASTY reserve</strong><p data-en="Build a strategic reserve of ASTY." data-de="Aufbau einer strategischen ASTY-Reserve.">Build a strategic reserve of ASTY.</p></div></div>
+</article>
+</div>
+</section>
+<section class="section reveal">
+<div class="section-head"><h2 class="section-title" data-en="The connected ASTY-Effect" data-de="Der verbundene ASTY-Effect">The connected ASTY-Effect</h2><p class="section-sub" data-en="Buybacks can create trading volume and LP fees. Reinvestment can strengthen liquidity and improve conditions for further external trading." data-de="Buybacks können Handelsvolumen und LP-Gebühren erzeugen. Reinvestitionen können die Liquidität stärken und die Bedingungen für weiteren externen Handel verbessern.">Buybacks can create trading volume and LP fees. Reinvestment can strengthen liquidity and improve conditions for further external trading.</p></div>
+<div class="eco-cycle">
+<div class="eco-cycle-item"><b>01</b><strong data-en="Buybacks" data-de="Buybacks">Buybacks</strong></div><div class="eco-cycle-item"><b>02</b><strong data-en="Trading volume" data-de="Handelsvolumen">Trading volume</strong></div><div class="eco-cycle-item"><b>03</b><strong data-en="LP fees" data-de="LP-Gebühren">LP fees</strong></div><div class="eco-cycle-item"><b>04</b><strong data-en="Reinvest &amp; burn" data-de="Reinvest &amp; Burn">Reinvest &amp; burn</strong></div>
+</div>
+<div class="eco-band"><strong data-en="External activity remains essential" data-de="Externe Aktivität bleibt entscheidend">External activity remains essential</strong><span data-en="The cycle can reuse capital efficiently. Internal buybacks redistribute existing capital and do not by themselves create external net profits. Sustainable growth depends on external trading activity." data-de="Der Kreislauf kann Kapital effizient weiterverwenden. Interne Buybacks verteilen bestehendes Kapital um und erzeugen für sich genommen keine neuen externen Nettogewinne. Nachhaltiges Wachstum hängt von externer Handelsaktivität ab.">The cycle can reuse capital efficiently. Internal buybacks redistribute existing capital and do not by themselves create external net profits. Sustainable growth depends on external trading activity.</span></div>
+</section>
+<section class="section reveal">
+<div class="section-head"><h2 class="section-title" data-en="Built with transparency" data-de="Mit Transparenz aufgebaut">Built with transparency</h2><p class="section-sub" data-en="A strategic expansion, not a replacement for ASTY. The potential benefits and risks both matter." data-de="Eine strategische Erweiterung, kein Ersatz für ASTY. Potenzielle Vorteile und Risiken gehören gleichermaßen dazu.">A strategic expansion, not a replacement for ASTY. The potential benefits and risks both matter.</p></div>
+<div class="eco-insight-grid"><article class="eco-insight"><h3 data-en="Potential benefits" data-de="Potenzielle Vorteile">Potential benefits</h3><ul><li data-en="Broader market coverage: a lower fee can make smaller arbitrage margins viable." data-de="Breitere Marktabdeckung: Eine niedrigere Gebühr kann kleinere Arbitragemargen wirtschaftlich interessant machen.">Broader market coverage: a lower fee can make smaller arbitrage margins viable.</li><li data-en="Mutual support through buybacks, burns and shared liquidity." data-de="Gegenseitige Unterstützung durch Buybacks, Burns und gemeinsame Liquidität.">Mutual support through buybacks, burns and shared liquidity.</li><li data-en="Additional trading volume and potential LP income from buybacks." data-de="Zusätzliches Handelsvolumen und potenzielle LP-Einnahmen durch Buybacks.">Additional trading volume and potential LP income from buybacks.</li><li data-en="Burns reduce both token supplies; reinvestment can build protocol-owned liquidity and reduce slippage." data-de="Burns reduzieren beide Token-Supplies; Reinvestitionen können eigene Liquidität aufbauen und Slippage reduzieren.">Burns reduce both token supplies; reinvestment can build protocol-owned liquidity and reduce slippage.</li><li data-en="Strategic ASTY reserve and potentially less dependence on external liquidity providers." data-de="Strategische ASTY-Reserve und potenziell geringere Abhängigkeit von externen Liquiditätsgebern.">Strategic ASTY reserve and potentially less dependence on external liquidity providers.</li><li data-en="ASTY's performance-based LP strategy remains intact." data-de="Die performanceabhängige ASTY-LP-Strategie bleibt erhalten.">ASTY's performance-based LP strategy remains intact.</li></ul></article><article class="eco-insight risk"><h3 data-en="Risks &amp; trade-offs" data-de="Risiken &amp; Nachteile">Risks &amp; trade-offs</h3><ul><li data-en="The USDC reserve allocation falls from 20% to 15%; some ASTY LP reserve is committed to the shared pool." data-de="Die USDC-Reserve-Zuweisung sinkt von 20 % auf 15 %; ein Teil der ASTY LP Reserve wird im gemeinsamen Pool gebunden.">The USDC reserve allocation falls from 20% to 15%; some ASTY LP reserve is committed to the shared pool.</li><li data-en="At a 0.5% fee, ASTYsupport needs twice the fee-bearing volume to generate the same transaction fee income, all else equal." data-de="Bei 0,5 % Gebühr benötigt ASTYsupport unter sonst gleichen Bedingungen das doppelte gebührenpflichtige Volumen für dieselben Transaktionsgebühren.">At a 0.5% fee, ASTYsupport needs twice the fee-bearing volume to generate the same transaction fee income, all else equal.</li><li data-en="The tokens may compete for capital and volume; price declines can affect both." data-de="Beide Token können um Kapital und Volumen konkurrieren; Kursrückgänge können sich auf beide auswirken.">The tokens may compete for capital and volume; price declines can affect both.</li><li data-en="Impermanent loss and additional operational complexity." data-de="Impermanent Loss und höherer Verwaltungsaufwand.">Impermanent loss and additional operational complexity.</li><li data-en="ASTY buybacks funded through sales of ASTYsupport may create selling pressure." data-de="ASTY-Buybacks, die durch Verkäufe von ASTYsupport finanziert werden, können Verkaufsdruck erzeugen.">ASTY buybacks funded through sales of ASTYsupport may create selling pressure.</li><li data-en="Low market capitalization and developing liquidity create additional risk. Internal flows alone are not new external net profits." data-de="Geringe Market Cap und noch im Aufbau befindliche Liquidität bergen zusätzliche Risiken. Interne Kapitalflüsse allein sind keine neuen externen Nettogewinne.">Low market capitalization and developing liquidity create additional risk. Internal flows alone are not new external net profits.</li></ul></article></div>
+<div class="eco-risk-note"><strong data-en="No guaranteed returns" data-de="Keine garantierten Erträge">No guaranteed returns</strong><span data-en="ASTY remains our main focus. ASTYsupport is intended to complement it over time; neither token's price nor future liquidity or revenue is guaranteed." data-de="ASTY bleibt unser Hauptfokus. ASTYsupport soll ihn langfristig ergänzen; weder die Kursentwicklung noch zukünftige Liquidität oder Einnahmen sind garantiert.">ASTY remains our main focus. ASTYsupport is intended to complement it over time; neither token's price nor future liquidity or revenue is guaranteed.</span></div>
+<p class="eco-tagline">Two Tokens. One Ecosystem. One Strategy.</p>
 </section>
 
 <!-- HOLDER EFFECT -->
@@ -3067,14 +3129,7 @@ How holders participate in the ASTY-Effect
 
 <p
 class="section-sub"
-data-en="Your ASTY balance does not automatically increase. The holder effect comes from the system around your tokens: burns reduce total supply, growth capital can strengthen productive pools and the treasury builds reserves outside ASTY."
-data-de="Dein ASTY-Bestand steigt nicht automatisch. Der Holder-Effekt entsteht durch das System rund um deine Token: Burns reduzieren die gesamte Supply, Wachstumskapital kann produktive Pools stärken und die Treasury baut Reserven außerhalb von ASTY auf."
->
-Your ASTY balance does not automatically increase. The holder effect
-comes from the system around your tokens: burns reduce total supply,
-growth capital can strengthen productive pools and the treasury builds
-reserves outside ASTY.
-</p>
+data-en="Your ASTY balance does not automatically increase. Burns reduce supply, LP reserves can strengthen productive pools, the USDC reserve builds capital outside ASTY, and ASTYsupport adds another complementary mechanism." data-de="Dein ASTY-Bestand steigt nicht automatisch. Burns reduzieren die Supply, LP-Reserven können produktive Pools stärken, die USDC-Reserve baut Kapital außerhalb von ASTY auf und ASTYsupport ergänzt das System um einen weiteren Mechanismus.">Your ASTY balance does not automatically increase. Burns reduce supply, LP reserves can strengthen productive pools, the USDC reserve builds capital outside ASTY, and ASTYsupport adds another complementary mechanism.</p>
 
 </div>
 
@@ -3166,12 +3221,7 @@ The same balance can represent more
 </strong>
 
 <p
-data-en="When total supply falls, the same ASTY balance represents a larger share of the remaining network."
-data-de="Wenn die gesamte Supply sinkt, repräsentiert derselbe ASTY-Bestand einen größeren Anteil am verbleibenden Netzwerk."
->
-When total supply falls, the same ASTY balance represents a larger share
-of the remaining network.
-</p>
+data-en="When total supply falls, the same ASTY balance represents a larger share of the remaining supply." data-de="Wenn die gesamte Supply sinkt, repräsentiert derselbe ASTY-Bestand einen größeren Anteil an der verbleibenden Supply.">When total supply falls, the same ASTY balance represents a larger share of the remaining supply.</p>
 
 </div>
 
@@ -3179,13 +3229,7 @@ of the remaining network.
 
 <div
 class="holder-note"
-data-en="At the same time, Growth capital can strengthen efficient ASTY pools and Treasury reserves in SOL or USDC can increase system resilience. These are structural effects, not a guarantee of price performance."
-data-de="Gleichzeitig kann Wachstumskapital effiziente ASTY-Pools stärken und Treasury-Reserven in SOL oder USDC können die Widerstandsfähigkeit des Systems erhöhen. Das sind strukturelle Effekte und keine Garantie für eine Preisentwicklung."
->
-At the same time, Growth capital can strengthen efficient ASTY pools and
-Treasury reserves in SOL or USDC can increase system resilience. These
-are structural effects, not a guarantee of price performance.
-</div>
+data-en="At the same time, the ASTY LP reserve can strengthen efficient pools, the USDC reserve can support resilience, and ASTYsupport can complement the ecosystem. These are structural effects, not a guarantee of price performance." data-de="Gleichzeitig kann die ASTY LP Reserve effiziente Pools stärken, die USDC-Reserve kann die Widerstandsfähigkeit unterstützen und ASTYsupport kann das Ökosystem ergänzen. Das sind strukturelle Effekte und keine Garantie für eine Preisentwicklung.">At the same time, the ASTY LP reserve can strengthen efficient pools, the USDC reserve can support resilience, and ASTYsupport can complement the ecosystem. These are structural effects, not a guarantee of price performance.</div>
 
 </div>
 
@@ -3297,20 +3341,11 @@ Liquidity
 
 <h2
 class="section-title"
-data-en="ASTY contract address"
-data-de="ASTY Contract-Adresse"
->
-ASTY contract address
-</h2>
+data-en="Official contract addresses" data-de="Offizielle Contract-Adressen">Official contract addresses</h2>
 
 <p
 class="section-sub"
-data-en="Always verify the official contract address before buying, transferring or interacting with ASTY."
-data-de="Prüfe vor jedem Kauf, Transfer oder jeder Interaktion mit ASTY immer die offizielle Contract-Adresse."
->
-Always verify the official contract address before buying, transferring
-or interacting with ASTY.
-</p>
+data-en="Always verify the official Solana contract address before interacting with either token." data-de="Prüfe vor jeder Interaktion mit einem der beiden Token die offizielle Solana-Contract-Adresse.">Always verify the official Solana contract address before interacting with either token.</p>
 
 </div>
 
@@ -3326,11 +3361,7 @@ class="contract-logo"
 
 <span
 class="contract-label"
-data-en="Official Solana contract"
-data-de="Offizieller Solana-Contract"
->
-Official Solana contract
-</span>
+data-en="ASTY · Main token" data-de="ASTY · Haupttoken">ASTY · Main token</span>
 
 <span
 class="contract-address"
@@ -3353,6 +3384,7 @@ Copy
 
 </div>
 
+<div class="contract-card stagger-item eco-contract" data-direction="up"><span class="eco-contract-mark" aria-hidden="true">AS</span><div class="contract-content"><span class="contract-label" data-en="ASTYsupport · Support token" data-de="ASTYsupport · Support-Token">ASTYsupport · Support token</span><span class="contract-address" id="supportContractAddress">BTaXKYrnXBMvAbLHCuvcoTCqoExxJUPqFUgQUmuEWCVL</span></div><button class="copy-btn" id="copySupportContractBtn" type="button" data-en="Copy" data-de="Kopieren">Copy</button></div>
 </section>
 
 </main>
@@ -5189,6 +5221,22 @@ copyContractBtn.addEventListener(
 "click",
 copyContractAddress
 );
+
+
+const copySupportBtn = document.getElementById("copySupportContractBtn");
+let supportCopyTimer;
+copySupportBtn.addEventListener("click", async () => {
+  const address = document.getElementById("supportContractAddress").textContent.trim();
+  try { await navigator.clipboard.writeText(address); }
+  catch {
+    const input = document.createElement("textarea");
+    input.value = address; input.style.position="fixed"; input.style.opacity="0";
+    document.body.appendChild(input); input.select(); document.execCommand("copy"); input.remove();
+  }
+  clearTimeout(supportCopyTimer);
+  copySupportBtn.textContent = currentLang === "de" ? "Kopiert!" : "Copied!";
+  supportCopyTimer = setTimeout(() => {copySupportBtn.textContent = currentLang === "de" ? "Kopieren" : "Copy";},1600);
+});
 
 </script>
 
