@@ -24,6 +24,7 @@ async function request(url, get = fetch) {
     if (!response.ok) {
       const error = Error("HTTP "+response.status);
       error.status=response.status;
+      error.retryAfter=response.headers.get("retry-after");
       throw error;
     }
     return url===DASHBOARD ? await response.text() : await response.json();
@@ -48,6 +49,22 @@ function poolItem(item, id) {
     reserve_in_usd:a.reserve_in_usd,volume_usd:a.volume_usd,price_change_percentage:a.price_change_percentage,dex_name:a.dex_name},
     relationships:{base_token:r.base_token,quote_token:r.quote_token,dex:r.dex}};
 }
+function dexItem(pair,id,symbols) {
+  if(pair?.chainId!=="solana"||pair.pairAddress!==id||![pair.baseToken?.address,pair.quoteToken?.address].includes(MINT))return null;
+  const base=pair.baseToken,quote=pair.quoteToken;
+  if(!BASE58.test(base?.address||"")||!BASE58.test(quote?.address||""))return null;
+  const baseUsd=number(pair.priceUsd), native=number(pair.priceNative);
+  for(const token of [base,quote])if(typeof token.symbol==="string")symbols["solana_"+token.address]=token.symbol;
+  // Exact same normalized fields; no changes to configured fee math or ASTY orientation.
+  return {attributes:{address:id,base_token_price_usd:baseUsd,quote_token_price_usd:baseUsd!==null&&native>0?baseUsd/native:null,
+    reserve_in_usd:number(pair.liquidity?.usd),volume_usd:{h1:number(pair.volume?.h1),h24:number(pair.volume?.h24)},price_change_percentage:{h24:number(pair.priceChange?.h24)}},
+    relationships:{base_token:{data:{id:"solana_"+base.address}},quote_token:{data:{id:"solana_"+quote.address}},dex:{data:{id:pair.dexId||"Unknown"}}}};
+}
+function pauseUntil(error,now) {
+  const numeric=Number(error?.retryAfter);
+  const duration=error?.retryAfter&&Number.isFinite(numeric)?numeric*1000:Date.parse(error?.retryAfter||"")-now;
+  return now+Math.max(15*60000,Number.isFinite(duration)?duration:0);
+}
 export async function buildSnapshot(previous=null, get=fetch, pause=sleep, clock=Date.now) {
   let ids=Array.isArray(previous?.poolIds)&&previous.poolIds.length?previous.poolIds:BOOTSTRAP;
   let configError=null,configFetchedAt=previous?.configFetchedAt||null;
@@ -62,11 +79,14 @@ export async function buildSnapshot(previous=null, get=fetch, pause=sleep, clock
   const symbols={...(previous?.symbols||{})};
   const startedAt=clock();
   const errors=[];
+  let geckoRetryAt=previous?.geckoRetryAt||0;
+  let dexRetryAt=previous?.dexRetryAt||0;
   for(let i=0;i<ids.length;i+=BATCH) {
     const chunk=ids.slice(i,i+BATCH);
     if(i) await pause(1500);
     const url="https://api.geckoterminal.com/api/v2/networks/solana/pools/multi/"+encodeURIComponent(chunk.join(","))+"?include=base_token,quote_token&include_volume_breakdown=false&include_composition=false";
     try {
+      if(clock()<geckoRetryAt) continue;
       const p=await request(url,get);
       if(!Array.isArray(p?.data)) throw Error("Invalid pool payload");
       const map=new Map(p.data.map(x=>[x?.attributes?.address,x]));
@@ -76,7 +96,7 @@ export async function buildSnapshot(previous=null, get=fetch, pause=sleep, clock
       }
       for(const id of chunk){
         const item=poolItem(map.get(id),id);
-        if(item)records[id]={item,observedAt,stale:false};
+        if(item)records[id]={item,observedAt,stale:false,source:"GeckoTerminal"};
         else if(old[id]?.item)records[id]={...old[id],stale:true};
       }
     } catch(e) {
@@ -84,11 +104,32 @@ export async function buildSnapshot(previous=null, get=fetch, pause=sleep, clock
       for(const id of chunk) if(old[id]?.item)records[id]={...old[id],stale:true};
       // A rate limit should not cause four more immediate calls.
       if(e?.status===429){
-        for(const id of ids.slice(i+BATCH)) if(old[id]?.item) records[id]={...old[id],stale:true};
+        geckoRetryAt=pauseUntil(e,clock());
         break;
       }
     }
   }
+  // Independent provider fallback, only for pools without a fresh Gecko reading.
+  // Never send additional Gecko requests during a 429 cooldown.
+  const missing=ids.filter(id=>!records[id]||records[id].stale);
+  if(clock()>=dexRetryAt)for(let i=0;i<missing.length;i+=BATCH) {
+    if(i)await pause(1500);
+    const chunk=missing.slice(i,i+BATCH);
+    const url="https://api.dexscreener.com/latest/dex/pairs/solana/"+encodeURIComponent(chunk.join(","));
+    try {
+      const p=await request(url,get);
+      if(!Array.isArray(p?.pairs))throw Error("Invalid DexScreener pool payload");
+      const byId=new Map(p.pairs.map(pair=>[pair.pairAddress,pair]));
+      for(const id of chunk){
+        const item=dexItem(byId.get(id),id,symbols);
+        if(item)records[id]={item,observedAt:clock(),stale:false,source:"DexScreener"};
+      }
+    }catch(e){
+      errors.push({provider:"DexScreener",batch:Math.floor(i/BATCH)+1,error:String(e?.message||e).slice(0,120)});
+      if(e?.status===429){dexRetryAt=pauseUntil(e,clock());break;}
+    }
+  }
+  for(const id of ids)if(!records[id]&&old[id]?.item)records[id]={...old[id],stale:true};
   const usedSymbols=new Set(Object.values(records).flatMap(rec=>[rec.item.relationships.base_token?.data?.id,rec.item.relationships.quote_token?.data?.id]));
   const included=Object.entries(symbols).filter(([id])=>usedSymbols.has(id)).map(([id,symbol])=>({id,attributes:{symbol}}));
   let tokenVolume=previous?.tokenVolume||null;
@@ -100,7 +141,7 @@ export async function buildSnapshot(previous=null, get=fetch, pause=sleep, clock
   }catch(e){tokenVolumeError=String(e?.message||e).slice(0,120);}
   return {version:1,startedAt,generatedAt:clock(),configFetchedAt,configError,poolIds:ids,
     records,symbols:Object.fromEntries(included.map(x=>[x.id,x.attributes.symbol])),included,tokenVolume,tokenVolumeError,
-    errors,coverage:{configured:ids.length,loaded:Object.keys(records).length,fresh:Object.values(records).filter(x=>!x.stale).length}};
+    errors,geckoRetryAt,dexRetryAt,coverage:{configured:ids.length,loaded:Object.keys(records).length,fresh:Object.values(records).filter(x=>!x.stale).length,gecko:Object.values(records).filter(x=>x.source==="GeckoTerminal").length,dexscreener:Object.values(records).filter(x=>x.source==="DexScreener").length}};
 }
 const headers={"content-type":"application/json; charset=utf-8","access-control-allow-origin":"*","access-control-allow-methods":"GET, OPTIONS","cache-control":"public, max-age=15","x-content-type-options":"nosniff"};
 function json(data,status=200){return new Response(JSON.stringify(data),{status,headers});}
@@ -120,7 +161,7 @@ export default {
     if(path!=="/api/pools"&&path!=="/status"&&path!=="/")return json({ok:false,error:"Not found"},404);
     const snapshot=await env.DASHBOARD_CACHE.get(KEY,"json");
     if(!snapshot)return json({ok:false,error:"Waiting for first scheduled snapshot"},503);
-    if(path==="/status"||path==="/")return json({ok:true,service:"ASTY Dashboard Data",version:1,generatedAt:snapshot.generatedAt,coverage:snapshot.coverage,configError:snapshot.configError,errors:snapshot.errors,tokenVolume:snapshot.tokenVolume,tokenVolumeError:snapshot.tokenVolumeError});
+    if(path==="/status"||path==="/")return json({ok:true,service:"ASTY Dashboard Data",version:1,generatedAt:snapshot.generatedAt,coverage:snapshot.coverage,configError:snapshot.configError,errors:snapshot.errors,geckoRetryAt:snapshot.geckoRetryAt,dexRetryAt:snapshot.dexRetryAt,tokenVolume:snapshot.tokenVolume,tokenVolumeError:snapshot.tokenVolumeError});
     return json({ok:true,version:snapshot.version,generatedAt:snapshot.generatedAt,poolIds:snapshot.poolIds,records:snapshot.records,included:snapshot.included,coverage:snapshot.coverage,tokenVolume:snapshot.tokenVolume});
   }
 };
