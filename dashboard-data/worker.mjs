@@ -54,6 +54,7 @@ function dexItem(pair,id,symbols) {
   const base=pair.baseToken,quote=pair.quoteToken;
   if(!BASE58.test(base?.address||"")||!BASE58.test(quote?.address||""))return null;
   const baseUsd=number(pair.priceUsd), native=number(pair.priceNative);
+  if(number(pair.liquidity?.usd)===null||number(pair.volume?.h24)===null)return null;
   for(const token of [base,quote])if(typeof token.symbol==="string")symbols["solana_"+token.address]=token.symbol;
   // Exact same normalized fields; no changes to configured fee math or ASTY orientation.
   return {attributes:{address:id,base_token_price_usd:baseUsd,quote_token_price_usd:baseUsd!==null&&native>0?baseUsd/native:null,
@@ -79,7 +80,7 @@ export async function buildSnapshot(previous=null, get=fetch, pause=sleep, clock
   const symbols={...(previous?.symbols||{})};
   const startedAt=clock();
   const errors=[];
-  let geckoRetryAt=previous?.geckoRetryAt||0;
+  let geckoRetryAt=previous?.geckoRetryAt||((previous?.errors||[]).some(e=>!e.provider&&e.error==="HTTP 429")?(previous.generatedAt||0)+15*60000:0);
   let dexRetryAt=previous?.dexRetryAt||0;
   for(let i=0;i<ids.length;i+=BATCH) {
     const chunk=ids.slice(i,i+BATCH);
@@ -149,7 +150,9 @@ export default {
   async scheduled(_event,env,ctx){
     ctx.waitUntil((async()=>{
       const previous=await env.DASHBOARD_CACHE.get(KEY,"json");
-      const snapshot=await buildSnapshot(previous);
+      // Service binding calls only the existing public read-only feed route, no scanner modifications.
+      const get=(url,options)=>url===SCANNER&&env.SCANNER_FEED?env.SCANNER_FEED.fetch(url,options):fetch(url,options);
+      const snapshot=await buildSnapshot(previous,get);
       await env.DASHBOARD_CACHE.put(KEY,JSON.stringify(snapshot));
       console.log("dashboard-snapshot",JSON.stringify(snapshot.coverage),JSON.stringify(snapshot.errors));
     })());

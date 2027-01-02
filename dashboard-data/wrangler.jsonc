@@ -16,5 +16,12 @@
   },
   "observability": {
     "enabled": true
-  }
+  },
+  "services": [
+    {
+      "binding": "SCANNER_FEED",
+      "service": "asty-scanner-web"
+    }
+  ],
+  "preview_urls": false
 }
