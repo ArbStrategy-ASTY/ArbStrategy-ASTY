@@ -1367,7 +1367,7 @@
       <article class="metric-card">
         <div class="metric-label">24h Volume</div>
         <div class="metric-value" id="volumeValue">—</div>
-        <div class="metric-sub">Full reported trading volume</div>
+        <div class="metric-sub" id="volumeSub">Token-wide 24h market volume</div>
       </article>
 
       <article class="metric-card">
@@ -1603,8 +1603,12 @@
     const ASTY_MINT = "ASTYqeaoK83Zs1pTFEXZUB6BM8cG8YLTsN852NUkt7ZR";
     const INITIAL_SUPPLY = 10_000_000;
     const PRESALE_PRICE = 0.0025;
-    const CHUNK_SIZE = 25;
     const REFRESH_MS = 60_000;
+    const DASHBOARD_DATA_API = "https://asty-dashboard-data.mail-timothy.workers.dev/api/pools";
+    const POOL_FRESH_MAX_MS = 6 * 60_000;
+    const DIRECT_POOL_RETRY_MS = 3 * 60_000;
+    const DIRECT_POOL_CHUNK_SIZE = 25;
+    const VOLUME_FRESH_MAX_MS = 35 * 60_000;
     const CACHE_KEY = "asty-live-dashboard-v7";
 
     // Optional secure server endpoint. It should return either:
@@ -1735,6 +1739,9 @@
 
     const state = {
       rows: [],
+      tokenVolume: null,
+      poolSource: null,
+      nextDirectPoolAt: 0,
       supply: null,
       birdEye: null,
       lpReserve: null,
@@ -1858,51 +1865,16 @@
         });
 
         if (!response.ok) {
-          throw new Error(`HTTP ${response.status}`);
+          const err = new Error(`HTTP ${response.status}`);
+          err.status = response.status;
+          err.retryAfter = response.headers.get("Retry-After");
+          throw err;
         }
 
         return await response.json();
       } finally {
         clearTimeout(timer);
       }
-    }
-
-    async function fetchJsonWithRetry(url, options = {}, retries = 1) {
-      let lastError;
-
-      for (let attempt = 0; attempt <= retries; attempt++) {
-        try {
-          return await fetchJson(url, options);
-        } catch (error) {
-          lastError = error;
-          if (attempt < retries) {
-            await new Promise(resolve => setTimeout(resolve, 700 * (attempt + 1)));
-          }
-        }
-      }
-
-      throw lastError;
-    }
-
-    async function fetchGeckoChunk(chunk) {
-      const ids = chunk.map(([id]) => id);
-      const encodedIds = encodeURIComponent(ids.join(","));
-      const url =
-        `https://api.geckoterminal.com/api/v2/networks/solana/pools/multi/${encodedIds}` +
-        `?include=base_token,quote_token&include_volume_breakdown=false&include_composition=false`;
-
-      const payload = await fetchJsonWithRetry(url, {
-        headers: {
-          Accept: "application/json;version=20230203"
-        },
-        cache: "no-store"
-      }, 1);
-
-      return {
-        requestedIds: ids,
-        data: Array.isArray(payload?.data) ? payload.data : [],
-        included: Array.isArray(payload?.included) ? payload.included : []
-      };
     }
 
     function parseGeckoRow(config, item, tokenSymbols, stale = false) {
@@ -2007,58 +1979,147 @@
       };
     }
 
-    async function loadPools() {
-      const chunks = chunkArray(POOLS, CHUNK_SIZE);
-      const settled = await Promise.allSettled(chunks.map(fetchGeckoChunk));
+    function validObservedAt(value) {
+      return Number.isFinite(value) && value > 0 && value <= Date.now() + 60_000;
+    }
 
-      const successfulIds = new Set();
-      const itemMap = new Map();
-      const tokenSymbols = new Map();
-      let fulfilledChunks = 0;
+    function validTokenVolume(value) {
+      return value && Number.isFinite(value.value) && value.value >= 0 && validObservedAt(value.observedAt);
+    }
 
-      for (const result of settled) {
-        if (result.status !== "fulfilled") continue;
+    function cachedPoolRow(config, previous) {
+      if (!previous || previous.status === "unavailable") return unavailableRow(config);
+      const feePercent = config[2];
+      return {
+        ...previous,
+        configuredLabel: config[1],
+        feePercent,
+        feeRate: feePercent / 100,
+        fees1h: (previous.volume1h || 0) * feePercent / 100,
+        fees24h: (previous.volume24h || 0) * feePercent / 100,
+        stale: true,
+        status: "stale"
+      };
+    }
 
-        fulfilledChunks++;
-        const payload = result.value;
-
-        for (const id of payload.requestedIds) successfulIds.add(id);
-
-        for (const item of payload.data) {
-          const address = item?.attributes?.address;
-          if (address) itemMap.set(address, item);
-        }
-
-        for (const [mint, symbol] of tokenSymbolMapFromIncluded(payload.included)) {
-          tokenSymbols.set(mint, symbol);
-        }
+    function rowsFromSharedSnapshot(snapshot, previousRows, now = Date.now()) {
+      if (snapshot?.ok !== true || snapshot?.version !== 1 || !snapshot.records || !Array.isArray(snapshot.poolIds)) {
+        throw new Error("Invalid shared pool snapshot");
       }
-
-      if (fulfilledChunks === 0) {
-        throw new Error("All GeckoTerminal requests failed");
-      }
-
-      const previousMap = new Map(state.rows.map(row => [row.id, row]));
-
+      const previousMap = new Map(previousRows.map(row => [row.id, row]));
+      const tokenSymbols = tokenSymbolMapFromIncluded(snapshot.included);
       return POOLS.map(config => {
         const id = config[0];
-        const item = itemMap.get(id);
-
-        if (item) {
-          return parseGeckoRow(config, item, tokenSymbols, false);
+        const record = snapshot.records[id];
+        const previous = previousMap.get(id);
+        if (!record?.item || record.item.attributes?.address !== id || !validObservedAt(record.observedAt)) {
+          return recentOrCachedPoolRow(config, previous, now);
         }
-
-        // If an entire request chunk failed, retain the last successful value.
-        if (!successfulIds.has(id) && previousMap.has(id)) {
-          return {
-            ...previousMap.get(id),
-            stale: true,
-            status: "stale"
-          };
+        // Never replace a newer locally retained pool reading with an older shared reading.
+        if (validObservedAt(previous?.observedAt) && previous.observedAt > record.observedAt) {
+          return recentOrCachedPoolRow(config, previous, now);
         }
-
-        return unavailableRow(config);
+        const stale = record.stale === true || now - record.observedAt > POOL_FRESH_MAX_MS;
+        return { ...parseGeckoRow(config, record.item, tokenSymbols, stale), observedAt: record.observedAt, dataSource: record.source === "DexScreener" ? "DexScreener" : "GeckoTerminal" };
       });
+    }
+
+    function rowIsFresh(row, now = Date.now()) {
+      return !!row && row.status !== "unavailable" && row.status !== "stale" &&
+        validObservedAt(row.observedAt) && now - row.observedAt <= POOL_FRESH_MAX_MS;
+    }
+
+    function recentOrCachedPoolRow(config, previous, now = Date.now()) {
+      if (rowIsFresh(previous, now)) return previous;
+      return cachedPoolRow(config, previous);
+    }
+
+    // Retain the proven browser-side GeckoTerminal query as a safety net.
+    // Only missing/outdated rows are requested, sequentially, with rate-limit backoff.
+    async function loadDirectMissingPools(rows) {
+      const now = Date.now();
+      if (now < state.nextDirectPoolAt) return { rows, direct: false };
+      const missing = POOLS.filter((config, index) => !rowIsFresh(rows[index], now));
+      if (!missing.length) return { rows, direct: false };
+      state.nextDirectPoolAt = now + DIRECT_POOL_RETRY_MS;
+      const map = new Map(rows.map(row => [row.id, row]));
+      let direct = false;
+      for (const chunk of chunkArray(missing, DIRECT_POOL_CHUNK_SIZE)) {
+        const ids = chunk.map(([id]) => id);
+        const url = "https://api.geckoterminal.com/api/v2/networks/solana/pools/multi/" +
+          encodeURIComponent(ids.join(",")) +
+          "?include=base_token,quote_token&include_volume_breakdown=false&include_composition=false";
+        try {
+          const payload = await fetchJson(url, {
+            headers: { Accept: "application/json;version=20230203" }, cache: "no-store"
+          });
+          const symbols = tokenSymbolMapFromIncluded(payload.included);
+          const items = new Map((Array.isArray(payload.data) ? payload.data : [])
+            .map(item => [item?.attributes?.address, item]));
+          const stamp = Date.now();
+          for (const config of chunk) {
+            const item = items.get(config[0]);
+            if (!item) continue;
+            const row = parseGeckoRow(config, item, symbols);
+            if (!row.astyIsBase && !row.astyIsQuote) continue;
+            map.set(config[0], { ...row, observedAt: stamp, dataSource: "GeckoTerminal" });
+            direct = true;
+          }
+        } catch (error) {
+          if (error.status === 429) {
+            const seconds = Number(error.retryAfter);
+            const date = Date.parse(error.retryAfter);
+            const wait = Number.isFinite(seconds) && seconds > 0 ? seconds * 1000 :
+              Number.isFinite(date) ? date - Date.now() : 0;
+            state.nextDirectPoolAt = Date.now() + Math.max(15 * 60_000, wait);
+            break;
+          }
+        }
+      }
+      return { rows: POOLS.map(config => map.get(config[0]) || unavailableRow(config)), direct };
+    }
+
+    async function loadPools() {
+      const previousMap = new Map(state.rows.map(row => [row.id, row]));
+      let rows = POOLS.map(config => recentOrCachedPoolRow(config, previousMap.get(config[0])));
+      let tokenVolume = null;
+      let shared = false;
+      try {
+        const snapshot = await fetchJson(DASHBOARD_DATA_API, { cache: "no-store" }, 6_000);
+        if (validTokenVolume(snapshot.tokenVolume)) tokenVolume = snapshot.tokenVolume;
+        const sharedRows = rowsFromSharedSnapshot(snapshot, state.rows);
+        // Activate shared pool data only if every configured pool has a valid fresh reading.
+        // Partial/empty warm-up snapshots must not displace the existing browser data.
+        const fullyReady = POOLS.every(config => {
+          const rec = snapshot.records[config[0]];
+          if (!rec?.item || rec.item.attributes?.address !== config[0] ||
+            rec.stale === true || !validObservedAt(rec.observedAt) ||
+            Date.now() - rec.observedAt > POOL_FRESH_MAX_MS) return false;
+          const row = parseGeckoRow(config, rec.item, new Map());
+          return row.astyIsBase || row.astyIsQuote;
+        });
+        if (fullyReady) { rows = sharedRows; shared = true; }
+      } catch (error) {
+        console.warn("Shared dashboard snapshot unavailable:", error.message);
+      }
+      if (!shared) {
+        const fallback = await loadDirectMissingPools(rows);
+        rows = fallback.rows;
+      }
+      const source = shared ? "Cloudflare" :
+        rows.some(row => rowIsFresh(row)) ? "GeckoTerminal fallback" : "local cache";
+      return { rows, tokenVolume, source };
+    }
+
+    function poolProviderLabel(rows = state.rows) {
+      const loaded = rows.filter(row => row.status !== "unavailable");
+      const dex = loaded.filter(row => row.dataSource === "DexScreener").length;
+      const gecko = loaded.filter(row => row.dataSource === "GeckoTerminal").length;
+      const labels = [];
+      if (gecko) labels.push("GeckoTerminal " + gecko);
+      if (dex) labels.push("DexScreener " + dex);
+      if (loaded.length > gecko + dex) labels.push("Older cache " + (loaded.length - gecko - dex));
+      return labels.join(" / ") || "No pool data";
     }
 
     async function loadSupply() {
@@ -2904,12 +2965,24 @@
           ].filter(Boolean).join(" · ")
         : "Reference price unavailable";
 
-      setMetric("liquidityValue", fmtUsd(summary.liquidity, true));
+      setMetric("liquidityValue", fmtUsd(summary.loadedPools ? summary.liquidity : null, true));
       el("liquiditySub").textContent =
-        `${summary.livePools} live of ${summary.configuredPools} configured pools · ${summary.marketCount} markets`;
+        `${summary.loadedPools} loaded of ${summary.configuredPools} configured pools · ${summary.marketCount} markets`;
 
-      setMetric("volumeValue", fmtUsd(summary.volume24h, true));
-      setMetric("feesValue", fmtUsd(summary.fees24h, true));
+      // Token-wide volume uses the identical latest Jupiter snapshot as the Live Scanner.
+      // Keep the GeckoTerminal pool subtotal visible and never mix it into fee estimates.
+      const market = state.tokenVolume;
+      if (validTokenVolume(market)) {
+        setMetric("volumeValue", fmtUsd(market.value));
+        const aged = Date.now() - market.observedAt > VOLUME_FRESH_MAX_MS;
+        el("volumeSub").textContent = `${aged ? "Older Jupiter" : "Jupiter"} · ${dataAgeLabel(market.observedAt)} · Pools ${fmtUsd(summary.loadedPools ? summary.volume24h : null, true)}`;
+        el("volumeSub").title = "Token-wide market snapshot from ASTY Live Scanner. Pools = configured pool subtotal (" + poolProviderLabel() + ").";
+      } else {
+        setMetric("volumeValue", fmtUsd(summary.loadedPools ? summary.volume24h : null, true));
+        el("volumeSub").textContent = summary.loadedPools ? "Pool subtotal · market snapshot unavailable" : "Token-wide volume unavailable";
+        el("volumeSub").title = "Jupiter token-wide volume unavailable; showing the configured pool subtotal instead.";
+      }
+      setMetric("feesValue", fmtUsd(summary.loadedPools ? summary.fees24h : null, true));
 
       el("feesSub").textContent = summary.topFeePool
         ? `Top fee pool: ${summary.topFeePool.displayLabel} · ${fmtUsd(summary.topFeePool.fees24h)}`
@@ -3060,11 +3133,11 @@
 
     function statusBadge(row) {
       if (row.status === "live") {
-        return `<span class="status-badge live">● Live</span>`;
+        return `<span class="status-badge live" title="${escapeHtml((row.dataSource || "Unknown source") + " · " + dataAgeLabel(row.observedAt))}">● Live</span>`;
       }
 
       if (row.status === "stale") {
-        return `<span class="status-badge stale">● Cached</span>`;
+        return `<span class="status-badge stale" title="${escapeHtml((row.dataSource || "Unknown source") + " · " + dataAgeLabel(row.observedAt))}">● Cached</span>`;
       }
 
       if (row.status === "inactive") {
@@ -3133,7 +3206,7 @@
 
       el("dialogTitle").textContent = row.displayLabel;
       el("dialogSub").textContent =
-        `${row.dexLabel} · ${feeLabel(row.feePercent)} configured fee · ${row.status === "stale" ? "cached data" : row.status}`;
+        `${row.dexLabel} · ${feeLabel(row.feePercent)} configured fee · ${row.status === "stale" ? "cached data" : row.status} · ${row.dataSource || "Source unknown"} · ${dataAgeLabel(row.observedAt)}`;
 
       const details = [
         ["Liquidity", fmtUsd(row.liquidity)],
@@ -3385,6 +3458,14 @@
       });
     }
 
+    function dataAgeLabel(timestamp) {
+      if (!validObservedAt(timestamp)) return "age unknown";
+      const seconds = Math.max(0, Math.floor((Date.now() - timestamp) / 1000));
+      if (seconds < 60) return `${seconds}s ago`;
+      if (seconds < 3600) return `${Math.floor(seconds / 60)}m ago`;
+      return `${Math.floor(seconds / 3600)}h ago`;
+    }
+
     function relativeUpdateLabel(timestamp) {
       if (!timestamp) return "Updated —";
 
@@ -3417,13 +3498,20 @@
         return;
       }
 
-      const staleText = summary.stalePools
-        ? ` · ${summary.stalePools} cached`
-        : "";
+      const cachedCount = state.rows.filter(row => row.status !== "unavailable" && !rowIsFresh(row)).length;
+      const staleText = cachedCount ? ` · ${cachedCount} cached` : "";
 
+      const fresh = state.rows.filter(row => row.status === "live" && rowIsFresh(row)).length;
+      const stamps = state.rows.map(row => row.observedAt).filter(validObservedAt);
+      const newest = stamps.length ? Math.max(...stamps) : null;
+      const oldest = stamps.length ? Math.min(...stamps) : null;
+      const unknownAge = state.rows.some(row => row.status !== "unavailable" && !validObservedAt(row.observedAt));
+      const age = newest ? (dataAgeLabel(newest) === dataAgeLabel(oldest)
+        ? dataAgeLabel(oldest) : dataAgeLabel(newest).replace(" ago", "") + "–" + dataAgeLabel(oldest)) : "age unknown";
+      const source = state.poolSource || "local cache";
+      const missing = summary.unavailablePools ? ` · ${summary.unavailablePools} unavailable` : "";
       el("statusText").textContent =
-        `${summary.configuredPools} configured · ${summary.livePools} live · ` +
-        `${summary.marketCount} markets${staleText} · ${relativeUpdateLabel(state.updatedAt)}`;
+        `${summary.configuredPools} configured · ${fresh} live · ${summary.marketCount} markets${staleText}${missing} · ${source} · ${poolProviderLabel()} · Data ${age}${unknownAge && newest ? " (+ unknown)" : ""}`;
     }
 
     function refreshRelativeStatus() {
@@ -3436,6 +3524,8 @@
         localStorage.setItem(CACHE_KEY, JSON.stringify({
           savedAt: Date.now(),
           rows: state.rows,
+          tokenVolume: state.tokenVolume,
+          poolSource: state.poolSource,
           supply: state.supply,
           birdEye: state.birdEye,
           lpReserve: state.lpReserve
@@ -3448,7 +3538,10 @@
         const cached = JSON.parse(localStorage.getItem(CACHE_KEY) || "null");
         if (!cached?.rows?.length) return false;
 
-        state.rows = cached.rows;
+        const previousMap = new Map(cached.rows.map(row => [row.id, row]));
+        state.rows = POOLS.map(config => cachedPoolRow(config, previousMap.get(config[0])));
+        state.tokenVolume = validTokenVolume(cached.tokenVolume) ? cached.tokenVolume : null;
+        state.poolSource = "local cache";
         state.supply = cached.supply || null;
         state.birdEye = cached.birdEye || null;
         state.lpReserve = cached.lpReserve || null;
@@ -3515,7 +3608,12 @@
       let hadSuccess = false;
 
       if (poolResult.status === "fulfilled") {
-        state.rows = poolResult.value;
+        state.rows = poolResult.value.rows;
+        state.poolSource = poolResult.value.source;
+        const market = poolResult.value.tokenVolume;
+        if (validTokenVolume(market) && (!validTokenVolume(state.tokenVolume) || market.observedAt >= state.tokenVolume.observedAt)) {
+          state.tokenVolume = market;
+        }
         hadSuccess = true;
 
         // The pool table does not depend on supply or reserve data.
@@ -3525,6 +3623,10 @@
         } catch (error) {
           console.error("Immediate pool table render failed:", error);
         }
+      } else if (state.rows.length) {
+        const previousMap = new Map(state.rows.map(row => [row.id, row]));
+        state.rows = POOLS.map(config => cachedPoolRow(config, previousMap.get(config[0])));
+        state.poolSource = "local cache";
       }
 
       if (supplyResult.status === "fulfilled") {
@@ -3572,7 +3674,7 @@
         const partialError =
           poolResult.status === "rejected" ||
           supplyResult.status === "rejected" ||
-          state.summary.stalePools > 0;
+          state.summary.stalePools > 0 || state.summary.unavailablePools > 0;
 
         updateStatus(partialError ? "" : "live");
       } else {
