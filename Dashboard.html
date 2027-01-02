@@ -243,6 +243,7 @@
     }
 
     .status-dot {
+      flex-shrink: 0;
       width: 8px;
       height: 8px;
       border-radius: 50%;
@@ -1606,7 +1607,8 @@
     const REFRESH_MS = 60_000;
     const DASHBOARD_DATA_API = "https://asty-dashboard-data.mail-timothy.workers.dev/api/pools";
     const POOL_FRESH_MAX_MS = 6 * 60_000;
-    const DIRECT_POOL_RETRY_MS = 3 * 60_000;
+    const DIRECT_POOL_RETRY_MS = 60_000;
+    const DIRECT_POOL_REFRESH_MS = 3 * 60_000;
     const DIRECT_POOL_CHUNK_SIZE = 25;
     const VOLUME_FRESH_MAX_MS = 35 * 60_000;
     const CACHE_KEY = "asty-live-dashboard-v7";
@@ -1742,6 +1744,7 @@
       tokenVolume: null,
       poolSource: null,
       nextDirectPoolAt: 0,
+      directRateLimitCount: 0,
       supply: null,
       birdEye: null,
       lpReserve: null,
@@ -1987,9 +1990,10 @@
       return value && Number.isFinite(value.value) && value.value >= 0 && validObservedAt(value.observedAt);
     }
 
-    function cachedPoolRow(config, previous) {
+    function cachedPoolRow(config, previous, now = Date.now()) {
       if (!previous || previous.status === "unavailable") return unavailableRow(config);
       const feePercent = config[2];
+      const fresh = rowIsFresh(previous, now);
       return {
         ...previous,
         configuredLabel: config[1],
@@ -1997,8 +2001,8 @@
         feeRate: feePercent / 100,
         fees1h: (previous.volume1h || 0) * feePercent / 100,
         fees24h: (previous.volume24h || 0) * feePercent / 100,
-        stale: true,
-        status: "stale"
+        stale: !fresh,
+        status: fresh ? (previous.liquidity > 0 ? "live" : "inactive") : "stale"
       };
     }
 
@@ -2019,32 +2023,40 @@
         if (validObservedAt(previous?.observedAt) && previous.observedAt > record.observedAt) {
           return recentOrCachedPoolRow(config, previous, now);
         }
-        const stale = record.stale === true || now - record.observedAt > POOL_FRESH_MAX_MS;
-        return { ...parseGeckoRow(config, record.item, tokenSymbols, stale), observedAt: record.observedAt, dataSource: record.source === "DexScreener" ? "DexScreener" : "GeckoTerminal" };
+        const stale = now - record.observedAt > POOL_FRESH_MAX_MS;
+        const row = parseGeckoRow(config, record.item, tokenSymbols, stale);
+        if (!row.astyIsBase && !row.astyIsQuote) return recentOrCachedPoolRow(config, previous, now);
+        return { ...row, observedAt: record.observedAt, dataSource: record.source === "DexScreener" ? "DexScreener" : "GeckoTerminal" };
       });
     }
 
     function rowIsFresh(row, now = Date.now()) {
-      return !!row && row.status !== "unavailable" && row.status !== "stale" &&
+      return !!row && row.status !== "unavailable" &&
         validObservedAt(row.observedAt) && now - row.observedAt <= POOL_FRESH_MAX_MS;
     }
 
     function recentOrCachedPoolRow(config, previous, now = Date.now()) {
-      if (rowIsFresh(previous, now)) return previous;
-      return cachedPoolRow(config, previous);
+      return cachedPoolRow(config, previous, now);
     }
 
-    // Retain the proven browser-side GeckoTerminal query as a safety net.
-    // Only missing/outdated rows are requested, sequentially, with rate-limit backoff.
+    // Refresh the oldest or missing pool readings first, with only one browser
+    // request per minute after the initial load. Respect rate limits and persist cooldown.
     async function loadDirectMissingPools(rows) {
       const now = Date.now();
       if (now < state.nextDirectPoolAt) return { rows, direct: false };
-      const missing = POOLS.filter((config, index) => !rowIsFresh(rows[index], now));
-      if (!missing.length) return { rows, direct: false };
-      state.nextDirectPoolAt = now + DIRECT_POOL_RETRY_MS;
       const map = new Map(rows.map(row => [row.id, row]));
+      const readingTime = config => {
+        const row = map.get(config[0]);
+        return row?.status !== "unavailable" && validObservedAt(row?.observedAt) ? row.observedAt : 0;
+      };
+      const due = POOLS.filter(config => now - readingTime(config) >= DIRECT_POOL_REFRESH_MS)
+        .sort((a,b) => readingTime(a) - readingTime(b));
+      const coldStart = rows.every(row => row.status === "unavailable");
+      const chunks = chunkArray(coldStart ? due : due.slice(0, DIRECT_POOL_CHUNK_SIZE), DIRECT_POOL_CHUNK_SIZE);
+      if (!chunks.length) return { rows, direct: false };
+      state.nextDirectPoolAt = now + DIRECT_POOL_RETRY_MS;
       let direct = false;
-      for (const chunk of chunkArray(missing, DIRECT_POOL_CHUNK_SIZE)) {
+      for (const chunk of chunks) {
         const ids = chunk.map(([id]) => id);
         const url = "https://api.geckoterminal.com/api/v2/networks/solana/pools/multi/" +
           encodeURIComponent(ids.join(",")) +
@@ -2053,6 +2065,7 @@
           const payload = await fetchJson(url, {
             headers: { Accept: "application/json;version=20230203" }, cache: "no-store"
           });
+          state.directRateLimitCount = 0;
           const symbols = tokenSymbolMapFromIncluded(payload.included);
           const items = new Map((Array.isArray(payload.data) ? payload.data : [])
             .map(item => [item?.attributes?.address, item]));
@@ -2067,11 +2080,13 @@
           }
         } catch (error) {
           if (error.status === 429) {
+            state.directRateLimitCount = Math.min(3, state.directRateLimitCount + 1);
             const seconds = Number(error.retryAfter);
             const date = Date.parse(error.retryAfter);
             const wait = Number.isFinite(seconds) && seconds > 0 ? seconds * 1000 :
               Number.isFinite(date) ? date - Date.now() : 0;
-            state.nextDirectPoolAt = Date.now() + Math.max(15 * 60_000, wait);
+            const cooldown = (5 * state.directRateLimitCount) * 60_000;
+            state.nextDirectPoolAt = Date.now() + Math.max(cooldown, wait);
             break;
           }
         }
@@ -2087,27 +2102,24 @@
       try {
         const snapshot = await fetchJson(DASHBOARD_DATA_API, { cache: "no-store" }, 6_000);
         if (validTokenVolume(snapshot.tokenVolume)) tokenVolume = snapshot.tokenVolume;
-        const sharedRows = rowsFromSharedSnapshot(snapshot, state.rows);
-        // Activate shared pool data only if every configured pool has a valid fresh reading.
-        // Partial/empty warm-up snapshots must not displace the existing browser data.
-        const fullyReady = POOLS.every(config => {
-          const rec = snapshot.records[config[0]];
-          if (!rec?.item || rec.item.attributes?.address !== config[0] ||
-            rec.stale === true || !validObservedAt(rec.observedAt) ||
-            Date.now() - rec.observedAt > POOL_FRESH_MAX_MS) return false;
-          const row = parseGeckoRow(config, rec.item, new Map());
-          return row.astyIsBase || row.astyIsQuote;
-        });
-        if (fullyReady) { rows = sharedRows; shared = true; }
+        // Merge each validated shared reading independently; do not throw away
+        // 84 good readings merely because the 85th pool is missing.
+        const sharedRows = rowsFromSharedSnapshot(snapshot, rows);
+        shared = sharedRows.some((row, i) => row !== rows[i] &&
+          validObservedAt(row.observedAt) &&
+          (!validObservedAt(rows[i]?.observedAt) || row.observedAt > rows[i].observedAt));
+        rows = sharedRows;
       } catch (error) {
         console.warn("Shared dashboard snapshot unavailable:", error.message);
       }
-      if (!shared) {
+      let direct = false;
+      if (rows.some(row => !rowIsFresh(row)) || (!shared && rows.some(row => validObservedAt(row.observedAt) && Date.now() - row.observedAt >= DIRECT_POOL_REFRESH_MS))) {
         const fallback = await loadDirectMissingPools(rows);
         rows = fallback.rows;
+        direct = fallback.direct;
       }
-      const source = shared ? "Cloudflare" :
-        rows.some(row => rowIsFresh(row)) ? "GeckoTerminal fallback" : "local cache";
+      const source = shared && direct ? "Cloudflare + GeckoTerminal fallback" :
+        shared ? "Cloudflare" : direct ? "GeckoTerminal fallback" : state.poolSource || "local cache";
       return { rows, tokenVolume, source };
     }
 
@@ -3132,11 +3144,11 @@
     }
 
     function statusBadge(row) {
-      if (row.status === "live") {
-        return `<span class="status-badge live" title="${escapeHtml((row.dataSource || "Unknown source") + " · " + dataAgeLabel(row.observedAt))}">● Live</span>`;
+      if (rowIsFresh(row) && row.liquidity > 0) {
+        return `<span class="status-badge live" title="${escapeHtml((row.dataSource || "Unknown source") + " · " + dataAgeLabel(row.observedAt))}">● Current</span>`;
       }
 
-      if (row.status === "stale") {
+      if (row.status !== "unavailable" && !rowIsFresh(row)) {
         return `<span class="status-badge stale" title="${escapeHtml((row.dataSource || "Unknown source") + " · " + dataAgeLabel(row.observedAt))}">● Cached</span>`;
       }
 
@@ -3206,7 +3218,7 @@
 
       el("dialogTitle").textContent = row.displayLabel;
       el("dialogSub").textContent =
-        `${row.dexLabel} · ${feeLabel(row.feePercent)} configured fee · ${row.status === "stale" ? "cached data" : row.status} · ${row.dataSource || "Source unknown"} · ${dataAgeLabel(row.observedAt)}`;
+        `${row.dexLabel} · ${feeLabel(row.feePercent)} configured fee · ${row.status === "unavailable" ? "unavailable" : !rowIsFresh(row) ? "cached data" : row.liquidity > 0 ? "current data" : "inactive"} · ${row.dataSource || "Source unknown"} · ${dataAgeLabel(row.observedAt)}`;
 
       const details = [
         ["Liquidity", fmtUsd(row.liquidity)],
@@ -3498,24 +3510,26 @@
         return;
       }
 
-      const cachedCount = state.rows.filter(row => row.status !== "unavailable" && !rowIsFresh(row)).length;
-      const staleText = cachedCount ? ` · ${cachedCount} cached` : "";
-
-      const fresh = state.rows.filter(row => row.status === "live" && rowIsFresh(row)).length;
+      const current = state.rows.filter(row => rowIsFresh(row)).length;
+      const loaded = state.rows.filter(row => row.status !== "unavailable").length;
+      const cached = loaded - current;
+      const missing = summary.configuredPools - loaded;
+      const status = current === summary.configuredPools ? "Up to date" :
+        current === 0 && loaded > 0 ? "Cached data" :
+        missing > 0 ? `${current} current` : `${cached} cached`;
+      const counts = loaded === summary.configuredPools ?
+        `${summary.configuredPools} pools` : `${loaded}/${summary.configuredPools} pools`;
+      const statusText = el("statusText");
+      statusText.textContent = `${counts} · ${summary.marketCount} markets · ${status}`;
       const stamps = state.rows.map(row => row.observedAt).filter(validObservedAt);
-      const newest = stamps.length ? Math.max(...stamps) : null;
-      const oldest = stamps.length ? Math.min(...stamps) : null;
       const unknownAge = state.rows.some(row => row.status !== "unavailable" && !validObservedAt(row.observedAt));
-      const age = newest ? (dataAgeLabel(newest) === dataAgeLabel(oldest)
-        ? dataAgeLabel(oldest) : dataAgeLabel(newest).replace(" ago", "") + "–" + dataAgeLabel(oldest)) : "age unknown";
-      const source = state.poolSource || "local cache";
-      const missing = summary.unavailablePools ? ` · ${summary.unavailablePools} unavailable` : "";
-      el("statusText").textContent =
-        `${summary.configuredPools} configured · ${fresh} live · ${summary.marketCount} markets${staleText}${missing} · ${source} · ${poolProviderLabel()} · Data ${age}${unknownAge && newest ? " (+ unknown)" : ""}`;
+      const age = stamps.length ? `Newest ${dataAgeLabel(Math.max(...stamps))}; oldest ${dataAgeLabel(Math.min(...stamps))}` : "Age unknown";
+      statusText.title = `${current} current · ${cached} cached · ${missing} unavailable · ${poolProviderLabel()} · ${age}${unknownAge ? " · some timestamps unknown" : ""}`;
+      dot.className = "status-dot" + (loaded === 0 ? " error" : current === summary.configuredPools ? " live" : "");
     }
 
     function refreshRelativeStatus() {
-      if (!state.summary || state.refreshing || state.statusCustom) return;
+      if (!state.summary || state.statusCustom) return;
       updateStatus(state.statusTone || "live");
     }
 
@@ -3524,6 +3538,8 @@
         localStorage.setItem(CACHE_KEY, JSON.stringify({
           savedAt: Date.now(),
           rows: state.rows,
+          nextDirectPoolAt: state.nextDirectPoolAt,
+          directRateLimitCount: state.directRateLimitCount,
           tokenVolume: state.tokenVolume,
           poolSource: state.poolSource,
           supply: state.supply,
@@ -3539,7 +3555,9 @@
         if (!cached?.rows?.length) return false;
 
         const previousMap = new Map(cached.rows.map(row => [row.id, row]));
-        state.rows = POOLS.map(config => cachedPoolRow(config, previousMap.get(config[0])));
+        state.rows = POOLS.map(config => recentOrCachedPoolRow(config, previousMap.get(config[0])));
+        state.nextDirectPoolAt = Number.isFinite(cached.nextDirectPoolAt) ? Math.max(0,cached.nextDirectPoolAt) : 0;
+        state.directRateLimitCount = Number.isInteger(cached.directRateLimitCount) ? Math.max(0,Math.min(3,cached.directRateLimitCount)) : 0;
         state.tokenVolume = validTokenVolume(cached.tokenVolume) ? cached.tokenVolume : null;
         state.poolSource = "local cache";
         state.supply = cached.supply || null;
@@ -3554,7 +3572,7 @@
         );
 
         renderAll();
-        updateStatus("", "Showing cached data while live values refresh…");
+        updateStatus("");
         return true;
       } catch {
         return false;
@@ -3592,7 +3610,7 @@
 
       state.refreshing = true;
       el("refreshButton").classList.add("spinning");
-      updateStatus("", "Refreshing live data…");
+      updateStatus("", state.summary ? null : "Loading pool data…");
       setReserveLoading("Loading reserve balances");
 
       // Load the core dashboard independently. A failing supply or reserve
@@ -3625,7 +3643,7 @@
         }
       } else if (state.rows.length) {
         const previousMap = new Map(state.rows.map(row => [row.id, row]));
-        state.rows = POOLS.map(config => cachedPoolRow(config, previousMap.get(config[0])));
+        state.rows = POOLS.map(config => recentOrCachedPoolRow(config, previousMap.get(config[0])));
         state.poolSource = "local cache";
       }
 
